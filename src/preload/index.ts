@@ -1,0 +1,73 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { Settings, PanelId } from '../shared/settings'
+import type { LevelingState } from '../shared/leveling'
+import type { GameId } from '../shared/games'
+import type { PobEngineStatus, PobItemCompare, PobKpi, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
+import type { CraftData } from '../shared/craft'
+import type { PlanSet } from '../shared/gemPlan'
+
+function on<T>(channel: string, cb: (payload: T) => void) {
+  const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
+
+const api = {
+  getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
+  setSettings: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', patch),
+  resetLeveling: (): Promise<LevelingState> => ipcRenderer.invoke('leveling:reset'),
+  setGuidePage: (i: number): Promise<LevelingState> => ipcRenderer.invoke('leveling:setPage', i),
+  stepGuide: (dir: 1 | -1): Promise<LevelingState> => ipcRenderer.invoke('leveling:step', dir),
+  setGuideOptions: (o: { leagueStart?: boolean; optionals?: boolean }): Promise<LevelingState> =>
+    ipcRenderer.invoke('leveling:options', o),
+  setHitRegions: (r: { x: number; y: number; width: number; height: number }[]) => ipcRenderer.invoke('overlay:regions', r),
+  holdInteractive: (on: boolean) => ipcRenderer.invoke('overlay:hold', on),
+  logStatus: (): Promise<{ path: string | null }> => ipcRenderer.invoke('log:status'),
+  gameStatus: (): Promise<{ attached: boolean }> => ipcRenderer.invoke('game:status'),
+
+  trade: {
+    leagues: () => ipcRenderer.invoke('trade:leagues'),
+    stats: () => ipcRenderer.invoke('trade:stats'),
+    static: () => ipcRenderer.invoke('trade:static'),
+    search: (league: string, body: unknown) => ipcRenderer.invoke('trade:search', league, body),
+    fetch: (ids: string[], queryId: string) => ipcRenderer.invoke('trade:fetch', ids, queryId),
+    exchange: (league: string, body: unknown) => ipcRenderer.invoke('trade:exchange', league, body),
+  },
+
+  pob: {
+    status: (): Promise<PobEngineStatus> => ipcRenderer.invoke('pob:status'),
+    install: (force?: boolean): Promise<PobEngineStatus> => ipcRenderer.invoke('pob:install', force),
+    resolve: (input: string): Promise<{ xml: string; label: string; source: string }> => ipcRenderer.invoke('pob:resolve', input),
+    summary: (xml: string): Promise<PobSummary> => ipcRenderer.invoke('pob:summary', xml),
+    compareItem: (xml: string, itemText: string): Promise<PobItemCompare> => ipcRenderer.invoke('pob:compareItem', xml, itemText),
+    encode: (xml: string): Promise<string> => ipcRenderer.invoke('pob:encode', xml),
+    tree: (xml: string, version: string): Promise<PobTreeGeometry> => ipcRenderer.invoke('pob:tree', xml, version),
+    recommend: (xml: string, kpi: PobKpi, guideItems: { slot: string; raw: string }[]): Promise<PobRecommend> => ipcRenderer.invoke('pob:recommend', xml, kpi, guideItems),
+    craftData: (): Promise<CraftData> => ipcRenderer.invoke('pob:craftData'),
+    gemPlan: (xml: string): Promise<PlanSet[]> => ipcRenderer.invoke('pob:gemPlan', xml),
+    /** Precios en exaltadas de poe.ninja (orbes, omens, esencias, huesos). */
+    prices: (league: string): Promise<Record<string, number>> => ipcRenderer.invoke('ninja:prices', league),
+    scoreItems: (xml: string, kpi: PobKpi, slot: string, items: string[]): Promise<(number | false)[]> => ipcRenderer.invoke('pob:scoreItems', xml, kpi, slot, items),
+    onStatus: (cb: (s: PobEngineStatus) => void) => on('pob:status', cb),
+  },
+
+  hideOverlay: () => ipcRenderer.invoke('overlay:hide'),
+  openPanel: (panel: PanelId) => ipcRenderer.invoke('panel:open', panel),
+  selectGame: (id: GameId): Promise<Settings> => ipcRenderer.invoke('game:select', id),
+  covers: (): Promise<Partial<Record<GameId, string>>> => ipcRenderer.invoke('cover:get'),
+  pickCover: (id: GameId): Promise<boolean> => ipcRenderer.invoke('cover:pick', id),
+  resetCover: (id: GameId) => ipcRenderer.invoke('cover:reset', id),
+  pasteRegex: (text: string) => ipcRenderer.invoke('regex:paste', text),
+  openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
+
+  onPanelShow: (cb: (p: { panel: PanelId; payload?: any }) => void) => on('panel:show', cb),
+  onPanelHide: (cb: () => void) => on('panel:hide', cb),
+  onLevelingState: (cb: (s: LevelingState) => void) => on('leveling:state', cb),
+  onSettingsChanged: (cb: (s: Settings) => void) => on('settings:changed', cb),
+  onGameStatus: (cb: (s: { attached: boolean }) => void) => on('game:status', cb),
+  onLogStatus: (cb: (s: { path: string | null }) => void) => on('log:status', cb),
+}
+
+export type Poe2Api = typeof api
+
+contextBridge.exposeInMainWorld('poe2', api)

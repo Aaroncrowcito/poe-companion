@@ -1,0 +1,493 @@
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { extname, join } from 'node:path'
+import { OverlayController, OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
+import { loadSettings, saveSettings } from './settingsStore'
+import { setTradeGame, tradeApi } from './tradeApi'
+import { ClientLogWatcher, findClientLog } from './clientLogWatcher'
+import { copyItemUnderCursor, pasteIntoStashSearch } from './gameInput'
+import { initialState, nextVisible, onAreaEntered, prevVisible, type LevelingState } from '../shared/leveling'
+import { flattenGuide, type GuidePage } from '../shared/guide'
+import { DEFAULT_GUIDE } from '../shared/guideData'
+import { switchGame, type PanelId, type Settings } from '../shared/settings'
+import { gameInfo, GAMES, type GameId } from '../shared/games'
+import { PobService } from './pob/pobService'
+import { encodeBuildCode } from './pob/codes'
+import { ninjaPrices } from './ninja'
+import type { PobKpi } from '../shared/pob'
+
+// Misma carpeta de ajustes en desarrollo y en el ejecutable instalado.
+app.setPath('userData', join(app.getPath('appData'), 'poe2-companion'))
+
+const STANDALONE = process.argv.includes('--standalone') || process.env.POE2C_STANDALONE === '1'
+
+let overlayWin: BrowserWindow | null = null
+let desktopWin: BrowserWindow | null = null
+let tray: Tray | null = null
+let overlayActive = false
+let gameFocused = false
+let lastPanel: PanelId = 'leveling'
+let attachedTitle = ''
+let gameAttached = false
+let quitting = false
+const logWatcher = new ClientLogWatcher()
+const pob = new PobService(app.getPath('userData'), (s) => broadcast('pob:status', s))
+
+// ---------- Ventanas ----------
+
+function loadRenderer(win: BrowserWindow, mode: 'overlay' | 'window') {
+  if (process.env.ELECTRON_RENDERER_URL) {
+    win.loadURL(`${process.env.ELECTRON_RENDERER_URL}?mode=${mode}`)
+  } else {
+    win.loadFile(join(__dirname, '../renderer/index.html'), { query: { mode } })
+  }
+}
+
+const webPreferences = {
+  preload: join(__dirname, '../preload/index.js'),
+  sandbox: false,
+  contextIsolation: true,
+  nodeIntegration: false,
+}
+
+function createOverlayWindow() {
+  const s = loadSettings()
+  overlayWin = new BrowserWindow({
+    ...OVERLAY_WINDOW_OPTS,
+    webPreferences,
+  })
+  overlayWin.setIgnoreMouseEvents(true, { forward: true })
+  loadRenderer(overlayWin, 'overlay')
+
+  OverlayController.events.on('attach', () => {
+    gameAttached = true
+    broadcast('game:status', { attached: true })
+    boxInteractive = false // la librería acaba de poner "ignorar ratón": se reevalúa
+  })
+  OverlayController.events.on('detach', () => {
+    gameAttached = false
+    gameFocused = false
+    broadcast('game:status', { attached: false })
+    syncShortcuts()
+  })
+  OverlayController.events.on('focus', () => {
+    gameFocused = true
+    boxInteractive = false
+    syncShortcuts()
+  })
+  OverlayController.events.on('blur', () => {
+    gameFocused = false
+    // Si el foco pasa al propio overlay, los atajos siguen activos.
+    syncShortcuts()
+  })
+  attachedTitle = s.windowTitle
+  OverlayController.attachByTitle(overlayWin, s.windowTitle)
+  setInterval(updateBoxInteractivity, 50)
+}
+
+// ---------- Zonas clicables con el overlay "cerrado" ----------
+// La ventana del overlay deja pasar los clics al juego. Para que la caja de la guía
+// se pueda usar (botones, arrastrar, pistas), el renderer informa de su rectángulo
+// y aquí se mira la posición del cursor: solo encima de la caja la ventana acepta el ratón.
+
+interface Rect { x: number; y: number; width: number; height: number }
+let hitRegions: Rect[] = []
+let holdInteractive = false
+let boxInteractive = false
+
+function updateBoxInteractivity() {
+  if (!overlayWin || overlayWin.isDestroyed() || overlayActive || !overlayWin.isVisible()) {
+    boxInteractive = false
+    return
+  }
+  const p = screen.getCursorScreenPoint()
+  const b = overlayWin.getBounds()
+  const x = p.x - b.x
+  const y = p.y - b.y
+  const inside = holdInteractive || hitRegions.some((r) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height)
+  if (inside === boxInteractive) return
+  boxInteractive = inside
+  overlayWin.setIgnoreMouseEvents(!inside)
+  // Al hacer clic en la caja el juego pierde el foco y la librería ocultaría el overlay,
+  // salvo que sepa que el foco va al overlay. Se le avisa sin robar el foco al juego.
+  const ctl = OverlayController as unknown as { focusNext?: string }
+  if (inside) ctl.focusNext = 'overlay'
+  else if (isFocused(overlayWin)) OverlayController.focusTarget() // al salir, el foco vuelve al juego
+  else if (ctl.focusNext === 'overlay') ctl.focusNext = undefined
+}
+
+function createDesktopWindow() {
+  if (desktopWin && !desktopWin.isDestroyed()) {
+    desktopWin.show()
+    desktopWin.focus()
+    return
+  }
+  desktopWin = new BrowserWindow({
+    width: 1180,
+    height: 780,
+    minWidth: 820,
+    minHeight: 560,
+    backgroundColor: '#0b0a09',
+    title: 'PoE Companion',
+    autoHideMenuBar: true,
+    // Barra de título propia (la dibuja el renderer) con los botones nativos de Windows.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0b0a09', symbolColor: '#c9a24b', height: 38 },
+    webPreferences,
+  })
+  loadRenderer(desktopWin, 'window')
+  desktopWin.on('closed', () => {
+    desktopWin = null
+    syncShortcuts()
+  })
+  syncShortcuts()
+}
+
+function broadcast(channel: string, payload?: unknown) {
+  for (const w of [overlayWin, desktopWin]) {
+    if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
+  }
+}
+
+// ---------- Mostrar / ocultar el overlay ----------
+
+function showPanel(panel: PanelId, payload?: unknown) {
+  lastPanel = panel
+  if (alive(overlayWin) && (gameFocused || overlayActive)) {
+    overlayActive = true
+    overlayWin.setIgnoreMouseEvents(false)
+    OverlayController.activateOverlay()
+    overlayWin.webContents.send('panel:show', { panel, payload })
+  } else {
+    // Sin juego: se usa la ventana de escritorio.
+    createDesktopWindow()
+    const send = () => desktopWin?.webContents.send('panel:show', { panel, payload })
+    if (desktopWin?.webContents.isLoading()) desktopWin.webContents.once('did-finish-load', send)
+    else send()
+  }
+}
+
+function hideOverlay() {
+  if (!alive(overlayWin) || !overlayActive) return
+  overlayActive = false
+  overlayWin.webContents.send('panel:hide')
+  overlayWin.setIgnoreMouseEvents(true, { forward: true })
+  OverlayController.focusTarget()
+}
+
+// ---------- Atajos ----------
+
+/** Los atajos solo se registran con el juego (o la app) en primer plano para no robar teclas a otras apps. */
+/** Una ventana puede estar ya destruida (p. ej. al reiniciar la app para cambiar de juego). */
+const alive = (w: BrowserWindow | null): w is BrowserWindow => !!w && !w.isDestroyed()
+const isFocused = (w: BrowserWindow | null) => alive(w) && w.isFocused()
+
+function syncShortcuts() {
+  if (quitting) return
+  const shouldRegister =
+    gameFocused || overlayActive || STANDALONE || isFocused(desktopWin) || isFocused(overlayWin)
+  globalShortcut.unregisterAll()
+  if (!shouldRegister) return
+  const s = loadSettings()
+  const bind = (accel: string | undefined, fn: () => void) => {
+    if (!accel) return
+    try {
+      if (!globalShortcut.register(accel, fn)) console.warn(`Atajo ocupado: ${accel}`)
+    } catch (e) {
+      console.warn(`Atajo no válido: ${accel}`, e)
+    }
+  }
+
+  bind(s.hotkeys.toggleOverlay, () => (overlayActive ? hideOverlay() : showPanel(lastPanel)))
+  bind(s.hotkeys.leveling, () => showPanel('leveling'))
+  bind(s.hotkeys.layouts, () => (overlayActive && lastPanel === 'layouts' ? hideOverlay() : showPanel('layouts')))
+  bind(s.hotkeys.guidePrev, () => setPage(prevVisible(guidePages(), loadSettings().leveling.page - 1)))
+  bind(s.hotkeys.guideNext, () => setPage(nextVisible(guidePages(), loadSettings().leveling.page + 1)))
+  bind(s.hotkeys.notes, () => showPanel('notes'))
+  bind(s.hotkeys.regex, () => showPanel('regex'))
+  bind(s.hotkeys.priceCheck, async () => {
+    if (!gameFocused) return showPanel('price')
+    const text = await copyItemUnderCursor()
+    showPanel('price', text ? { itemText: text } : { error: 'No hay ningún objeto bajo el cursor.' })
+  })
+  bind(s.hotkeys.pob, () => showPanel('pob'))
+  bind(s.hotkeys.pobCompare, async () => {
+    if (!gameFocused) return showPanel('pob', { tab: 'item' })
+    const text = await copyItemUnderCursor()
+    showPanel('pob', text ? { tab: 'item', itemText: text } : { tab: 'item', error: 'No hay ningún objeto bajo el cursor.' })
+  })
+  bind(s.hotkeys.lookup, async () => {
+    const text = gameFocused ? await copyItemUnderCursor() : null
+    showPanel('lookup', text ? { itemText: text } : undefined)
+  })
+  for (const preset of s.regexPresets) {
+    bind(preset.hotkey, () => {
+      if (gameFocused) pasteIntoStashSearch(preset.regex)
+    })
+  }
+}
+
+// ---------- Client.txt / leveo ----------
+
+let saveTimer: NodeJS.Timeout | null = null
+function startLogWatcher() {
+  const s = loadSettings()
+  const path = findClientLog(s.game ?? 'poe2', s.clientLogPath)
+  broadcast('log:status', { path })
+  if (!path) return
+  logWatcher.start(path)
+}
+
+// Páginas de la guía con las opciones actuales (se recalculan solo si cambian).
+let pagesCache: { key: string; pages: GuidePage[] } | null = null
+function guidePages(): GuidePage[] {
+  const s = loadSettings()
+  const guide = s.customGuide ?? DEFAULT_GUIDE
+  const key = `${s.customGuide ? 'c' : 'd'}|${s.leveling.leagueStart}|${s.leveling.optionals}`
+  if (pagesCache?.key !== key || (s.customGuide && pagesCache.pages.length !== guide.flat().length)) {
+    pagesCache = { key, pages: flattenGuide(guide, s.leveling) }
+  }
+  return pagesCache.pages
+}
+
+function updateLeveling(leveling: LevelingState, persistNow = false) {
+  const s = loadSettings()
+  // El estado en memoria se actualiza ya; el disco, de forma diferida.
+  s.leveling = leveling
+  broadcast('leveling:state', leveling)
+  if (saveTimer) clearTimeout(saveTimer)
+  if (persistNow) saveSettings({ leveling })
+  else saveTimer = setTimeout(() => saveSettings({ leveling: loadSettings().leveling }), 1000)
+}
+
+function setPage(page: number) {
+  updateLeveling({ ...loadSettings().leveling, page }, true)
+}
+
+logWatcher.on('event', (ev) => {
+  const leveling = loadSettings().leveling
+  if (ev.type === 'area' && gameInfo(loadSettings().game).features.leveling) updateLeveling(onAreaEntered(guidePages(), leveling, ev.areaId, ev.areaLevel))
+  if (ev.type === 'zone') updateLeveling({ ...leveling, zoneName: ev.zone })
+  if (ev.type === 'level') updateLeveling({ ...leveling, characterLevel: ev.level, characterName: ev.character })
+})
+
+// ---------- IPC ----------
+
+const EXTERNAL_HOSTS = [
+  'www.pathofexile.com',
+  'pathofexile.com',
+  'www.poe2wiki.net',
+  'poe2db.tw',
+  'www.poewiki.net',
+  'poedb.tw',
+  'poe.ninja',
+  'pobb.in',
+  'maxroll.gg',
+  'mobalytics.gg',
+  'github.com',
+]
+
+function registerIpc() {
+  ipcMain.handle('settings:get', () => loadSettings())
+  ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => {
+    const before = loadSettings()
+    const pathChanged = patch.clientLogPath !== undefined && patch.clientLogPath !== before.clientLogPath
+    const titleChanged = patch.windowTitle !== undefined && patch.windowTitle !== before.windowTitle
+    const s = saveSettings(patch)
+    broadcast('settings:changed', s)
+    if (patch.hotkeys || patch.regexPresets) syncShortcuts()
+    if (pathChanged) startLogWatcher()
+    if (titleChanged) {
+      // El overlay se engancha por título al arrancar: hay que reiniciar.
+      quitting = true
+      globalShortcut.unregisterAll()
+      app.relaunch()
+      app.exit(0)
+    }
+    return s
+  })
+  ipcMain.handle('game:select', (_e, id: GameId) => {
+    if (!GAMES[id]) return loadSettings()
+    const before = loadSettings()
+    if (before.game === id) return before
+    const s = saveSettings(switchGame(before, id))
+    // El overlay se engancha a la ventana del juego al arrancar: si cambia, se reinicia la app.
+    if (s.windowTitle !== attachedTitle) {
+      quitting = true
+      globalShortcut.unregisterAll()
+      app.relaunch()
+      app.exit(0)
+      return s
+    }
+    setTradeGame(id)
+    pagesCache = null
+    broadcast('settings:changed', s)
+    syncShortcuts()
+    startLogWatcher()
+    return s
+  })
+  // Portadas propias: la imagen se copia a la carpeta de la app y se envía como data URL.
+  const coverDir = () => join(app.getPath('userData'), 'covers')
+  const MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' }
+  ipcMain.handle('cover:get', () => {
+    const out: Partial<Record<GameId, string>> = {}
+    for (const [id, file] of Object.entries(loadSettings().covers ?? {})) {
+      const path = join(coverDir(), file as string)
+      const mime = MIME[extname(path).toLowerCase()]
+      if (mime && existsSync(path)) out[id as GameId] = `data:${mime};base64,${readFileSync(path).toString('base64')}`
+    }
+    return out
+  })
+  ipcMain.handle('cover:pick', async (e, id: GameId) => {
+    if (!GAMES[id]) return false
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
+    const res = await dialog.showOpenDialog(win!, {
+      title: `Portada de ${GAMES[id].name}`,
+      filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+      properties: ['openFile'],
+    })
+    const src = res.filePaths[0]
+    if (res.canceled || !src) return false
+    mkdirSync(coverDir(), { recursive: true })
+    const old = loadSettings().covers?.[id]
+    if (old) rmSync(join(coverDir(), old), { force: true })
+    const file = `${id}-${Date.now()}${extname(src).toLowerCase()}`
+    copyFileSync(src, join(coverDir(), file))
+    broadcast('settings:changed', saveSettings({ covers: { ...loadSettings().covers, [id]: file } }))
+    return true
+  })
+  ipcMain.handle('cover:reset', (_e, id: GameId) => {
+    const covers = { ...loadSettings().covers }
+    if (covers[id]) rmSync(join(coverDir(), covers[id]!), { force: true })
+    delete covers[id]
+    broadcast('settings:changed', saveSettings({ covers }))
+  })
+  ipcMain.handle('leveling:reset', () => {
+    const leveling = initialState(loadSettings().leveling)
+    updateLeveling(leveling, true)
+    return leveling
+  })
+  ipcMain.handle('leveling:setPage', (_e, page: number) => {
+    const pages = guidePages()
+    setPage(Math.max(0, Math.min(page, pages.length - 1)))
+    return loadSettings().leveling
+  })
+  ipcMain.handle('leveling:step', (_e, dir: 1 | -1) => {
+    const pages = guidePages()
+    const cur = loadSettings().leveling.page
+    setPage(dir > 0 ? nextVisible(pages, cur + 1) : prevVisible(pages, cur - 1))
+    return loadSettings().leveling
+  })
+  ipcMain.handle('leveling:options', (_e, opts: { leagueStart?: boolean; optionals?: boolean }) => {
+    const cur = loadSettings().leveling
+    updateLeveling({ ...cur, ...opts }, true)
+    // Si la página actual queda oculta con las nuevas opciones, se pasa a la siguiente visible.
+    setPage(nextVisible(guidePages(), cur.page))
+    return loadSettings().leveling
+  })
+  // Zonas del overlay que aceptan el ratón aunque esté "cerrado" (la caja de la guía).
+  ipcMain.handle('overlay:regions', (_e, regions: Rect[]) => {
+    hitRegions = Array.isArray(regions) ? regions : []
+  })
+  // Mientras se arrastra la caja, la ventana sigue aceptando el ratón aunque el cursor se escape.
+  ipcMain.handle('overlay:hold', (_e, on: boolean) => {
+    holdInteractive = !!on
+  })
+  ipcMain.handle('log:status', () => ({ path: logWatcher.currentPath }))
+  ipcMain.handle('game:status', () => ({ attached: gameAttached }))
+
+  ipcMain.handle('trade:leagues', () => tradeApi.leagues())
+  ipcMain.handle('trade:stats', () => tradeApi.stats())
+  ipcMain.handle('trade:static', () => tradeApi.static())
+  ipcMain.handle('trade:search', (_e, league: string, body: unknown) => tradeApi.search(league, body))
+  ipcMain.handle('trade:fetch', (_e, ids: string[], queryId: string) => tradeApi.fetch(ids, queryId))
+  ipcMain.handle('trade:exchange', (_e, league: string, body: unknown) => tradeApi.exchange(league, body))
+
+  ipcMain.handle('overlay:hide', () => hideOverlay())
+  ipcMain.handle('panel:open', (_e, panel: PanelId) => showPanel(panel))
+  ipcMain.handle('regex:paste', async (_e, text: string) => {
+    hideOverlay()
+    await new Promise((r) => setTimeout(r, 120))
+    if (gameFocused) await pasteIntoStashSearch(text)
+  })
+  ipcMain.handle('pob:status', () => pob.status())
+  ipcMain.handle('pob:install', (_e, force?: boolean) => pob.install(!!force))
+  ipcMain.handle('pob:resolve', (_e, input: string) => pob.resolve(input))
+  ipcMain.handle('pob:summary', (_e, xml: string) => pob.summary(xml))
+  ipcMain.handle('pob:compareItem', (_e, xml: string, itemText: string) => pob.compareItem(xml, itemText))
+  ipcMain.handle('pob:tree', (_e, xml: string, version: string) => pob.treeGeometry(xml, version))
+  ipcMain.handle('pob:recommend', (_e, xml: string, kpi: PobKpi, guideItems: { slot: string; raw: string }[]) => pob.recommend(xml, kpi, guideItems))
+  ipcMain.handle('pob:scoreItems', (_e, xml: string, kpi: PobKpi, slot: string, items: string[]) => pob.scoreItems(xml, kpi, slot, items))
+  ipcMain.handle('pob:craftData', () => pob.craftData())
+  ipcMain.handle('pob:gemPlan', (_e, xml: string) => pob.gemPlan(xml))
+  ipcMain.handle('ninja:prices', (_e, league: string) => ninjaPrices(league))
+  ipcMain.handle('pob:encode', (_e, xml: string) => encodeBuildCode(xml))
+  ipcMain.handle('open-external', (_e, url: string) => {
+    try {
+      const u = new URL(url)
+      if (u.protocol === 'https:' && EXTERNAL_HOSTS.includes(u.hostname)) shell.openExternal(url)
+    } catch {}
+  })
+}
+
+// ---------- Arranque ----------
+
+/** Icono de 16x16 dibujado en memoria (rombo dorado) para no depender de archivos. */
+function makeTrayIcon() {
+  const size = 16
+  const buf = Buffer.alloc(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const inside = Math.abs(x - 7.5) + Math.abs(y - 7.5) <= 7.5
+      const i = (y * size + x) * 4
+      // BGRA
+      buf[i] = 0x3c
+      buf[i + 1] = 0xa8
+      buf[i + 2] = 0xd8
+      buf[i + 3] = inside ? 0xff : 0x00
+    }
+  }
+  return nativeImage.createFromBitmap(buf, { width: size, height: size })
+}
+
+function createTray() {
+  tray = new Tray(makeTrayIcon())
+  tray.setToolTip('PoE Companion')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Abrir ventana', click: () => createDesktopWindow() },
+      { label: 'Guía de leveo', click: () => showPanel('leveling') },
+      { label: 'Ajustes', click: () => showPanel('settings') },
+      { type: 'separator' },
+      { label: 'Salir', click: () => app.quit() },
+    ]),
+  )
+  tray.on('double-click', () => createDesktopWindow())
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => createDesktopWindow())
+  app.whenReady().then(() => {
+    registerIpc()
+    setTradeGame(loadSettings().game ?? 'poe2')
+    createTray()
+    createOverlayWindow()
+    // Al abrir el ejecutable se muestra la ventana principal (elegir juego, herramientas).
+    // Al cerrarla, la app sigue en la bandeja con el overlay activo.
+    if (!process.argv.includes('--hidden')) createDesktopWindow()
+    startLogWatcher()
+    syncShortcuts()
+    app.on('browser-window-focus', syncShortcuts)
+    app.on('browser-window-blur', () => setTimeout(syncShortcuts, 50))
+  })
+  app.on('window-all-closed', () => {
+    // La app vive en la bandeja del sistema.
+  })
+  app.on('before-quit', () => (quitting = true))
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
+    pob.stop()
+  })
+}

@@ -1,0 +1,152 @@
+import type { RawGuide } from './guide'
+import { initialState, type LevelingState } from './leveling'
+import { GAMES, type GameId } from './games'
+
+/** Identificadores de los módulos/paneles del overlay. */
+export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'notes' | 'regex' | 'lookup' | 'pob' | 'craft' | 'settings'
+
+export interface RegexPreset {
+  id: string
+  name: string
+  regex: string
+  /** Atajo opcional que pega el regex en la búsqueda del stash. */
+  hotkey?: string
+}
+
+export interface NotePage {
+  id: string
+  title: string
+  body: string
+}
+
+export interface Settings {
+  /** Juego elegido. null = todavía no se ha elegido (se pregunta al abrir la app). */
+  game: GameId | null
+  /** Ajustes propios de cada juego mientras no es el activo (ver switchGame). */
+  byGame: Partial<Record<GameId, Partial<GameFields>>>
+  league: string
+  /** Título de la ventana del juego al que se engancha el overlay. */
+  windowTitle: string
+  clientLogPath: string
+  hotkeys: {
+    toggleOverlay: string
+    priceCheck: string
+    leveling: string
+    layouts: string
+    guidePrev: string
+    guideNext: string
+    notes: string
+    regex: string
+    lookup: string
+    pob: string
+    pobCompare: string
+  }
+  regexPresets: RegexPreset[]
+  notes: NotePage[]
+  /** Guía importada por el usuario (formato Exile UI). null = guía incluida. */
+  customGuide: RawGuide | null
+  leveling: LevelingState
+  /** Caja compacta de la guía encima del juego. */
+  guideBox: boolean
+  /** Punto de anclaje de la caja: centro de su borde inferior (% de la pantalla). La caja crece hacia arriba. */
+  guideBoxAnchor: { x: number; y: number }
+  guideBoxScale: number
+  /** Fuente de la interfaz. */
+  font: FontId
+  /** Imagen de portada elegida por el usuario para cada juego (ruta local en la carpeta de la app). */
+  covers: Partial<Record<GameId, string>>
+  /** Tema (fondo) elegido para cada juego; 'none' = sin fondo. */
+  themes: Partial<Record<GameId, string>>
+  /** Cuánto se oscurece el fondo (0 = nada, 1 = negro). */
+  bgDim: number
+}
+
+export type FontId = 'fontin' | 'fontin-sc' | 'alegreya-sans' | 'crimson' | 'system'
+export const FONTS: Record<FontId, { label: string; css: string }> = {
+  fontin: { label: 'Fontin (oficial de Path of Exile)', css: "'Fontin', 'Alegreya Sans', 'Segoe UI', sans-serif" },
+  'fontin-sc': { label: 'Fontin SmallCaps (oficial, versalitas)', css: "'Fontin SmallCaps', 'Fontin', sans-serif" },
+  'alegreya-sans': { label: 'Alegreya Sans', css: "'Alegreya Sans', 'Segoe UI', sans-serif" },
+  crimson: { label: 'Crimson Pro (serif)', css: "'Crimson Pro', Georgia, serif" },
+  system: { label: 'Segoe UI (sistema)', css: "'Segoe UI', system-ui, sans-serif" },
+}
+/** Encima de la barra de experiencia, centrada. */
+export const DEFAULT_GUIDE_ANCHOR = { x: 50, y: 95.5 }
+
+export const DEFAULT_SETTINGS: Settings = {
+  game: null,
+  byGame: {},
+  league: '',
+  windowTitle: 'Path of Exile 2',
+  clientLogPath: '',
+  hotkeys: {
+    toggleOverlay: 'Shift+Space',
+    priceCheck: 'CommandOrControl+D',
+    leveling: 'F2',
+    layouts: 'F3',
+    guidePrev: 'Alt+F1',
+    guideNext: 'Alt+F2',
+    notes: 'CommandOrControl+Shift+X',
+    regex: 'CommandOrControl+Shift+R',
+    lookup: 'CommandOrControl+Shift+L',
+    pob: 'CommandOrControl+Shift+B',
+    pobCompare: 'CommandOrControl+Shift+D',
+  },
+  regexPresets: [],
+  notes: [{ id: 'build', title: 'Build', body: '' }],
+  customGuide: null,
+  leveling: initialState(),
+  guideBox: true,
+  guideBoxAnchor: { ...DEFAULT_GUIDE_ANCHOR },
+  guideBoxScale: 1,
+  font: 'fontin-sc',
+  covers: {},
+  themes: {},
+  bgDim: 0.55,
+}
+
+export function mergeSettings(saved: Partial<Settings> & Record<string, any> | undefined): Settings {
+  const s: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    hotkeys: { ...DEFAULT_SETTINGS.hotkeys, ...(saved?.hotkeys ?? {}) },
+  }
+  // Migración desde la primera versión (guía por nombres de zona).
+  if (!s.leveling || typeof (s.leveling as any).page !== 'number') s.leveling = initialState()
+  delete (s as any).guide
+  delete (s as any).levelingMiniBar
+  delete (s as any).guideBoxPos // antes era la esquina superior izquierda
+  // 'alegreya' y 'fontin' eran las opciones anteriores: pasan a la fuente oficial.
+  if (!(s.font in FONTS)) s.font = 'fontin-sc'
+  return s
+}
+
+// ---------- Ajustes por juego ----------
+// Los campos de GAME_KEYS son del juego activo. Al cambiar de juego se guardan en
+// byGame[juego anterior] y se cargan los del nuevo, así el resto de la app no cambia.
+
+export const GAME_KEYS = ['league', 'windowTitle', 'clientLogPath', 'leveling', 'customGuide', 'notes', 'regexPresets'] as const
+export type GameFields = Pick<Settings, (typeof GAME_KEYS)[number]>
+
+export function gameDefaults(game: GameId): GameFields {
+  return {
+    league: '',
+    windowTitle: GAMES[game].windowTitle,
+    clientLogPath: '',
+    leveling: initialState(),
+    customGuide: null,
+    notes: [{ id: 'build', title: 'Build', body: '' }],
+    regexPresets: [],
+  }
+}
+
+export function switchGame(s: Settings, to: GameId): Settings {
+  if (s.game === to) return s
+  // Sin juego elegido, los ajustes que ya hubiera eran de PoE2 (versiones anteriores).
+  const from: GameId = s.game ?? 'poe2'
+  const current = Object.fromEntries(GAME_KEYS.map((k) => [k, s[k]])) as GameFields
+  const byGame = { ...s.byGame, [from]: current }
+  if (from === to) return { ...s, game: to, byGame: { ...s.byGame } }
+  const next = { ...gameDefaults(to), ...(byGame[to] ?? {}) }
+  delete byGame[to]
+  return { ...s, ...next, game: to, byGame }
+}

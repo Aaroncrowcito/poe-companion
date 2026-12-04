@@ -1,0 +1,269 @@
+// Tipos compartidos del módulo de Path of Building (los rellena src/main/pob/bridge.lua).
+
+export interface PobStat {
+  stat: string
+  label: string
+  /** Formato de PoB: "d", ".1f", ".2f%%"… */
+  fmt: string
+  value: number
+  /** Se muestra multiplicado por 100 (fracciones). */
+  pc: boolean
+  lowerIsBetter: boolean
+}
+
+export interface PobModLine {
+  text: string
+  kind: 'enchant' | 'rune' | 'implicit' | 'explicit'
+  crafted?: boolean
+  fractured?: boolean
+  desecrated?: boolean
+  mutated?: boolean
+  /** PoB no sabe calcular este mod. */
+  unsupported?: boolean
+}
+
+export interface PobItem {
+  slot?: string
+  name: string
+  title?: string
+  base: string
+  rarity: string
+  type?: string
+  raw: string
+  mods?: PobModLine[]
+  props?: { label: string; value: string }[]
+  req?: { level?: number; str?: number; dex?: number; int?: number }
+  corrupted?: boolean
+}
+
+export interface PobGem {
+  name: string
+  level: number
+  quality: number
+  enabled: boolean
+  support: boolean
+}
+
+export interface PobSkillGroup {
+  label: string
+  slot?: string
+  enabled: boolean
+  main: boolean
+  gems: PobGem[]
+}
+
+export interface PobTree {
+  points: number
+  keystones: string[]
+  notables: string[]
+  ascendancy: string[]
+  nodes: number[]
+  /** Todos los nodos asignados (incluido el inicio de clase). */
+  alloc: number[]
+  /** Pasivas de atributo elegidas (id -> Fuerza/Destreza/Inteligencia). */
+  overrides: Record<string, { name: string; stats: string[] }>
+  version: string
+}
+
+export interface PobTreeNode {
+  id: number
+  x: number
+  y: number
+  /** Normal, Notable, Keystone, Socket, ClassStart, AscendClassStart… */
+  t: string
+  n: string
+  s?: string[]
+  /** Ascendencia a la que pertenece. */
+  a?: string
+  attr?: boolean
+}
+
+export interface PobTreeGeometry {
+  version: string
+  nodes: PobTreeNode[]
+  /** [id1, id2, radio del arco (0 = recta), sweep] */
+  edges: [number, number, number, number][]
+  /** minX, minY, maxX, maxY del árbol principal (sin ascendencias). */
+  bounds: [number, number, number, number]
+}
+
+export interface PobSummary {
+  className: string
+  ascendancy: string
+  level: number
+  mainSkill: string | null
+  stats: PobStat[]
+  minionStats: PobStat[]
+  items: PobItem[]
+  skills: PobSkillGroup[]
+  tree: PobTree
+}
+
+export interface PobChange {
+  stat: string
+  label: string
+  fmt: string
+  before: number
+  after: number
+  diff: number
+  pc: boolean
+  better: boolean
+}
+
+export interface PobSlotCompare {
+  slot: string
+  current: PobItem | null
+  changes: PobChange[]
+  minionChanges?: PobChange[]
+}
+
+export interface PobItemCompare {
+  item: PobItem
+  slots: PobSlotCompare[]
+}
+
+export interface PobEngineStatus {
+  version: string | null
+  root: string | null
+  busy: boolean
+  progress: number | null
+  error: string | null
+  latest: string | null
+}
+
+/** Build guardada en la app: el XML de PoB y de dónde salió. */
+export interface SavedBuild {
+  xml: string
+  label: string
+  source: string
+  importedAt: number
+}
+
+/** Formatea un valor con el formato de PoB ("d", ".1f", ".2f%%", ".1fm"…). */
+export function formatPob(value: number, fmt: string, pc = false, sign = false): string {
+  const v = pc ? value * 100 : value
+  const m = /^([+]?)(?:\.(\d+))?([df])(.*)$/.exec(fmt.replace('%%', '%'))
+  const decimals = m ? (m[3] === 'd' ? 0 : Number(m[2] ?? 0)) : 1
+  const suffix = m ? m[4] : ''
+  const abs = Math.abs(v)
+  const num = abs.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  const s = (v < 0 ? '-' : sign ? '+' : '') + num
+  return s + suffix
+}
+
+/** Qué se quiere mejorar en las recomendaciones. */
+export type PobKpi = 'dps' | 'ehp' | 'life' | 'es' | 'res' | 'maxhit' | 'balanced'
+
+export const KPI_OPTIONS: { id: PobKpi; label: string; hint: string }[] = [
+  { id: 'dps', label: 'Daño (DPS)', hint: 'DPS total de la habilidad principal' },
+  { id: 'ehp', label: 'EHP', hint: 'Vida efectiva frente a golpes' },
+  { id: 'res', label: 'Resistencias', hint: 'Puntos de resistencia (fuego, frío, rayo, caos) hasta el máximo' },
+  { id: 'life', label: 'Vida', hint: 'Vida máxima' },
+  { id: 'es', label: 'Escudo de energía', hint: 'Escudo de energía máximo' },
+  { id: 'maxhit', label: 'Golpe máximo', hint: 'El golpe más grande que aguantas' },
+  { id: 'balanced', label: 'Equilibrado', hint: 'Mitad daño, mitad EHP' },
+]
+
+export interface PobRecoMod {
+  id: string
+  text: string
+  value: number
+  /** Ganancia del KPI (ratio: 0,1 = +10 %; resistencias: puntos). */
+  gain: number
+  /** Peso para la búsqueda ponderada del trade (ganancia por punto del mod). */
+  weight: number
+}
+
+export interface PobRecoSlot {
+  slot: string
+  /** Categoría del trade (armour.helmet, weapon.bow…). */
+  category: string
+  current: PobItem | null
+  /** Lo que aporta tu objeto actual frente a un hueco vacío. */
+  currentGain: number
+  /** Lo que aportaría un objeto con los 6 mejores mods (estimación). */
+  idealGain: number
+  mods: PobRecoMod[]
+}
+
+export interface PobRecommend {
+  kpi: PobKpi
+  /** Valor actual del KPI (DPS, EHP…; en resistencias, la suma). */
+  current: number
+  slots: PobRecoSlot[]
+  guide: { slot: string; gain: number; item: PobItem }[]
+}
+
+/** Ganancia legible: "+12,3 %" o "+30 % res". */
+export function formatGain(kpi: PobKpi, gain: number): string {
+  const sign = gain > 0 ? '+' : gain < 0 ? '−' : ''
+  const abs = Math.abs(gain)
+  if (kpi === 'res') return `${sign}${abs.toLocaleString('es-ES', { maximumFractionDigits: 0 })} % res`
+  return `${sign}${(abs * 100).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+}
+
+/** Lista de mods del trade: textos o, en la API nueva, objetos con `description`. */
+function tradeMods(list: unknown): string[] {
+  return Array.isArray(list) ? list.map((m) => (typeof m === 'string' ? m : String((m as any)?.description ?? (m as any)?.text ?? ''))).filter(Boolean) : []
+}
+
+/** Texto estilo "copiar del juego" de un resultado de /api/trade2/fetch, para que PoB lo lea. */
+export function tradeItemToText(item: any): string {
+  const rarity = String(item.rarity ?? (item.frameType === 3 ? 'Unique' : item.frameType === 2 ? 'Rare' : item.frameType === 1 ? 'Magic' : 'Normal'))
+  const lines = [`Rarity: ${rarity}`]
+  if (item.name) lines.push(item.name)
+  lines.push(item.typeLine ?? item.baseType)
+  const quality = (item.properties ?? []).find((p: any) => /Quality/.test(String(p.name)))
+  const q = quality?.values?.[0]?.[0]
+  if (q) lines.push(`Quality: ${q}`)
+  if (item.ilvl) lines.push(`Item Level: ${item.ilvl}`)
+  const runes = tradeMods(item.runeMods)
+  const implicits = [...tradeMods(item.enchantMods), ...runes, ...tradeMods(item.implicitMods)]
+  lines.push(`Implicits: ${implicits.length}`)
+  for (const m of tradeMods(item.enchantMods)) lines.push(`{enchant}${m}`)
+  for (const m of runes) lines.push(`{rune}${m}`)
+  for (const m of tradeMods(item.implicitMods)) lines.push(m)
+  for (const m of tradeMods(item.fracturedMods)) lines.push(`{fractured}${m}`)
+  for (const m of tradeMods(item.explicitMods)) lines.push(m)
+  for (const m of tradeMods(item.desecratedMods)) lines.push(`{desecrated}${m}`)
+  for (const m of tradeMods(item.craftedMods)) lines.push(`{crafted}${m}`)
+  if (item.corrupted) lines.push('Corrupted')
+  return lines.map(cleanTradeText).join('\n')
+}
+
+/** Los textos del trade llevan marcas tipo [Resistances|Fire Resistance]: se deja el texto visible. */
+export function cleanTradeText(s: string): string {
+  return s.replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1')
+}
+
+/** Resultado del trade convertido a PobItem para el tooltip. */
+export function tradeItemToPob(item: any): PobItem {
+  const rarity = String(item.rarity ?? 'Rare').toUpperCase()
+  const m = (list: unknown, kind: PobModLine['kind'], extra: Partial<PobModLine> = {}) =>
+    tradeMods(list).map((text) => ({ text: cleanTradeText(text), kind, ...extra }))
+  const REQ: Record<string, keyof NonNullable<PobItem['req']>> = { Level: 'level', Str: 'str', Dex: 'dex', Int: 'int', Strength: 'str', Dexterity: 'dex', Intelligence: 'int' }
+  const req: NonNullable<PobItem['req']> = {}
+  for (const r of item.requirements ?? []) {
+    const k = REQ[cleanTradeText(String(r.name))]
+    const v = Number(String(r.values?.[0]?.[0] ?? '').replace(/\D/g, ''))
+    if (k && v) req[k] = v
+  }
+  return {
+    name: [item.name, item.typeLine].filter(Boolean).join(', '),
+    // Los mágicos no tienen nombre: su typeLine es "prefijo + base + sufijo".
+    title: item.name || (rarity === 'MAGIC' ? item.typeLine : undefined),
+    base: item.baseType ?? item.typeLine ?? '',
+    rarity,
+    raw: tradeItemToText(item),
+    mods: [
+      ...m(item.enchantMods, 'enchant'), ...m(item.runeMods, 'rune'), ...m(item.implicitMods, 'implicit'),
+      ...m(item.fracturedMods, 'explicit', { fractured: true }), ...m(item.explicitMods, 'explicit'),
+      ...m(item.desecratedMods, 'explicit', { desecrated: true }), ...m(item.craftedMods, 'explicit', { crafted: true }),
+    ],
+    props: (item.properties ?? [])
+      .filter((p: any) => p.values?.length)
+      .map((p: any) => ({ label: cleanTradeText(String(p.name)), value: p.values.map((v: any) => v[0]).join(', ') })),
+    req,
+    corrupted: !!item.corrupted,
+  }
+}

@@ -1,0 +1,561 @@
+-- Puente entre PoE Companion y el motor de Path of Building (modo sin ventana).
+-- Se ejecuta después de HeadlessWrapper.lua. Entrada: global __companion_in (JSON
+-- {fn, args}); salida: JSON {ok, result} o {ok=false, error}.
+local json = require("dkjson")
+
+local function skillFlags()
+	local env = build.calcsTab.mainEnv
+	local ms = env and env.player and env.player.mainSkill
+	return ms and ms.activeEffect and ms.activeEffect.statSet and ms.activeEffect.statSet.skillFlags or {}
+end
+
+-- Lista de stats que PoB enseña en la barra lateral (etiqueta, formato, si menos es mejor…).
+local function statList(output, list)
+	local out = {}
+	if not output then return out end
+	local flags = skillFlags()
+	for _, s in ipairs(list or {}) do
+		if s.stat and not s.childStat and s.stat ~= "SkillDPS" and (not s.flag or flags[s.flag]) then
+			local v = output[s.stat]
+			if type(v) == "number" and (not s.condFunc or s.condFunc(v, output)) then
+				out[#out + 1] = {
+					stat = s.stat, label = s.label, fmt = s.fmt, value = v,
+					pc = (s.pc or s.mod) and true or false, lowerIsBetter = s.lowerIsBetter and true or false,
+				}
+			end
+		end
+	end
+	return out
+end
+
+-- Diferencias entre dos salidas del calculador, con la misma lista de stats que PoB.
+local function diffList(base, new, list)
+	local out = {}
+	if not base or not new then return out end
+	local flags = skillFlags()
+	for _, s in ipairs(list or {}) do
+		if s.stat and not s.childStat and s.stat ~= "SkillDPS" and (not s.flag or flags[s.flag]) then
+			local a, b = base[s.stat] or 0, new[s.stat] or 0
+			if type(a) == "number" and type(b) == "number" then
+				local d = b - a
+				if s.stat == "FullDPS" and not new[s.stat] then d = 0 end
+				if (d > 0.001 or d < -0.001) and (not s.condFunc or s.condFunc(b, new) or s.condFunc(a, base)) then
+					out[#out + 1] = {
+						stat = s.stat, label = s.label, fmt = s.fmt, before = a, after = b, diff = d,
+						pc = (s.pc or s.mod) and true or false,
+						better = (s.lowerIsBetter and d < 0) or (not s.lowerIsBetter and d > 0),
+					}
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Líneas de mods de un objeto (solo la variante activa), con su tipo para colorearlas.
+local function modLines(item, list, kind, out)
+	for _, ml in ipairs(list or {}) do
+		if not item.CheckModLineVariant or item:CheckModLineVariant(ml) then
+			out[#out + 1] = {
+				text = ml.line, kind = kind,
+				crafted = ml.crafted and true or nil, fractured = ml.fractured and true or nil,
+				desecrated = ml.desecrated and true or nil, mutated = ml.mutated and true or nil,
+				unsupported = (ml.extra ~= nil) or nil,
+			}
+		end
+	end
+end
+
+local function round1(v) return math.floor(v * 10 + 0.5) / 10 end
+
+-- Propiedades calculadas por PoB (defensas, daño del arma…), como en el tooltip del juego.
+local function itemProps(item)
+	local p = {}
+	local add = function(label, value) p[#p + 1] = { label = label, value = value } end
+	if item.quality and item.quality > 0 then add("Quality", "+" .. item.quality .. "%") end
+	local a = item.armourData
+	if a then
+		if (a.BlockChance or 0) > 0 then add("Block chance", a.BlockChance .. "%") end
+		if (a.Armour or 0) > 0 then add("Armour", tostring(a.Armour)) end
+		if (a.Evasion or 0) > 0 then add("Evasion Rating", tostring(a.Evasion)) end
+		if (a.EnergyShield or 0) > 0 then add("Energy Shield", tostring(a.EnergyShield)) end
+		if (a.Ward or 0) > 0 then add("Ward", tostring(a.Ward)) end
+	end
+	local w = item.weaponData and item.weaponData[1]
+	if w then
+		if (w.PhysicalMax or 0) > 0 then add("Physical Damage", w.PhysicalMin .. "-" .. w.PhysicalMax) end
+		for _, t in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do
+			if (w[t .. "Max"] or 0) > 0 then add(t .. " Damage", w[t .. "Min"] .. "-" .. w[t .. "Max"]) end
+		end
+		if w.CritChance then add("Critical Hit Chance", round1(w.CritChance) .. "%") end
+		if w.AttackRate then add("Attacks per Second", tostring(round1(w.AttackRate * 100) / 100)) end
+	end
+	if item.spiritValue then add("Spirit", tostring(item.spiritValue)) end
+	return p
+end
+
+local function itemInfo(item, full)
+	if not item then return nil end
+	local info = {
+		name = item.name, title = item.title, base = item.baseName, rarity = item.rarity,
+		type = item.type, raw = item.BuildRaw and item:BuildRaw() or item.raw,
+	}
+	if full then
+		local mods = {}
+		modLines(item, item.enchantModLines, "enchant", mods)
+		modLines(item, item.runeModLines, "rune", mods)
+		modLines(item, item.implicitModLines, "implicit", mods)
+		modLines(item, item.explicitModLines, "explicit", mods)
+		info.mods = mods
+		info.props = itemProps(item)
+		local r = item.requirements or {}
+		info.req = { level = r.level, str = (r.str or 0) > 0 and r.str or nil, dex = (r.dex or 0) > 0 and r.dex or nil, int = (r.int or 0) > 0 and r.int or nil }
+		info.corrupted = item.corrupted and true or nil
+	end
+	return info
+end
+
+local function slotItems()
+	local out = {}
+	local tab = build.itemsTab
+	for _, slot in ipairs(tab.orderedSlots or {}) do
+		if not slot.nodeId and slot.selItemId and slot.selItemId ~= 0 and not slot.inactive then
+			local item = tab.items[slot.selItemId]
+			if item then
+				local info = itemInfo(item, true)
+				info.slot = slot.slotName
+				out[#out + 1] = info
+			end
+		end
+	end
+	return out
+end
+
+local function skills()
+	local out = {}
+	for i, g in ipairs(build.skillsTab.socketGroupList or {}) do
+		local gems = {}
+		for _, gem in ipairs(g.gemList or {}) do
+			local gd = gem.gemData
+			gems[#gems + 1] = {
+				name = (gd and gd.name) or gem.nameSpec, level = gem.level, quality = gem.quality,
+				enabled = gem.enabled ~= false,
+				support = (gd and gd.grantedEffect and gd.grantedEffect.support) and true or false,
+			}
+		end
+		out[#out + 1] = {
+			label = g.displayLabel or g.label, slot = g.slot, enabled = g.enabled ~= false,
+			main = (i == build.mainSocketGroup), gems = gems,
+		}
+	end
+	return out
+end
+
+local function tree()
+	local keystones, notables, ascend = {}, {}, {}
+	local count, ids, alloc = 0, {}, {}
+	local spec = build.spec
+	for id, node in pairs(spec.allocNodes or {}) do
+		alloc[#alloc + 1] = id
+		if node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
+			ids[#ids + 1] = id
+			if node.ascendancyName then
+				ascend[#ascend + 1] = node.dn
+			else
+				count = count + 1
+				if node.type == "Keystone" then keystones[#keystones + 1] = node.dn
+				elseif node.type == "Notable" then notables[#notables + 1] = node.dn end
+			end
+		end
+	end
+	table.sort(keystones) table.sort(notables) table.sort(ascend)
+	-- Pasivas de atributo de PoE2: el nodo se convierte en Fuerza/Destreza/Inteligencia elegida.
+	local overrides = {}
+	for id, n in pairs(spec.hashOverrides or {}) do
+		if spec.allocNodes[id] then overrides[tostring(id)] = { name = n.dn, stats = n.sd } end
+	end
+	return {
+		points = count, keystones = keystones, notables = notables, ascendancy = ascend, nodes = ids,
+		alloc = alloc, overrides = overrides, version = spec.treeVersion,
+	}
+end
+
+-- Geometría del árbol de pasivas de la build cargada (para dibujarlo). Igual en todas las
+-- builds de la misma versión, así que el servicio la guarda por versión.
+local function treeGeometry()
+	local tree = build.spec.tree
+	local nodes, edges, seen = {}, {}, {}
+	local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+	local function usable(n)
+		return n and n.x and n.y and n.group and not n.isProxy and not n.group.isProxy and n.type ~= "OnlyImage"
+	end
+	for id, n in pairs(tree.nodes) do
+		if usable(n) then
+			nodes[#nodes + 1] = {
+				id = id, x = math.floor(n.x + 0.5), y = math.floor(n.y + 0.5), t = n.type, n = n.dn, s = n.sd,
+				a = n.ascendancyName, attr = n.isAttribute and true or nil,
+			}
+			if not n.ascendancyName then
+				minX, minY = math.min(minX, n.x), math.min(minY, n.y)
+				maxX, maxY = math.max(maxX, n.x), math.max(maxY, n.y)
+			end
+		end
+	end
+	for id, n in pairs(tree.nodes) do
+		for _, c in pairs(n.connections or {}) do
+			local o = tree.nodes[c.id]
+			local key = math.min(id, c.id) .. "-" .. math.max(id, c.id)
+			if usable(n) and usable(o) and id ~= c.id and not seen[key] and n.ascendancyName == o.ascendancyName
+				and n.classesStart == nil and o.classesStart == nil then
+				seen[key] = true
+				local r, sweep = 0, 0
+				local orbit = c.orbit or 0
+				if orbit ~= 0 and tree.orbitRadii[math.abs(orbit) + 1] then
+					local rr = tree.orbitRadii[math.abs(orbit) + 1] * tree.scaleImage
+					local dx, dy = o.x - n.x, o.y - n.y
+					local dist = math.sqrt(dx * dx + dy * dy)
+					if dist > 0 and dist < rr * 2 then
+						-- Mismo cálculo que PoB (BuildConnector): centro del arco a un lado de la cuerda.
+						local perp = math.sqrt(rr * rr - dist * dist / 4) * (orbit > 0 and 1 or -1)
+						local cx = n.x + dx / 2 + perp * (dy / dist)
+						local cy = n.y + dy / 2 - perp * (dx / dist)
+						local cross = (n.x - cx) * (o.y - cy) - (n.y - cy) * (o.x - cx)
+						r, sweep = math.floor(rr + 0.5), cross > 0 and 1 or 0
+					end
+				end
+				edges[#edges + 1] = { id, c.id, r, sweep }
+			end
+		end
+	end
+	return {
+		version = build.spec.treeVersion, nodes = nodes, edges = edges,
+		bounds = { math.floor(minX), math.floor(minY), math.ceil(maxX), math.ceil(maxY) },
+	}
+end
+
+local function mainSkillName()
+	local env = build.calcsTab.mainEnv
+	local ms = env and env.player and env.player.mainSkill
+	local ge = ms and ms.activeEffect and ms.activeEffect.grantedEffect
+	return ge and ge.name or nil
+end
+
+local api = {}
+
+function api.summary()
+	local out = build.calcsTab.mainOutput
+	local minion = out and out.Minion
+	return {
+		className = build.spec.curClassName, ascendancy = build.spec.curAscendClassName,
+		level = build.characterLevel, mainSkill = mainSkillName(),
+		stats = statList(out, build.displayStats),
+		minionStats = minion and statList(minion, build.minionDisplayStats) or {},
+		items = slotItems(), skills = skills(), tree = tree(),
+	}
+end
+
+function api.load(args)
+	loadBuildFromXML(args.xml, args.name or "Build")
+	if not build.calcsTab.mainOutput then error("No se pudo calcular la build") end
+	return api.summary()
+end
+
+-- Prueba un objeto (texto copiado del juego) en cada hueco donde cabe y devuelve los cambios.
+function api.compareItem(args)
+	local item = new("Item", args.raw)
+	if not item.base then error("No reconozco este objeto (¿está copiado del juego en inglés?)") end
+	item:BuildModList()
+	local tab = build.itemsTab
+	local calcFunc, calcBase = build.calcsTab:GetMiscCalculator()
+	local results = {}
+	for _, slot in ipairs(tab.orderedSlots or {}) do
+		local name = slot.slotName
+		local okSlot = not slot.nodeId and not slot.inactive and tab:IsItemValidForSlot(item, name)
+			and (not slot.weaponSet or slot.weaponSet == (tab.activeItemSet.useSecondWeaponSet and 2 or 1))
+		if okSlot then
+			local output = calcFunc({ repSlotName = name, repItem = item })
+			local cur = slot.selItemId and slot.selItemId ~= 0 and tab.items[slot.selItemId] or nil
+			local entry = { slot = name, current = itemInfo(cur, true), changes = diffList(calcBase, output, build.displayStats) }
+			if calcBase.Minion and output.Minion then
+				entry.minionChanges = diffList(calcBase.Minion, output.Minion, build.minionDisplayStats)
+			end
+			results[#results + 1] = entry
+		end
+	end
+	return { item = itemInfo(item, true), slots = results }
+end
+
+-- ---------- Recomendaciones de compra ----------
+-- Mismo método que el "Trade for these items" de PoB (TradeQueryGenerator): se pone en el hueco
+-- un objeto vacío de la misma base, se prueba cada mod que puede salir en esa categoría (valor
+-- medio de su rango, Data/QueryMods.lua) y se mide cuánto cambia el KPI elegido.
+
+local KPIS = {
+	dps = { { stat = "FullDPS", w = 1 } },
+	ehp = { { stat = "TotalEHP", w = 1 } },
+	life = { { stat = "Life", w = 1 } },
+	es = { { stat = "EnergyShield", w = 1 } },
+	maxhit = { { stat = "SecondMinimalMaximumHitTaken", w = 1 } },
+	balanced = { { stat = "FullDPS", w = 0.5 }, { stat = "TotalEHP", w = 0.5 } },
+}
+local RECO_SLOTS = { ["Weapon 1"] = true, ["Weapon 2"] = true, Helmet = true, ["Body Armour"] = true, Gloves = true,
+	Boots = true, Amulet = true, ["Ring 1"] = true, ["Ring 2"] = true, ["Ring 3"] = true, Belt = true }
+local SLOT_TYPE = { Helmet = "Helmet", ["Body Armour"] = "Body Armour", Gloves = "Gloves", Boots = "Boots",
+	Amulet = "Amulet", ["Ring 1"] = "Ring", ["Ring 2"] = "Ring", ["Ring 3"] = "Ring", Belt = "Belt" }
+
+local queryMods, tradeHelpers
+local function resSum(out)
+	local s = 0
+	for _, el in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do s = s + (out[el .. "Resist"] or 0) end
+	return s
+end
+-- Puntuación del KPI de una salida respecto a la build actual: ratio (1 = igual) o, para
+-- resistencias, puntos de resistencia (capados).
+local function kpiScore(kpi, base, out)
+	if kpi == "res" then return resSum(out) end
+	local s = 0
+	for _, st in ipairs(KPIS[kpi]) do
+		local b = data.powerStatList.GetFromOutput(base, { stat = st.stat }, true)
+		local n = data.powerStatList.GetFromOutput(out, { stat = st.stat }, true)
+		local r
+		if b == math.huge then r = 1 elseif n == math.huge then r = 2 else r = math.min(n / ((b ~= 0) and b or 1), 2) end
+		s = s + r * st.w
+	end
+	return s
+end
+local function modLineFor(entry, value)
+	local sc = entry.specialCaseData or {}
+	local line
+	if (value == 1 or value == -1) and sc.overrideModLineSingular then line = sc.overrideModLineSingular
+	elseif value ~= 1 and value ~= -1 and sc.overrideModLinePlural then line = sc.overrideModLinePlural
+	elseif sc.overrideModLine then line = sc.overrideModLine
+	else line = entry.tradeMod.text end
+	if line:find("+#", 1, true) and value >= 0 then line = line:gsub("#", tostring(value))
+	elseif entry.usePositiveSign and value >= 0 then line = line:gsub("#", "+" .. tostring(value))
+	else line = line:gsub("+?#", tostring(value)) end
+	return (line:gsub("%(Local%)", ""):gsub("%s+$", ""))
+end
+local function emptyBase(slotName)
+	local want, best = SLOT_TYPE[slotName], nil
+	if not want then return nil end
+	for name, base in pairs(data.itemBases) do
+		if base.type == want and not base.hidden and (not best or (base.req and base.req.level or 0) > (best.lvl or 0)) and (base.req and base.req.level or 0) <= (build.characterLevel or 100) then
+			best = { name = name, lvl = base.req and base.req.level or 0 }
+		end
+	end
+	return best and best.name
+end
+
+function api.recommend(args)
+	local kpi = args.kpi or "dps"
+	if kpi ~= "res" and not KPIS[kpi] then error("KPI desconocido: " .. kpi) end
+	queryMods = queryMods or LoadModule("Data/QueryMods")
+	tradeHelpers = tradeHelpers or LoadModule("Classes/TradeHelpers")
+	local tab = build.itemsTab
+	local calcFunc, base = build.calcsTab:GetMiscCalculator()
+	local curScore = kpiScore(kpi, base, base)
+	local slots = {}
+	for _, slot in ipairs(tab.orderedSlots or {}) do
+		local name = slot.slotName
+		if RECO_SLOTS[name] and not slot.nodeId and not slot.inactive
+			and (not slot.weaponSet or slot.weaponSet == (tab.activeItemSet.useSecondWeaponSet and 2 or 1)) then
+			local cur = slot.selItemId and slot.selItemId ~= 0 and tab.items[slot.selItemId] or nil
+			local baseName = cur and cur.baseName or emptyBase(name)
+			local catStr, cat = tradeHelpers.getTradeCategory(name, cur)
+			if baseName and cat then
+				local test = new("Item", "Rarity: RARE\nStat Tester\n" .. baseName)
+				if test.base then
+					local blankOut = calcFunc({ repSlotName = name, repItem = test })
+					local blank = kpiScore(kpi, base, blankOut)
+					local mods, seen = {}, {}
+					for _, group in ipairs({ "Explicit" }) do
+						for _, entry in pairs(queryMods[group] or {}) do
+							local range = entry[cat]
+							if range and not seen[entry.tradeMod.id] then
+								seen[entry.tradeMod.id] = true
+								local value = math.ceil((range.max - range.min) * 0.5 + range.min)
+								if value ~= 0 then
+									local line = modLineFor(entry, value)
+									test.explicitModLines = { { line = line, custom = true } }
+									test:BuildAndParseRaw()
+									local d = kpiScore(kpi, base, calcFunc({ repSlotName = name, repItem = test })) - blank
+									if d > 0.0001 then
+										mods[#mods + 1] = { id = entry.tradeMod.id, text = line, value = value, gain = d, weight = d / math.abs(value) }
+									end
+								end
+							end
+						end
+					end
+					table.sort(mods, function(a, b) return a.gain > b.gain end)
+					-- Objeto "ideal" aproximado: los 6 mejores mods juntos (3 prefijos + 3 sufijos).
+					local ideal = 0
+					if #mods > 0 then
+						test.explicitModLines = {}
+						for i = 1, math.min(6, #mods) do test.explicitModLines[i] = { line = mods[i].text, custom = true } end
+						test:BuildAndParseRaw()
+						ideal = kpiScore(kpi, base, calcFunc({ repSlotName = name, repItem = test })) - blank
+					end
+					local top = {}
+					for i = 1, math.min(32, #mods) do top[i] = mods[i] end
+					slots[#slots + 1] = {
+						slot = name, category = catStr, current = itemInfo(cur, true),
+						currentGain = curScore - blank, idealGain = ideal, mods = top,
+					}
+				end
+			end
+		end
+	end
+	-- Objetos de la guía probados en tu build.
+	local guide = {}
+	for _, g in ipairs(args.guideItems or {}) do
+		local item = new("Item", g.raw)
+		if item.base then
+			item:BuildModList()
+			local best
+			for _, slot in ipairs(tab.orderedSlots or {}) do
+				local name = slot.slotName
+				if RECO_SLOTS[name] and not slot.nodeId and tab:IsItemValidForSlot(item, name)
+					and (not slot.weaponSet or slot.weaponSet == (tab.activeItemSet.useSecondWeaponSet and 2 or 1))
+					and (name == g.slot or not best) then
+					local d = kpiScore(kpi, base, calcFunc({ repSlotName = name, repItem = item })) - curScore
+					if not best or name == g.slot then best = { slot = name, gain = d } end
+				end
+			end
+			if best then guide[#guide + 1] = { slot = best.slot, gain = best.gain, item = itemInfo(item, true) } end
+		end
+	end
+	local current
+	if kpi == "res" then current = curScore else
+		current = 0
+		for _, st in ipairs(KPIS[kpi]) do current = current + data.powerStatList.GetFromOutput(base, { stat = st.stat }, true) * st.w end
+	end
+	return { kpi = kpi, current = current, slots = slots, guide = guide }
+end
+
+-- Ganancia del KPI de varios objetos (texto) puestos en un hueco de tu build.
+function api.scoreItems(args)
+	local kpi = args.kpi or "dps"
+	local calcFunc, base = build.calcsTab:GetMiscCalculator()
+	local cur = kpiScore(kpi, base, base)
+	local out = {}
+	for i, raw in ipairs(args.items or {}) do
+		local ok, res = pcall(function()
+			local item = new("Item", raw)
+			if not item.base then return nil end
+			item:BuildModList()
+			return kpiScore(kpi, base, calcFunc({ repSlotName = args.slot, repItem = item })) - cur
+		end)
+		out[i] = ok and res or false
+	end
+	return out
+end
+
+-- ---------- Datos para el simulador de crafteo ----------
+-- Mods de prefijo/sufijo (Data/ModItem.lua), profanados (ModVeiled), bases de equipo y esencias.
+local CRAFT_TYPES = { Helmet = true, ["Body Armour"] = true, Gloves = true, Boots = true, Shield = true, Buckler = true,
+	Focus = true, Quiver = true, Amulet = true, Ring = true, Belt = true, Bow = true, Crossbow = true, Wand = true,
+	Staff = true, Sceptre = true, ["One Hand Mace"] = true, ["Two Hand Mace"] = true, Spear = true, Flail = true,
+	Talisman = true, ["One Hand Sword"] = true, ["Two Hand Sword"] = true, ["One Hand Axe"] = true, ["Two Hand Axe"] = true,
+	Dagger = true, Claw = true }
+
+local function modEntry(id, m, desecrated)
+	local lines = {}
+	for i = 1, #m do lines[i] = m[i] end
+	return { id = id, t = m.type == "Prefix" and "P" or "S", affix = m.affix, lvl = m.level or 1, group = m.group,
+		lines = lines, wk = m.weightKey or {}, wv = m.weightVal or {}, tags = m.modTags or {}, des = desecrated or nil }
+end
+
+function api.craftData(args)
+	local mods = {}
+	for id, m in pairs(data.itemMods.Item) do
+		if m.type == "Prefix" or m.type == "Suffix" then mods[#mods + 1] = modEntry(id, m) end
+	end
+	for id, m in pairs(data.itemMods.Desecrated or {}) do
+		if (m.type == "Prefix" or m.type == "Suffix") and not id:find("Jewel") then mods[#mods + 1] = modEntry(id, m, true) end
+	end
+	local bases = {}
+	for name, b in pairs(data.itemBases) do
+		if CRAFT_TYPES[b.type] and not b.hidden then
+			local tags = {}
+			for t in pairs(b.tags or {}) do tags[#tags + 1] = t end
+			bases[#bases + 1] = { name = name, type = b.type, sub = b.subType, tags = tags, implicit = b.implicit,
+				lvl = b.req and b.req.level or 1 }
+		end
+	end
+	-- Esencias: mod por tipo de objeto. Los exclusivos (no están en ModItem) llevan su texto aquí.
+	local essences = {}
+	local typeOf = args.essenceTypes or {}
+	for key, e in pairs(data.essences) do
+		local map = {}
+		for itemType, modId in pairs(e.mods or {}) do
+			local m = data.itemMods.Item[modId] or data.itemMods.Exclusive[modId]
+			if m then
+				local lines = {}
+				for i = 1, #m do lines[i] = m[i] end
+				local t = m.type
+				if t ~= "Prefix" and t ~= "Suffix" then
+					-- Mismo grupo que un mod normal -> mismo tipo; si no, el que diga el juego.
+					t = typeOf[modId]
+					if not t then
+						for _, o in pairs(data.itemMods.Item) do
+							if o.group == m.group and (o.type == "Prefix" or o.type == "Suffix") then t = o.type break end
+						end
+					end
+				end
+				map[itemType] = { id = modId, t = t == "Suffix" and "S" or "P", group = m.group, lines = lines, lvl = m.level or 1 }
+			end
+		end
+		essences[#essences + 1] = { id = key, name = e.name, type = e.type, lvl = e.tierLevel, mods = map }
+	end
+	return { mods = mods, bases = bases, essences = essences }
+end
+
+-- Gemas de la build por skill set (las guías de leveo suelen tener uno por etapa), con el tier que
+-- decide qué Uncut Gem hace falta para tallarlas: habilidad, soporte o espíritu (persistentes).
+function api.gemPlan()
+	local tab = build.skillsTab
+	local sets = {}
+	for _, id in ipairs(tab.skillSetOrderList or {}) do
+		local set = tab.skillSets[id]
+		if set then
+			local groups = {}
+			for gi, g in ipairs(set.socketGroupList or {}) do
+				local gems = {}
+				for _, gem in ipairs(g.gemList or {}) do
+					local gd = gem.gemData
+					if gd then
+						local tags = gd.tags or {}
+						local support = (gd.grantedEffect and gd.grantedEffect.support) and true or false
+						gems[#gems + 1] = {
+							name = gd.name, tier = gd.Tier or 0, level = gem.level,
+							kind = support and "support" or (tags.persistent and "spirit" or "skill"),
+							attr = tags.strength and "str" or tags.dexterity and "dex" or tags.intelligence and "int" or nil,
+							enabled = gem.enabled ~= false,
+						}
+					end
+				end
+				if #gems > 0 then
+					groups[#groups + 1] = {
+						label = g.displayLabel or g.label, enabled = g.enabled ~= false,
+						main = (id == tab.activeSkillSetId and gi == build.mainSocketGroup), gems = gems,
+					}
+				end
+			end
+			sets[#sets + 1] = { id = id, title = set.title or ("Set " .. id), active = id == tab.activeSkillSetId, groups = groups }
+		end
+	end
+	return sets
+end
+
+function api.ping() return "pong" end
+
+function api.treeGeometry() return treeGeometry() end
+
+function companion_dispatch()
+	local req = json.decode(__companion_in)
+	local fn = api[req.fn]
+	if not fn then return json.encode({ ok = false, error = "Función desconocida: " .. tostring(req.fn) }) end
+	local ok, res = pcall(fn, req.args or {})
+	if ok then return json.encode({ ok = true, result = res }) end
+	return json.encode({ ok = false, error = tostring(res) })
+end
