@@ -199,14 +199,14 @@ describe('regex', () => {
 describe('ajustes por juego', () => {
   it('guarda y recupera los ajustes de cada juego al cambiar', async () => {
     const { DEFAULT_SETTINGS, switchGame } = await import('../src/shared/settings')
-    const start = { ...DEFAULT_SETTINGS, league: 'Runes of Aldur', notes: [{ id: 'a', title: 'PoE2', body: 'x' }] }
+    const start = { ...DEFAULT_SETTINGS, league: 'Runes of Aldur', regexPresets: [{ id: 'a', name: 'PoE2', regex: 'x' }] }
     const first = switchGame(start, 'poe2')
     expect(first.game).toBe('poe2')
     expect(first.league).toBe('Runes of Aldur')
     const p1 = switchGame(first, 'poe1')
     expect(p1.windowTitle).toBe('Path of Exile')
     expect(p1.league).toBe('')
-    expect(p1.notes[0].title).toBe('Build')
+    expect(p1.regexPresets).toEqual([])
     const back = switchGame({ ...p1, league: 'Settlers' }, 'poe2')
     expect(back.league).toBe('Runes of Aldur')
     expect(back.windowTitle).toBe('Path of Exile 2')

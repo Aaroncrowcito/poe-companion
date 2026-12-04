@@ -3,7 +3,7 @@
 Overlay **libre, gratuito y open source** para **Path of Exile** y **Path of Exile 2**. Sin cuenta, sin login y sin telemetría.
 
 Al abrirla eliges el juego (se puede cambiar desde la barra superior). Cada juego guarda su propia liga,
-notas, regex y progreso. Algunos módulos solo existen en un juego (ver tabla).
+regex y progreso. Algunos módulos solo existen en un juego (ver tabla).
 
 > No está afiliado ni respaldado por Grinding Gear Games.
 
@@ -14,11 +14,9 @@ notas, regex y progreso. Algunos módulos solo existen en un juego (ver tabla).
 | Precios | `Ctrl+D` | Copia el objeto bajo el cursor (Ctrl+Alt+C) y busca en la API oficial de trade (trade2 en PoE2). La moneda usa el mercado de intercambio. |
 | Leveo (solo PoE2 por ahora) | `F2`, `Alt+F1`/`Alt+F2` | Guía de campaña con iconos, colores y pistas con imagen, en una caja compacta encima del juego. Avanza sola leyendo el ID de zona de `Client.txt`. Muestra el nivel recomendado por zona, timers por acto y modos de inicio de liga y pasos opcionales. Importa guías en formato Exile UI. Con una build importada en Builds, dice qué gema tallar con la próxima Uncut Gem de cada tipo (habilidad, soporte, espíritu). |
 | Layouts (solo PoE2 por ahora) | `F3` | Esquemas de las variantes de cada zona para orientarte con el minimapa. |
-| Notas | `Ctrl+Shift+X` | Notas del build y códigos de PoB, con guardado automático. |
 | Builds / Path of Building (solo PoE2) | `Ctrl+Shift+B`, `Ctrl+Shift+D` | Importa la build de la guía y la de tu personaje (código de PoB o enlace de pobb.in, poe.ninja, maxroll, poe2db…), las compara (stats, equipo, gemas y árbol) y prueba objetos copiados del juego para ver cuánto cambian daño, EHP, vida y resistencias. Usa el motor oficial de Path of Building PoE2, que se descarga la primera vez. |
 | Crafteo (solo PoE2) | — | Simulador de crafteo: eliges base y nivel de objeto y aplicas orbes (normales, mayores y perfectos), omens, esencias, fractura y desecración con los mods y tiers reales. Muestra la probabilidad de cada mod y de acertar los que buscas, y prueba el resultado en tu build con PoB. Importa tu objeto pegándolo desde el juego y calcula la mejor forma de conseguir los mods que quieres. |
 | Regex | `Ctrl+Shift+R` | Generador de regex para el stash y presets con atajo propio que se pegan en la búsqueda. |
-| Buscar | `Ctrl+Shift+L` | Abre el objeto en la wiki o en poedb/poe2db, según el juego. |
 | Overlay | `Shift+Space` | Muestra u oculta el panel. Se cierra con `Esc` o con un clic fuera del panel. |
 
 Los atajos se cambian en **Ajustes** y solo están activos con el juego en primer plano.

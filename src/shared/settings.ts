@@ -3,7 +3,7 @@ import { initialState, type LevelingState } from './leveling'
 import { GAMES, type GameId } from './games'
 
 /** Identificadores de los módulos/paneles del overlay. */
-export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'notes' | 'regex' | 'lookup' | 'pob' | 'craft' | 'settings'
+export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'regex' | 'pob' | 'craft' | 'settings'
 
 export interface RegexPreset {
   id: string
@@ -11,12 +11,6 @@ export interface RegexPreset {
   regex: string
   /** Atajo opcional que pega el regex en la búsqueda del stash. */
   hotkey?: string
-}
-
-export interface NotePage {
-  id: string
-  title: string
-  body: string
 }
 
 export interface Settings {
@@ -35,14 +29,11 @@ export interface Settings {
     layouts: string
     guidePrev: string
     guideNext: string
-    notes: string
     regex: string
-    lookup: string
     pob: string
     pobCompare: string
   }
   regexPresets: RegexPreset[]
-  notes: NotePage[]
   /** Guía importada por el usuario (formato Exile UI). null = guía incluida. */
   customGuide: RawGuide | null
   leveling: LevelingState
@@ -85,14 +76,11 @@ export const DEFAULT_SETTINGS: Settings = {
     layouts: 'F3',
     guidePrev: 'Alt+F1',
     guideNext: 'Alt+F2',
-    notes: 'CommandOrControl+Shift+X',
     regex: 'CommandOrControl+Shift+R',
-    lookup: 'CommandOrControl+Shift+L',
     pob: 'CommandOrControl+Shift+B',
     pobCompare: 'CommandOrControl+Shift+D',
   },
   regexPresets: [],
-  notes: [{ id: 'build', title: 'Build', body: '' }],
   customGuide: null,
   leveling: initialState(),
   guideBox: true,
@@ -115,6 +103,11 @@ export function mergeSettings(saved: Partial<Settings> & Record<string, any> | u
   delete (s as any).guide
   delete (s as any).levelingMiniBar
   delete (s as any).guideBoxPos // antes era la esquina superior izquierda
+  // Notas y Buscar se quitaron en la 0.3.
+  delete (s as any).notes
+  delete (s.hotkeys as any).notes
+  delete (s.hotkeys as any).lookup
+  for (const g of Object.values(s.byGame ?? {})) delete (g as any)?.notes
   // 'alegreya' y 'fontin' eran las opciones anteriores: pasan a la fuente oficial.
   if (!(s.font in FONTS)) s.font = 'fontin-sc'
   return s
@@ -124,7 +117,7 @@ export function mergeSettings(saved: Partial<Settings> & Record<string, any> | u
 // Los campos de GAME_KEYS son del juego activo. Al cambiar de juego se guardan en
 // byGame[juego anterior] y se cargan los del nuevo, así el resto de la app no cambia.
 
-export const GAME_KEYS = ['league', 'windowTitle', 'clientLogPath', 'leveling', 'customGuide', 'notes', 'regexPresets'] as const
+export const GAME_KEYS = ['league', 'windowTitle', 'clientLogPath', 'leveling', 'customGuide', 'regexPresets'] as const
 export type GameFields = Pick<Settings, (typeof GAME_KEYS)[number]>
 
 export function gameDefaults(game: GameId): GameFields {
@@ -134,7 +127,6 @@ export function gameDefaults(game: GameId): GameFields {
     clientLogPath: '',
     leveling: initialState(),
     customGuide: null,
-    notes: [{ id: 'build', title: 'Build', body: '' }],
     regexPresets: [],
   }
 }

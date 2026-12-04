@@ -203,7 +203,6 @@ function syncShortcuts() {
   bind(s.hotkeys.layouts, () => (overlayActive && lastPanel === 'layouts' ? hideOverlay() : showPanel('layouts')))
   bind(s.hotkeys.guidePrev, () => setPage(prevVisible(guidePages(), loadSettings().leveling.page - 1)))
   bind(s.hotkeys.guideNext, () => setPage(nextVisible(guidePages(), loadSettings().leveling.page + 1)))
-  bind(s.hotkeys.notes, () => showPanel('notes'))
   bind(s.hotkeys.regex, () => showPanel('regex'))
   bind(s.hotkeys.priceCheck, async () => {
     if (!gameFocused) return showPanel('price')
@@ -215,10 +214,6 @@ function syncShortcuts() {
     if (!gameFocused) return showPanel('pob', { tab: 'item' })
     const text = await copyItemUnderCursor()
     showPanel('pob', text ? { tab: 'item', itemText: text } : { tab: 'item', error: 'No hay ningún objeto bajo el cursor.' })
-  })
-  bind(s.hotkeys.lookup, async () => {
-    const text = gameFocused ? await copyItemUnderCursor() : null
-    showPanel('lookup', text ? { itemText: text } : undefined)
   })
   for (const preset of s.regexPresets) {
     bind(preset.hotkey, () => {

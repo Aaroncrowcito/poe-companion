@@ -30,9 +30,7 @@ const hotkeyLabels: Record<keyof Settings['hotkeys'], string> = {
   layouts: 'Layouts de la zona actual',
   guidePrev: 'Guía: página anterior',
   guideNext: 'Guía: página siguiente',
-  notes: 'Notas',
   regex: 'Regex',
-  lookup: 'Buscar objeto',
   pob: 'Path of Building',
   pobCompare: 'Comparar objeto con mi build (bajo el cursor)',
 }

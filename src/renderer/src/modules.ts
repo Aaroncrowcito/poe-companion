@@ -5,9 +5,8 @@ import homeArt from './assets/icons/home.png' // Icono de ciudad del mapa del mu
 import priceArt from './assets/icons/price.png' // Exalted Orb
 import levelingArt from './assets/icons/leveling.png' // "+" de punto de pasiva al subir de nivel
 import layoutsArt from './assets/icons/layouts.png' // Icono de misión
-import regexArt from './assets/icons/regex.png' // Gemcutter's Prism
-import notesArt from './assets/icons/notes.png' // Pergamino de la pantalla del mundo (U)
-import lookupArt from './assets/icons/lookup.png' // Scroll of Wisdom
+import regexArt from './assets/icons/regex.png' // Lupa de búsqueda de la interfaz (Common/4K/IconSearch)
+import craftArt from './assets/icons/craft.png' // Martillo de artesano (Mobile/NPC/Icons/Craft), en el tono de los demás iconos
 import settingsArt from './assets/icons/settings.png' // Rueda de opciones
 import pobArt from './assets/icons/pob.png' // Pantalla de personaje (FourIconCharacterScreen)
 import type { PanelId, Settings } from '../../shared/settings'
@@ -16,13 +15,10 @@ import { game } from './store'
 import HomePanel from './panels/HomePanel.vue'
 import PricePanel from './panels/PricePanel.vue'
 import LevelingPanel from './panels/LevelingPanel.vue'
-import NotesPanel from './panels/NotesPanel.vue'
 import RegexPanel from './panels/RegexPanel.vue'
-import LookupPanel from './panels/LookupPanel.vue'
 import SettingsPanel from './panels/SettingsPanel.vue'
 import PobPanel from './panels/PobPanel.vue'
 import CraftPanel from './panels/CraftPanel.vue'
-const craftArt = './items/Currency_CurrencyUpgradeToRare.webp' // Orb of Alchemy (arte del juego, scripts/gen-item-art.mjs)
 
 export interface ModuleDef {
   id: PanelId
@@ -48,7 +44,7 @@ const art = (src: string): Component => {
   return markRaw(c)
 }
 const House = art(homeArt), Coins = art(priceArt), Route = art(levelingArt), Map = art(layoutsArt)
-const Regex = art(regexArt), NotebookPen = art(notesArt), Search = art(lookupArt), SettingsIcon = art(settingsArt), Pob = art(pobArt), Craft = art(craftArt)
+const Regex = art(regexArt), SettingsIcon = art(settingsArt), Pob = art(pobArt), Craft = art(craftArt)
 
 const all: ModuleDef[] = [
   { id: 'home', label: 'Inicio', desc: '', icon: House, component: HomePanel, windowOnly: true, hideOnHome: true },
@@ -58,8 +54,6 @@ const all: ModuleDef[] = [
   { id: 'pob', label: 'Builds', desc: 'Path of Building: compara tu personaje con la guía y prueba objetos copiados para ver si suben daño, EHP o resistencias.', icon: Pob, component: PobPanel, hotkey: 'pob', feature: 'pob' },
   { id: 'craft', label: 'Crafteo', desc: 'Simulador de crafteo: orbes, omens, esencias y desecración con los mods y tiers reales, y probabilidad de sacar lo que buscas.', icon: Craft, component: CraftPanel, feature: 'pob' },
   { id: 'regex', label: 'Regex', desc: 'Generador de regex para el stash y presets con atajo propio.', icon: Regex, component: RegexPanel, hotkey: 'regex' },
-  { id: 'notes', label: 'Notas', desc: 'Notas del build y códigos de Path of Building.', icon: NotebookPen, component: NotesPanel, hotkey: 'notes' },
-  { id: 'lookup', label: 'Buscar', desc: 'Abre un objeto o mecánica en la wiki y la base de datos.', icon: Search, component: LookupPanel, hotkey: 'lookup' },
   { id: 'settings', label: 'Ajustes', desc: 'Atajos, liga, Client.txt y apariencia.', icon: SettingsIcon, component: SettingsPanel, hideOnHome: true },
 ]
 all.forEach((m) => {
