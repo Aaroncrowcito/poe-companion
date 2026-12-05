@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { Settings, PanelId } from '../shared/settings'
 import type { LevelingState } from '../shared/leveling'
+import type { UpdateStatus } from '../shared/update'
 import type { GameId } from '../shared/games'
 import type { PobEngineStatus, PobItemCompare, PobKpi, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
 import type { CraftData } from '../shared/craft'
@@ -18,6 +19,8 @@ const api = {
   resetLeveling: (): Promise<LevelingState> => ipcRenderer.invoke('leveling:reset'),
   setGuidePage: (i: number): Promise<LevelingState> => ipcRenderer.invoke('leveling:setPage', i),
   stepGuide: (dir: 1 | -1): Promise<LevelingState> => ipcRenderer.invoke('leveling:step', dir),
+  speedrun: (a: { on?: boolean; mode?: 'zone' | 'boss' | 'act'; streamer?: boolean; pause?: boolean; start?: boolean; clearPb?: boolean }): Promise<LevelingState> =>
+    ipcRenderer.invoke('leveling:speedrun', a),
   setGuideOptions: (o: { leagueStart?: boolean; optionals?: boolean }): Promise<LevelingState> =>
     ipcRenderer.invoke('leveling:options', o),
   setHitRegions: (r: { x: number; y: number; width: number; height: number }[]) => ipcRenderer.invoke('overlay:regions', r),
@@ -65,6 +68,10 @@ const api = {
   onLevelingState: (cb: (s: LevelingState) => void) => on('leveling:state', cb),
   onSettingsChanged: (cb: (s: Settings) => void) => on('settings:changed', cb),
   onGameStatus: (cb: (s: { attached: boolean }) => void) => on('game:status', cb),
+  updateStatus: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:status'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  applyUpdate: () => ipcRenderer.invoke('update:apply'),
+  onUpdateStatus: (cb: (s: UpdateStatus) => void) => on('update:status', cb),
   onLogStatus: (cb: (s: { path: string | null }) => void) => on('log:status', cb),
 }
 

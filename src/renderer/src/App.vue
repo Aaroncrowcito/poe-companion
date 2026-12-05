@@ -6,6 +6,8 @@ import { FONTS } from '../../shared/settings'
 import { themeFor } from '../../shared/themes'
 import { activePanel, modules, prettyKey, type ModuleDef } from './modules'
 import GuideBox from './components/GuideBox.vue'
+import OverlayTimer from './components/OverlayTimer.vue'
+import UpdateChip from './components/UpdateChip.vue'
 import GamePicker from './components/GamePicker.vue'
 import { inCampaign } from './guideView'
 
@@ -94,6 +96,8 @@ onUnmounted(() => {
     <template v-if="mode === 'overlay'">
       <!-- Caja de la guía: visible encima del juego aunque el overlay esté cerrado. -->
       <GuideBox v-if="!visible && state.settings?.guideBox && game.features.leveling && inCampaign" />
+      <!-- Cronómetro de speedrun: aparte de la caja, encima de los frascos. -->
+      <OverlayTimer v-if="!visible && state.leveling?.speedrun?.on && game.features.leveling" />
 
       <div v-if="visible" class="backdrop" @mousedown.self="close">
         <section class="shell" @mousedown.stop>
@@ -134,6 +138,7 @@ onUnmounted(() => {
           <span class="chip"><span :class="['dot', { on: state.gameAttached }]"></span>{{ state.gameAttached ? 'Juego detectado' : 'Juego cerrado' }}</span>
           <span class="chip"><span :class="['dot', { on: !!state.logPath }]"></span>Client.txt</span>
           <span class="chip">Liga: {{ state.settings?.league || 'Automática' }}</span>
+          <UpdateChip />
         </template>
       </header>
 

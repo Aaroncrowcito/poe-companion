@@ -20,7 +20,7 @@ export class ClientLogWatcher extends EventEmitter<{ event: [LogEvent] }> {
     this.path = path
     // Empezamos al final: no queremos reprocesar el historial entero.
     this.offset = statSync(path).size
-    watchFile(path, { interval: 500 }, () => this.readNew())
+    watchFile(path, { interval: 250 }, () => this.readNew())
   }
 
   stop() {

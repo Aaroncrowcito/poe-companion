@@ -1,6 +1,6 @@
 {
   "name": "poe2-companion",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Overlay libre y open source para Path of Exile y Path of Exile 2: precios, leveo, layouts, notas y regex. No afiliado a Grinding Gear Games.",
   "license": "MIT",
   "main": "./out/main/index.js",
@@ -19,6 +19,7 @@
     "@fontsource/cinzel": "^5.3.0",
     "@fontsource/crimson-pro": "^5.3.0",
     "electron-overlay-window": "^5.0.1",
+    "electron-updater": "^6.8.11",
     "koffi": "^3.4.0",
     "lucide-vue-next": "^1.0.0",
     "uiohook-napi": "^1.5.5"
@@ -66,6 +67,13 @@
     },
     "portable": {
       "artifactName": "PoE-Companion-${version}-portable.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Aaroncrowcito",
+        "repo": "poe-companion"
+      }
+    ]
   }
 }

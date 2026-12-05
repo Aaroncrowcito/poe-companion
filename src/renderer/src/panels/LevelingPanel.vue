@@ -8,6 +8,7 @@ import { actLabel, SECTION_LABELS, type RawGuide } from '../../../shared/guide'
 import GuideBox from '../components/GuideBox.vue'
 import GuideLineView from '../components/GuideLineView.vue'
 import GemPlanCard from '../components/GemPlanCard.vue'
+import SpeedrunCard from '../components/SpeedrunCard.vue'
 import { lv, pages, renderLines } from '../guideView'
 
 // Pestañas: la guía y los layouts de zonas (F3 abre directamente los layouts).
@@ -94,6 +95,7 @@ function restoreGuide() {
     <div class="row wrap opts">
       <label class="row"><input type="checkbox" :checked="lv.leagueStart" @change="api.setGuideOptions({ leagueStart: ($event.target as HTMLInputElement).checked })" /> Inicio de liga</label>
       <label class="row"><input type="checkbox" :checked="lv.optionals" @change="api.setGuideOptions({ optionals: ($event.target as HTMLInputElement).checked })" /> Pasos opcionales</label>
+      <label class="row" title="Cronómetro con splits por jefe o por acto, contra tu mejor run. Sale también en la caja encima del juego."><input type="checkbox" :checked="lv.speedrun.on" @change="api.speedrun({ on: ($event.target as HTMLInputElement).checked })" /> Cronómetro de speedrun</label>
       <span class="grow"></span>
       <span v-if="lv.characterName" class="muted small">{{ lv.characterName }} · nv {{ lv.characterLevel }}</span>
     </div>
@@ -108,6 +110,8 @@ function restoreGuide() {
       <span class="grow"></span>
       <button class="btn sm ghost" @click="reset">Reiniciar</button>
     </div>
+
+    <SpeedrunCard v-if="lv.speedrun.on" />
 
     <GemPlanCard v-if="game.features.pob" />
 

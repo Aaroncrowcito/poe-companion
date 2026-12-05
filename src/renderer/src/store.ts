@@ -5,6 +5,7 @@ import { gameInfo } from '../../shared/games'
 import type { Poe2Api } from '../../preload'
 import type { Settings } from '../../shared/settings'
 import type { LevelingState } from '../../shared/leveling'
+import type { UpdateStatus } from '../../shared/update'
 
 declare global {
   interface Window {
@@ -18,9 +19,10 @@ export const mode = (new URLSearchParams(location.search).get('mode') ?? 'window
 export const state = reactive<{
   settings: Settings | null
   leveling: LevelingState | null
+  update: UpdateStatus | null
   logPath: string | null
   gameAttached: boolean
-}>({ settings: null, leveling: null, logPath: null, gameAttached: false })
+}>({ settings: null, leveling: null, update: null, logPath: null, gameAttached: false })
 
 /** Juego activo (PoE2 mientras no se haya elegido). */
 export const game = computed(() => gameInfo(state.settings?.game))
@@ -39,6 +41,8 @@ export async function initStore() {
   })
   api.onLevelingState((l) => (state.leveling = l))
   api.onGameStatus((g) => (state.gameAttached = g.attached))
+  state.update = await api.updateStatus()
+  api.onUpdateStatus((u) => (state.update = u))
   api.onLogStatus((l) => (state.logPath = l.path))
 }
 

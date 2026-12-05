@@ -1,5 +1,6 @@
 import type { RawGuide } from './guide'
 import { initialState, type LevelingState } from './leveling'
+import { defaultSpeedrun } from './speedrun'
 import { GAMES, type GameId } from './games'
 
 /** Identificadores de los módulos/paneles del overlay. */
@@ -42,6 +43,9 @@ export interface Settings {
   /** Punto de anclaje de la caja: centro de su borde inferior (% de la pantalla). La caja crece hacia arriba. */
   guideBoxAnchor: { x: number; y: number }
   guideBoxScale: number
+  /** Cronómetro de speedrun encima del juego: esquina inferior izquierda en % de la ventana, y tamaño. */
+  speedrunTimerAnchor: { x: number; y: number }
+  speedrunTimerScale: number
   /** Fuente de la interfaz. */
   font: FontId
   /** Imagen de portada elegida por el usuario para cada juego (ruta local en la carpeta de la app). */
@@ -62,6 +66,8 @@ export const FONTS: Record<FontId, { label: string; css: string }> = {
 }
 /** Encima de la barra de experiencia, centrada. */
 export const DEFAULT_GUIDE_ANCHOR = { x: 50, y: 95.5 }
+/** Encima del cinturón de frascos, a la derecha del orbe de vida. */
+export const DEFAULT_TIMER_ANCHOR = { x: 12.5, y: 85 }
 
 export const DEFAULT_SETTINGS: Settings = {
   game: null,
@@ -86,6 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   guideBox: true,
   guideBoxAnchor: { ...DEFAULT_GUIDE_ANCHOR },
   guideBoxScale: 1,
+  speedrunTimerAnchor: { ...DEFAULT_TIMER_ANCHOR },
+  speedrunTimerScale: 1.3,
   font: 'fontin-sc',
   covers: {},
   themes: {},
@@ -100,6 +108,7 @@ export function mergeSettings(saved: Partial<Settings> & Record<string, any> | u
   }
   // Migración desde la primera versión (guía por nombres de zona).
   if (!s.leveling || typeof (s.leveling as any).page !== 'number') s.leveling = initialState()
+  s.leveling = withSpeedrun(s.leveling)
   delete (s as any).guide
   delete (s as any).levelingMiniBar
   delete (s as any).guideBoxPos // antes era la esquina superior izquierda
@@ -131,6 +140,11 @@ export function gameDefaults(game: GameId): GameFields {
   }
 }
 
+/** Campos del speedrun (0.3) en estados de leveo guardados por versiones anteriores. */
+export function withSpeedrun(l: LevelingState): LevelingState {
+  return { ...l, splits: l.splits ?? {}, speedrun: { ...defaultSpeedrun(), ...(l.speedrun ?? {}) } }
+}
+
 export function switchGame(s: Settings, to: GameId): Settings {
   if (s.game === to) return s
   // Sin juego elegido, los ajustes que ya hubiera eran de PoE2 (versiones anteriores).
@@ -140,5 +154,6 @@ export function switchGame(s: Settings, to: GameId): Settings {
   if (from === to) return { ...s, game: to, byGame: { ...s.byGame } }
   const next = { ...gameDefaults(to), ...(byGame[to] ?? {}) }
   delete byGame[to]
+  next.leveling = withSpeedrun(next.leveling)
   return { ...s, ...next, game: to, byGame }
 }

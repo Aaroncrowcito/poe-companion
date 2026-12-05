@@ -1,6 +1,7 @@
 // Vista de la guía compartida por la caja compacta, el panel F2 y los layouts.
-import { computed } from 'vue'
+import { computed, onUnmounted, ref, watchEffect } from 'vue'
 import { state } from './store'
+import { elapsed, splitList, splitRows, sumOfBest } from '../../shared/speedrun'
 import {
   actLabel,
   actOf,
@@ -9,6 +10,7 @@ import {
   flattenGuide,
   parseRecommendation,
   renderLine,
+  titleCase,
   type GuideLine,
 } from '../../shared/guide'
 import { AREAS, ASSETS, DEFAULT_GUIDE, hasLayouts } from '../../shared/guideData'
@@ -55,3 +57,60 @@ export const levelStatus = computed(() => {
 
 /** La caja se muestra en la campaña (o antes de entrar en ninguna zona), no en mapas ni hideouts. */
 export const inCampaign = computed(() => !lv.value.areaId || !!actOf(lv.value.areaId))
+
+// ---------- Speedrun ----------
+
+/** Nombre de una zona para los splits ("Clearfell Encampment"). */
+function zoneLabel(id: string): string {
+  const name = AREA_INDEX.get(id)?.name ?? id
+  const paren = name.indexOf(' (')
+  return titleCase(paren > 0 ? name.slice(0, paren) : name)
+}
+
+/** Variante de la guía (igual que en el proceso principal): cada una tiene su PB. */
+const variant = computed(() => `${state.settings?.customGuide ? 'c' : 'd'}|${lv.value.leagueStart}|${lv.value.optionals}`)
+
+export const speedrun = computed(() => {
+  const l = lv.value
+  const sr = l.speedrun
+  const id = `${variant.value}|${sr.mode}`
+  const list = splitList(pages.value, sr.mode, zoneLabel)
+  const pb = sr.pbs[id]
+  const golds = sr.golds[id]
+  const rows = splitRows(list, l.splits ?? {}, pb, golds)
+  const current = rows.findIndex((r) => r.current)
+  return {
+    on: sr.on,
+    mode: sr.mode,
+    rows,
+    current,
+    pb,
+    sumOfBest: sumOfBest(list, golds),
+    started: l.runStartedAt !== undefined,
+    paused: l.pausedAt !== undefined,
+    menuPause: l.pauseReason === 'menu',
+    /** Texto corto del motivo de la pausa. */
+    pauseLabel: l.pauseReason === 'menu' ? 'menú' : l.pauseReason === 'away' ? 'fuera' : 'pausa',
+    streamer: sr.streamer,
+    finished: l.finished !== undefined,
+  }
+})
+
+/** Reloj con décimas mientras el run está en marcha (se para solo al pausar o terminar). */
+export function useRunClock(every = 100) {
+  const t = ref(elapsed(lv.value))
+  let timer: ReturnType<typeof setInterval> | undefined
+  const tick = () => (t.value = elapsed(lv.value))
+  const stop = watchEffect(() => {
+    const l = lv.value
+    tick()
+    if (timer) clearInterval(timer)
+    timer = undefined
+    if (l.runStartedAt !== undefined && l.pausedAt === undefined && l.finished === undefined) timer = setInterval(tick, every)
+  })
+  onUnmounted(() => {
+    stop()
+    if (timer) clearInterval(timer)
+  })
+  return t
+}

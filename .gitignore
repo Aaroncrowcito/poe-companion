@@ -4,3 +4,4 @@ dist/
 *.log
 .gamedata/
 .gamedata-art/
+dist-test/

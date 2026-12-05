@@ -2,6 +2,7 @@
 // Avanza cuando Client.txt dice que se genera la zona objetivo de la página.
 
 import { actOf, type GuidePage } from './guide'
+import { completePages, defaultSpeedrun, type PauseReason, type SpeedrunData } from './speedrun'
 
 export interface LevelingState {
   /** Índice global de la página actual (ver GuidePage.index). */
@@ -18,6 +19,19 @@ export interface LevelingState {
   areaId?: string
   areaLevel?: number
   zoneName?: string
+  /** Splits del run: página completada ("pg12") -> tiempo acumulado en ms (ver speedrun.ts). */
+  splits: Record<string, number>
+  /** Se ha entrado en la primera zona del run y se espera al fin de la pantalla de carga para empezar a contar. */
+  startPending?: number
+  /** Pausa del cronómetro: momento en que se pausó y tiempo total pausado. */
+  pausedAt?: number
+  pausedMs?: number
+  /** Pausa a mano o por el menú del juego (modo streamer). */
+  pauseReason?: PauseReason
+  /** Tiempo final del run de speedrun (al pasar el último split). */
+  finished?: number
+  /** Opciones del speedrun, PB y mejores segmentos (se conservan al reiniciar). */
+  speedrun: SpeedrunData
 }
 
 export function initialState(prev?: Partial<LevelingState>): LevelingState {
@@ -26,6 +40,8 @@ export function initialState(prev?: Partial<LevelingState>): LevelingState {
     leagueStart: prev?.leagueStart ?? true,
     optionals: prev?.optionals ?? false,
     actSplits: {},
+    splits: {},
+    speedrun: prev?.speedrun ?? defaultSpeedrun(),
   }
 }
 
@@ -48,9 +64,11 @@ export function onAreaEntered(
   areaId: string,
   areaLevel: number | undefined,
   now = Date.now(),
+  /** Variante de la guía (guía y opciones), para el PB del speedrun. */
+  variant = '',
 ): LevelingState {
   const id = areaId.toLowerCase()
-  const next: LevelingState = { ...state, areaId: id, areaLevel, actSplits: { ...state.actSplits } }
+  let next: LevelingState = { ...state, areaId: id, areaLevel, actSplits: { ...state.actSplits } }
 
   // Timers por acto.
   const act = actOf(id)
@@ -61,19 +79,34 @@ export function onAreaEntered(
     next.currentAct = act
     next.actStartedAt = now
   }
-  if (act) next.runStartedAt ??= now
+  // El run empieza cuando acaba la pantalla de carga de la primera zona (onZoneLoaded), no al generarla.
+  // Si el juego no escribe esa línea, empieza en la siguiente zona con la hora de entrada en la primera.
+  if (act && next.runStartedAt === undefined) {
+    if (next.startPending !== undefined) {
+      next.runStartedAt = next.startPending
+      next.startPending = undefined
+    } else next.startPending = now
+  }
 
   // Avance de página.
   let i = nextVisible(pages, state.page)
   for (let seen = 0; i < pages.length && seen <= LOOKAHEAD; i++) {
     if (!pages[i].visible) continue
     if (pages[i].target === id) {
+      // Las páginas hasta esta quedan completadas: splits del speedrun.
+      next = completePages(pages, next, state.page, i, variant, now)
       next.page = nextVisible(pages, i + 1)
       break
     }
     seen++
   }
   return next
+}
+
+/** Fin de una pantalla de carga: si el run estaba esperando, empieza ahora (ya puedes moverte). */
+export function onZoneLoaded(state: LevelingState, now = Date.now()): LevelingState {
+  if (state.startPending === undefined || state.runStartedAt !== undefined) return state
+  return { ...state, runStartedAt: now, startPending: undefined }
 }
 
 export function formatDuration(ms: number): string {

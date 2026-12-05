@@ -12,7 +12,7 @@ regex y progreso. Algunos módulos solo existen en un juego (ver tabla).
 | Módulo | Atajo por defecto | Qué hace |
 |---|---|---|
 | Precios | `Ctrl+D` | Copia el objeto bajo el cursor (Ctrl+Alt+C) y busca en la API oficial de trade (trade2 en PoE2). La moneda usa el mercado de intercambio. |
-| Leveo (solo PoE2 por ahora) | `F2`, `Alt+F1`/`Alt+F2` | Guía de campaña con iconos, colores y pistas con imagen, en una caja compacta encima del juego. Avanza sola leyendo el ID de zona de `Client.txt`. Muestra el nivel recomendado por zona, timers por acto y modos de inicio de liga y pasos opcionales. Importa guías en formato Exile UI. Con una build importada en Builds, dice qué gema tallar con la próxima Uncut Gem de cada tipo (habilidad, soporte, espíritu). |
+| Leveo (solo PoE2 por ahora) | `F2`, `Alt+F1`/`Alt+F2` | Guía de campaña con iconos, colores y pistas con imagen, en una caja compacta encima del juego. Avanza sola leyendo el ID de zona de `Client.txt`. Muestra el nivel recomendado por zona, timers por acto y modos de inicio de liga y pasos opcionales. Importa guías en formato Exile UI. Con una build importada en Builds, dice qué gema tallar con la próxima Uncut Gem de cada tipo (habilidad, soporte, espíritu). Cronómetro de speedrun opcional con splits por zona y jefe, solo jefes o por acto, contra tu mejor run y tus mejores segmentos, y modo streamer (Esc en el juego para el cronómetro). |
 | Layouts (solo PoE2 por ahora) | `F3` | Esquemas de las variantes de cada zona para orientarte con el minimapa. |
 | Builds / Path of Building (solo PoE2) | `Ctrl+Shift+B`, `Ctrl+Shift+D` | Importa la build de la guía y la de tu personaje (código de PoB o enlace de pobb.in, poe.ninja, maxroll, poe2db…), las compara (stats, equipo, gemas y árbol) y prueba objetos copiados del juego para ver cuánto cambian daño, EHP, vida y resistencias. Usa el motor oficial de Path of Building PoE2, que se descarga la primera vez. |
 | Crafteo (solo PoE2) | — | Simulador de crafteo: eliges base y nivel de objeto y aplicas orbes (normales, mayores y perfectos), omens, esencias, fractura y desecración con los mods y tiers reales. Muestra la probabilidad de cada mod y de acertar los que buscas, y prueba el resultado en tu build con PoB. Importa tu objeto pegándolo desde el juego y calcula la mejor forma de conseguir los mods que quieres. |
@@ -32,6 +32,8 @@ Los atajos se cambian en **Ajustes** y solo están activos con el juego en prime
 
 - `PoE-Companion-Setup-<versión>.exe`: instalador con acceso directo en el escritorio.
 - `PoE-Companion-<versión>-portable.exe`: un solo ejecutable, sin instalar.
+
+Actualizaciones: la versión instalada se actualiza sola desde las releases de GitHub (botón "Reiniciar y actualizar"); la portable avisa y descarga el exe nuevo. Cada release debe llevar `PoE-Companion-Setup-<versión>.exe`, su `.blockmap`, `latest.yml` y el portable.
 
 Al cerrar la ventana principal, la app sigue en la bandeja del sistema con el overlay activo. Para salir: clic derecho en el icono → Salir.
 Windows SmartScreen puede avisar porque el ejecutable no está firmado ("Más información" → "Ejecutar de todas formas").

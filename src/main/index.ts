@@ -6,7 +6,9 @@ import { loadSettings, saveSettings } from './settingsStore'
 import { setTradeGame, tradeApi } from './tradeApi'
 import { ClientLogWatcher, findClientLog } from './clientLogWatcher'
 import { copyItemUnderCursor, pasteIntoStashSearch } from './gameInput'
-import { initialState, nextVisible, onAreaEntered, prevVisible, type LevelingState } from '../shared/leveling'
+import { initialState, nextVisible, onAreaEntered, onZoneLoaded, prevVisible, type LevelingState } from '../shared/leveling'
+import { completePages, onAway, onBack, onMenuInput, togglePause, type MenuInput, type SplitMode } from '../shared/speedrun'
+import { uIOhook, UiohookKey } from 'uiohook-napi'
 import { flattenGuide, type GuidePage } from '../shared/guide'
 import { DEFAULT_GUIDE } from '../shared/guideData'
 import { switchGame, type PanelId, type Settings } from '../shared/settings'
@@ -14,6 +16,7 @@ import { gameInfo, GAMES, type GameId } from '../shared/games'
 import { PobService } from './pob/pobService'
 import { encodeBuildCode } from './pob/codes'
 import { ninjaPrices } from './ninja'
+import { applyUpdate, checkNow, startUpdater, updateStatus } from './updater'
 import type { PobKpi } from '../shared/pob'
 
 // Misma carpeta de ajustes en desarrollo y en el ejecutable instalado.
@@ -67,6 +70,10 @@ function createOverlayWindow() {
   OverlayController.events.on('detach', () => {
     gameAttached = false
     gameFocused = false
+    // Juego cerrado: el cronómetro del speedrun se para.
+    const l = loadSettings().leveling
+    const away = onAway(l)
+    if (away !== l) updateLeveling(away, true)
     broadcast('game:status', { attached: false })
     syncShortcuts()
   })
@@ -235,10 +242,15 @@ function startLogWatcher() {
 
 // Páginas de la guía con las opciones actuales (se recalculan solo si cambian).
 let pagesCache: { key: string; pages: GuidePage[] } | null = null
+/** Variante de la guía (por defecto o importada, y sus opciones): cada una tiene su propio PB de speedrun. */
+function guideVariant(): string {
+  const s = loadSettings()
+  return `${s.customGuide ? 'c' : 'd'}|${s.leveling.leagueStart}|${s.leveling.optionals}`
+}
 function guidePages(): GuidePage[] {
   const s = loadSettings()
   const guide = s.customGuide ?? DEFAULT_GUIDE
-  const key = `${s.customGuide ? 'c' : 'd'}|${s.leveling.leagueStart}|${s.leveling.optionals}`
+  const key = guideVariant()
   if (pagesCache?.key !== key || (s.customGuide && pagesCache.pages.length !== guide.flat().length)) {
     pagesCache = { key, pages: flattenGuide(guide, s.leveling) }
   }
@@ -259,9 +271,56 @@ function setPage(page: number) {
   updateLeveling({ ...loadSettings().leveling, page }, true)
 }
 
+// ---------- Modo streamer del speedrun ----------
+// Escucha el teclado y el ratón sin quitarle nada al juego (uiohook solo observa): Esc pausa el cronómetro
+// mientras el streamer está en el menú y seguir jugando lo reanuda. Solo funciona con el modo activo.
+let inputHook = false
+let escDown = false
+function syncInputHook() {
+  const sr = loadSettings().leveling.speedrun
+  const want = !!(sr?.on && sr.streamer)
+  if (want === inputHook) return
+  inputHook = want
+  if (want) uIOhook.start()
+  else uIOhook.stop()
+}
+function menuInput(input: MenuInput) {
+  if (!inputHook || !gameFocused) return
+  const l = loadSettings().leveling
+  const next = onMenuInput(l, input)
+  if (next !== l) updateLeveling(next, true)
+}
+uIOhook.on('keydown', (e) => {
+  if (e.keycode !== UiohookKey.Escape) return menuInput('other')
+  if (escDown) return // tecla mantenida: el sistema repite el keydown
+  escDown = true
+  menuInput('escape')
+})
+uIOhook.on('keyup', (e) => {
+  if (e.keycode === UiohookKey.Escape) escDown = false
+})
+uIOhook.on('mousedown', () => menuInput('other'))
+
+let sawLoadedLine = false
 logWatcher.on('event', (ev) => {
   const leveling = loadSettings().leveling
-  if (ev.type === 'area' && gameInfo(loadSettings().game).features.leveling) updateLeveling(onAreaEntered(guidePages(), leveling, ev.areaId, ev.areaLevel))
+  if (ev.type === 'area' && gameInfo(loadSettings().game).features.leveling) updateLeveling(onAreaEntered(guidePages(), leveling, ev.areaId, ev.areaLevel, Date.now(), guideVariant()))
+  if (ev.type === 'loaded') {
+    sawLoadedLine = true
+    const next = onBack(onZoneLoaded(leveling))
+    if (next !== leveling) updateLeveling(next, true)
+  }
+  // Al salir del personaje se para el cronómetro; vuelve a contar al acabar la carga de la siguiente zona.
+  if (ev.type === 'logout') {
+    const next = onAway(leveling)
+    if (next !== leveling) updateLeveling(next, true)
+  }
+  // Por si esta versión del juego no escribe la línea de fin de carga: se reanuda al entrar en la zona.
+  if (ev.type === 'area' && !sawLoadedLine) {
+    const l = loadSettings().leveling
+    const next = onBack(l)
+    if (next !== l) updateLeveling(next, true)
+  }
   if (ev.type === 'zone') updateLeveling({ ...leveling, zoneName: ev.zone })
   if (ev.type === 'level') updateLeveling({ ...leveling, characterLevel: ev.level, characterName: ev.character })
 })
@@ -315,6 +374,7 @@ function registerIpc() {
       return s
     }
     setTradeGame(id)
+    syncInputHook()
     pagesCache = null
     broadcast('settings:changed', s)
     syncShortcuts()
@@ -370,8 +430,29 @@ function registerIpc() {
   ipcMain.handle('leveling:step', (_e, dir: 1 | -1) => {
     const pages = guidePages()
     const cur = loadSettings().leveling.page
+    // Pasar de página a mano cuenta como completarla (split manual si Client.txt no la detecta).
+    if (dir > 0 && pages[cur]) updateLeveling(completePages(pages, loadSettings().leveling, cur, cur, guideVariant()), true)
     setPage(dir > 0 ? nextVisible(pages, cur + 1) : prevVisible(pages, cur - 1))
     return loadSettings().leveling
+  })
+  // Speedrun: activar, modo de splits, pausa, empezar ya y borrar el récord.
+  ipcMain.handle('leveling:speedrun', (_e, action: { on?: boolean; mode?: SplitMode; streamer?: boolean; pause?: boolean; start?: boolean; clearPb?: boolean }) => {
+    let l = loadSettings().leveling
+    const opts = { ...(action.on !== undefined ? { on: action.on } : {}), ...(action.mode ? { mode: action.mode } : {}), ...(action.streamer !== undefined ? { streamer: action.streamer } : {}) }
+    if (Object.keys(opts).length) l = { ...l, speedrun: { ...l.speedrun, ...opts } }
+    if (action.pause) l = togglePause(l)
+    if (action.start && l.runStartedAt === undefined) l = { ...l, runStartedAt: Date.now(), startPending: undefined }
+    if (action.clearPb) {
+      const id = `${guideVariant()}|${l.speedrun.mode}`
+      const pbs = { ...l.speedrun.pbs }
+      const golds = { ...l.speedrun.golds }
+      delete pbs[id]
+      delete golds[id]
+      l = { ...l, speedrun: { ...l.speedrun, pbs, golds } }
+    }
+    updateLeveling(l, true)
+    syncInputHook()
+    return l
   })
   ipcMain.handle('leveling:options', (_e, opts: { leagueStart?: boolean; optionals?: boolean }) => {
     const cur = loadSettings().leveling
@@ -417,6 +498,14 @@ function registerIpc() {
   ipcMain.handle('pob:gemPlan', (_e, xml: string) => pob.gemPlan(xml))
   ipcMain.handle('ninja:prices', (_e, league: string) => ninjaPrices(league))
   ipcMain.handle('pob:encode', (_e, xml: string) => encodeBuildCode(xml))
+  ipcMain.handle('update:status', () => updateStatus())
+  ipcMain.handle('update:check', () => checkNow())
+  ipcMain.handle('update:apply', () =>
+    applyUpdate(() => {
+      quitting = true
+      globalShortcut.unregisterAll()
+    }),
+  )
   ipcMain.handle('open-external', (_e, url: string) => {
     try {
       const u = new URL(url)
@@ -474,6 +563,15 @@ if (!app.requestSingleInstanceLock()) {
     if (!process.argv.includes('--hidden')) createDesktopWindow()
     startLogWatcher()
     syncShortcuts()
+    syncInputHook()
+    startUpdater((s) => broadcast('update:status', s), () => createDesktopWindow())
+    // Si la app arranca con un run en marcha y el juego no está abierto, el cronómetro no sigue contando.
+    setTimeout(() => {
+      if (gameAttached) return
+      const l = loadSettings().leveling
+      const away = onAway(l)
+      if (away !== l) updateLeveling(away, true)
+    }, 5000)
     app.on('browser-window-focus', syncShortcuts)
     app.on('browser-window-blur', () => setTimeout(syncShortcuts, 50))
   })
@@ -483,6 +581,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => (quitting = true))
   app.on('will-quit', () => {
     globalShortcut.unregisterAll()
+    if (inputHook) uIOhook.stop()
     pob.stop()
   })
 }

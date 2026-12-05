@@ -5,6 +5,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, game, mode, now, state, updateSettings } from '../store'
 import { ATTR_COLOR, gems, nextGems, toggleTaken } from '../pob/gems'
+import { setHitRegion } from '../hitRegions'
 import { KIND_LABEL } from '../../../shared/gemPlan'
 import { formatDuration } from '../../../shared/leveling'
 import GuideLineView from './GuideLineView.vue'
@@ -34,8 +35,7 @@ const boxEl = ref<HTMLElement | null>(null)
 const tracksRegion = mode === 'overlay' && !props.embedded
 function reportRegion() {
   if (!tracksRegion || !boxEl.value) return
-  const r = boxEl.value.getBoundingClientRect()
-  api.setHitRegions([{ x: r.left, y: r.top, width: r.width, height: r.height }])
+  setHitRegion('guide', boxEl.value)
 }
 let observer: ResizeObserver | null = null
 onMounted(() => {
@@ -48,7 +48,7 @@ onMounted(() => {
 onUnmounted(() => {
   observer?.disconnect()
   window.removeEventListener('resize', reportRegion)
-  if (tracksRegion) api.setHitRegions([])
+  if (tracksRegion) setHitRegion('guide', null)
 })
 
 // --- arrastrar para mover ---
