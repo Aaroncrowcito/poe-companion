@@ -8,6 +8,7 @@ import { pob } from '../../pob/state'
 import { KEY_STATS, RARITY_COLOR, slotLabel, statLabel } from '../../pob/labels'
 import { formatPob, type PobItemCompare } from '../../../../shared/pob'
 import ChangeList from './ChangeList.vue'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ itemText?: string; error?: string; openCount: number }>()
 
@@ -20,7 +21,7 @@ const target = computed(() => pob[pob.itemAgainst])
 async function compare() {
   error.value = ''
   result.value = null
-  if (!target.value) return (error.value = pob.itemAgainst === 'current' ? 'Primero importa tu personaje en la pestaña Importar.' : 'Primero importa la guía en la pestaña Importar.')
+  if (!target.value) return (error.value = pob.itemAgainst === 'current' ? tr('Primero importa tu personaje en la pestaña Importar.') : tr('Primero importa la guía en la pestaña Importar.'))
   if (!text.value.trim()) return
   busy.value = true
   try {
@@ -69,20 +70,19 @@ const itemName = computed(() => (result.value ? result.value.item.title || resul
     <div class="card">
       <div class="row wrap">
         <span class="muted small grow">
-          En el juego pasa el ratón por encima de un objeto y pulsa <b>{{ prettyKey(state.settings?.hotkeys.pobCompare) }}</b>,
-          o cópialo con Ctrl+C y pégalo aquí.
+          {{ $t('En el juego pasa el ratón por encima de un objeto y pulsa') }} <b>{{ prettyKey(state.settings?.hotkeys.pobCompare) }}</b>{{ $t(', o cópialo con Ctrl+C y pégalo aquí.') }}
         </span>
-        <span class="muted small">Comparar con</span>
+        <span class="muted small">{{ $t('Comparar con') }}</span>
         <div class="seg">
-          <button :class="{ on: pob.itemAgainst === 'current' }" @click="pob.itemAgainst = 'current'">Mi personaje</button>
-          <button :class="{ on: pob.itemAgainst === 'guide' }" @click="pob.itemAgainst = 'guide'">La guía</button>
+          <button :class="{ on: pob.itemAgainst === 'current' }" @click="pob.itemAgainst = 'current'">{{ $t('Mi personaje') }}</button>
+          <button :class="{ on: pob.itemAgainst === 'guide' }" @click="pob.itemAgainst = 'guide'">{{ $t('La guía') }}</button>
         </div>
       </div>
-      <textarea v-model="text" rows="6" placeholder="Item Class: Helmets&#10;Rarity: Rare&#10;…" @keydown.ctrl.enter="compare" />
+      <textarea v-model="text" rows="6" :placeholder="$t('Item Class: Helmets Rarity: Rare …')" @keydown.ctrl.enter="compare" />
       <div class="row" style="margin-top: 8px">
-        <button class="btn primary" :disabled="busy || !text.trim()" @click="compare">{{ busy ? 'Calculando…' : 'Comparar' }}</button>
-        <button class="btn" @click="pasteClipboard"><ClipboardPaste />Pegar y comparar</button>
-        <span v-if="target" class="muted small">con {{ target.label }}</span>
+        <button class="btn primary" :disabled="busy || !text.trim()" @click="compare">{{ busy ? $t('Calculando…') : $t('Comparar') }}</button>
+        <button class="btn" @click="pasteClipboard"><ClipboardPaste />{{ $t('Pegar y comparar') }}</button>
+        <span v-if="target" class="muted small">{{ $t('con {label}', { label: target.label }) }}</span>
       </div>
       <p v-if="error" class="error small">{{ error }}</p>
     </div>
@@ -90,15 +90,15 @@ const itemName = computed(() => (result.value ? result.value.item.title || resul
     <template v-if="result">
       <h3>
         <span :style="{ color: RARITY_COLOR[result.item.rarity] }">{{ itemName }}</span>
-        <span class="muted small"> {{ result.item.base }}</span>
+        <span class="muted small"> {{ $gn(result.item.base) }}</span>
       </h3>
-      <p v-if="!result.slots.length" class="muted">Este objeto no cabe en ningún hueco activo de la build.</p>
+      <p v-if="!result.slots.length" class="muted">{{ $t('Este objeto no cabe en ningún hueco activo de la build.') }}</p>
       <div v-for="s in result.slots" :key="s.slot" class="card slot">
         <div class="row wrap">
           <b class="slotname">{{ slotLabel(s.slot) }}</b>
           <span class="muted small grow">
-            en lugar de
-            <span :style="{ color: RARITY_COLOR[s.current?.rarity ?? ''] }">{{ s.current ? s.current.title || s.current.name.split(',')[0] : 'hueco vacío' }}</span>
+            {{ $t('en lugar de') }}
+            <span :style="{ color: RARITY_COLOR[s.current?.rarity ?? ''] }">{{ s.current ? s.current.title || s.current.name.split(',')[0] : $t('hueco vacío') }}</span>
           </span>
         </div>
         <div class="headline">
@@ -106,7 +106,7 @@ const itemName = computed(() => (result.value ? result.value.item.title || resul
         </div>
         <ChangeList :changes="s.changes" />
         <template v-if="s.minionChanges?.length">
-          <p class="muted small">Esbirros</p>
+          <p class="muted small">{{ $t('Esbirros') }}</p>
           <ChangeList :changes="s.minionChanges" />
         </template>
       </div>

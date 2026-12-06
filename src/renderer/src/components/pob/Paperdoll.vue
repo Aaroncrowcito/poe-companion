@@ -49,7 +49,7 @@ const move = (item: PobItem | null, e: MouseEvent) => (hover.value = item ? { it
         @click="emit('select', s.slot)"
       >
         <img v-if="s.art" :src="s.art" alt="" draggable="false" />
-        <span v-else-if="s.item" class="noart">{{ s.item.title || s.item.base }}</span>
+        <span v-else-if="s.item" class="noart">{{ $gn(s.item.title || s.item.base) }}</span>
         <span v-else class="lbl">{{ slotLabel(s.slot) }}</span>
       </div>
     </div>

@@ -2,24 +2,40 @@
 // Se usan en el simulador de crafteo (coste de cada estrategia) y en Economía (valor de lo que tienes a la venta).
 import { net } from 'electron'
 import { MARKET_CATEGORIES, type MarketOverview, type MarketRow } from '../shared/market'
+import { tr } from '../shared/i18n'
 
 const UA = 'poe-companion/0.2.0 (open-source overlay, not affiliated with GGG)'
 /** Todo lo que poe.ninja agrega del mercado de intercambio: orbes, omens, esencias, huesos, runas, fragmentos… */
 const TYPES = ['Currency', 'Ritual', 'Essences', 'Abyss', 'Fragments', 'Runes', 'Delirium', 'Breach', 'Expedition', 'UncutGems', 'LineageSupportGems', 'SoulCores', 'Idols', 'Verisium']
-const cache = new Map<string, { at: number; prices: Promise<Record<string, number>> }>()
+interface PriceData {
+  prices: Record<string, number>
+  /** Categoría de poe.ninja de cada objeto (Currency, Essences, Runes…). */
+  categories: Record<string, string>
+}
+const cache = new Map<string, { at: number; data: Promise<PriceData> }>()
 
 /** Precio en exaltadas de cada moneda por nombre (caché de 30 min por liga). */
-export function ninjaPrices(league: string): Promise<Record<string, number>> {
+export async function ninjaPrices(league: string): Promise<Record<string, number>> {
+  return (await priceData(league)).prices
+}
+
+/** Categoría de poe.ninja de cada objeto del mercado de intercambio, para saber de qué tipo es una pestaña. */
+export async function ninjaCategories(league: string): Promise<Record<string, string>> {
+  return (await priceData(league)).categories
+}
+
+function priceData(league: string): Promise<PriceData> {
   const c = cache.get(league)
-  if (c && Date.now() - c.at < 30 * 60_000) return c.prices
-  const prices = (async () => {
+  if (c && Date.now() - c.at < 30 * 60_000) return c.data
+  const data = (async (): Promise<PriceData> => {
     const out: Record<string, number> = {}
+    const categories: Record<string, string> = {}
     for (const type of TYPES) {
       const url = `https://poe.ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`
       const res = await net.fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } })
       if (!res.ok) {
         // Una categoría que falte no debe dejar sin precios al resto (la de moneda sí es imprescindible).
-        if (type === 'Currency') throw new Error(`poe.ninja respondió ${res.status}`)
+        if (type === 'Currency') throw new Error(tr('poe.ninja respondió {status}', { status: res.status }))
         continue
       }
       const d = (await res.json()) as {
@@ -30,17 +46,18 @@ export function ninjaPrices(league: string): Promise<Record<string, number>> {
       // primaryValue va en la moneda principal (divinas); rates.exalted = exaltadas por divina.
       const toEx = d.core.primary === 'exalted' ? 1 : d.core.rates.exalted
       const names = new Map(d.items.map((i) => [i.id, i.name]))
+      for (const i of d.items) categories[i.name] ??= type
       for (const l of d.lines) {
         const name = names.get(l.id)
         if (name && l.primaryValue > 0 && toEx) out[name] = l.primaryValue * toEx
       }
     }
     out['Exalted Orb'] = 1
-    return out
+    return { prices: out, categories }
   })()
-  cache.set(league, { at: Date.now(), prices })
-  prices.catch(() => cache.delete(league))
-  return prices
+  cache.set(league, { at: Date.now(), data })
+  data.catch(() => cache.delete(league))
+  return data
 }
 
 // ---------------------------------------------------------------- Economía (todas las categorías)
@@ -57,7 +74,7 @@ interface NinjaCore {
 /** Precios de una categoría de poe.ninja, normalizados en divinas (caché de 10 min por liga y categoría). */
 export function ninjaOverview(league: string, type: string, force = false): Promise<MarketOverview> {
   const cat = MARKET_CATEGORIES.find((c) => c.type === type)
-  if (!cat) return Promise.reject(new Error(`Categoría desconocida: ${type}`))
+  if (!cat) return Promise.reject(new Error(tr('Categoría desconocida: {type}', { type })))
   const key = `${league}|${type}`
   const c = overviewCache.get(key)
   if (!force && c && Date.now() - c.at < 10 * 60_000) return c.data
@@ -65,7 +82,7 @@ export function ninjaOverview(league: string, type: string, force = false): Prom
     const path = cat.source === 'exchange' ? 'exchange/current/overview' : 'stash/current/item/overview'
     const url = `https://poe.ninja/poe2/api/economy/${path}?league=${encodeURIComponent(league)}&type=${type}`
     const res = await net.fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } })
-    if (!res.ok) throw new Error(`poe.ninja respondió ${res.status}`)
+    if (!res.ok) throw new Error(tr('poe.ninja respondió {status}', { status: res.status }))
     const d = (await res.json()) as { core: NinjaCore; lines: any[]; items?: { id: string; name: string; image: string; detailsId?: string }[] }
     const rates = { exalted: d.core.rates.exalted ?? 0, chaos: d.core.rates.chaos ?? 0 }
     const currencyIcons: Record<string, string> = {}

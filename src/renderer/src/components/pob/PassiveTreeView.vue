@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PobChange, PobTreeGeometry, PobTreeNode } from '../../../../shared/pob'
 import { formatPob } from '../../../../shared/pob'
 import { statLabel } from '../../pob/labels'
+import { tr } from '../../../../shared/i18n'
 
 export interface TreeViewState { x: number; y: number; s: number }
 
@@ -224,22 +225,22 @@ function centerOn(id: number) {
 }
 watch(() => props.geom, () => (hover.value = null))
 
-const TYPE_ES: Record<string, string> = { Normal: 'Pasiva', Notable: 'Notable', Keystone: 'Keystone', Socket: 'Engarce de joya', ClassStart: 'Inicio de clase', AscendClassStart: 'Ascendencia' }
+const TYPE_ES: Record<string, string> = { Normal: tr('Pasiva'), Notable: 'Notable', Keystone: 'Keystone', Socket: tr('Engarce de joya'), ClassStart: tr('Inicio de clase'), AscendClassStart: tr('Ascendencia') }
 const tip = computed(() => {
   if (!hover.value) return null
   const n = hover.value.p.n
   const ov = props.overrides?.map((o) => o[String(n.id)]).find(Boolean)
   const st = stateOf(n.id)
   const state = props.other
-    ? ({ on: 'En la guía y en tu build', g: 'Te falta: está en la guía', m: 'Solo en tu build', off: '' } as Record<string, string>)[st] ?? ''
-    : st === 'on' || st === 'pr' ? 'Asignado' : ''
+    ? ({ on: tr('En la guía y en tu build'), g: tr('Te falta: está en la guía'), m: tr('Solo en tu build'), off: '' } as Record<string, string>)[st] ?? ''
+    : st === 'on' || st === 'pr' ? tr('Asignado') : ''
   const pv = props.preview && props.preview.id === n.id ? props.preview : null
   const fmtC = (c: PobChange) => ({
     label: statLabel(c.label), value: formatPob(c.diff, c.fmt, c.pc, true), better: c.better,
   })
-  const hint = !props.editable ? '' : pv && !pv.reachable ? 'No está conectado a tu árbol'
-    : n.attr ? (pv?.alloc ? 'Clic: quitar · Clic derecho: cambiar atributo' : 'Clic: asignar · Clic derecho: cambiar atributo')
-    : pv?.alloc ? `Clic: quitar${pv.path.length > 1 ? ` (y ${pv.path.length - 1} que dependen de él)` : ''}` : pv ? `Clic: asignar (${pv.path.length} ${pv.path.length === 1 ? 'punto' : 'puntos'})` : ''
+  const hint = !props.editable ? '' : pv && !pv.reachable ? tr('No está conectado a tu árbol')
+    : n.attr ? (pv?.alloc ? tr('Clic: quitar · Clic derecho: cambiar atributo') : tr('Clic: asignar · Clic derecho: cambiar atributo'))
+    : pv?.alloc ? (pv.path.length > 1 ? tr('Clic: quitar (y {n} que dependen de él)', { n: pv.path.length - 1 }) : tr('Clic: quitar')) : pv ? (pv.path.length === 1 ? tr('Clic: asignar (1 punto)') : tr('Clic: asignar ({n} puntos)', { n: pv.path.length })) : ''
   return {
     name: ov?.name ?? n.n,
     type: n.a ? `${TYPE_ES[n.t] ?? n.t} · ${n.a}` : (TYPE_ES[n.t] ?? n.t),
@@ -297,29 +298,29 @@ defineExpose({ fit, centerOn })
         <circle v-if="hover" :cx="hover.p.x" :cy="hover.p.y" :r="hover.p.r + 24" class="hl" vector-effect="non-scaling-stroke" />
       </svg>
       <div class="tools" @pointerdown.stop>
-        <button title="Acercar" @click.stop="zoom(1.4)">+</button>
-        <button title="Alejar" @click.stop="zoom(1 / 1.4)">−</button>
-        <button title="Encuadrar la build" @click.stop="fit()">⤢</button>
+        <button :title="$t('Acercar')" @click.stop="zoom(1.4)">+</button>
+        <button :title="$t('Alejar')" @click.stop="zoom(1 / 1.4)">−</button>
+        <button :title="$t('Encuadrar la build')" @click.stop="fit()">⤢</button>
       </div>
     </div>
     <Teleport to="body">
       <div v-if="tip" class="ntip" :style="tip.style">
-        <div class="nname">{{ tip.name }}</div>
+        <div class="nname">{{ $gn(tip.name) }}</div>
         <div class="ntype">{{ tip.type }}</div>
-        <div v-for="(s, i) in tip.stats" :key="i" class="nstat">{{ s }}</div>
-        <div v-if="tip.jewel" class="njewel">Joya: {{ tip.jewel }}</div>
-        <div v-if="tip.ws" :class="['nws', 'w' + tip.ws]">Solo en el set de armas {{ tip.ws }}</div>
+        <div v-for="(s, i) in tip.stats" :key="i" class="nstat">{{ $gm(s) }}</div>
+        <div v-if="tip.jewel" class="njewel">{{ $t('Joya: {jewel}', { jewel: tip.jewel }) }}</div>
+        <div v-if="tip.ws" :class="['nws', 'w' + tip.ws]">{{ $t('Solo en el set de armas {ws}', { ws: tip.ws }) }}</div>
         <div v-if="tip.state" :class="['nstate', tip.cls]">{{ tip.state }}</div>
         <template v-if="tip.changes.length">
-          <div class="nsub">{{ tip.cls === 'pr' ? 'Quitarlo te da' : 'Asignarlo te da' }}</div>
+          <div class="nsub">{{ tip.cls === 'pr' ? $t('Quitarlo te da') : $t('Asignarlo te da') }}</div>
           <div v-for="c in tip.changes" :key="c.label" :class="['nchg', c.better ? 'up' : 'down']">{{ c.value }} {{ c.label }}</div>
         </template>
         <template v-if="tip.total.length">
-          <div class="nsub">Con todo el camino</div>
+          <div class="nsub">{{ $t('Con todo el camino') }}</div>
           <div v-for="c in tip.total" :key="c.label" :class="['nchg', c.better ? 'up' : 'down']">{{ c.value }} {{ c.label }}</div>
         </template>
-        <div v-if="tip.loading" class="nsub">Calculando…</div>
-        <div v-else-if="editable && tip.cls !== 'off' && !tip.changes.length && !tip.total.length && tip.hint && !tip.hint.startsWith('No está')" class="nsub">No cambia ninguna stat que calcule PoB</div>
+        <div v-if="tip.loading" class="nsub">{{ $t('Calculando…') }}</div>
+        <div v-else-if="editable && tip.cls !== 'off' && !tip.changes.length && !tip.total.length && tip.hint && tip.hint !== $t('No está conectado a tu árbol')" class="nsub">{{ $t('No cambia ninguna stat que calcule PoB') }}</div>
         <div v-if="tip.hint" class="nhint">{{ tip.hint }}</div>
       </div>
     </Teleport>

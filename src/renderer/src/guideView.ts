@@ -14,6 +14,7 @@ import {
   type GuideLine,
 } from '../../shared/guide'
 import { AREAS, ASSETS, DEFAULT_GUIDE, hasLayouts } from '../../shared/guideData'
+import { tr } from '../../shared/i18n'
 
 export const AREA_INDEX = buildAreaIndex(AREAS)
 const HINT_INDEX = buildHintIndex(ASSETS.hints)
@@ -90,7 +91,7 @@ export const speedrun = computed(() => {
     paused: l.pausedAt !== undefined,
     menuPause: l.pauseReason === 'menu',
     /** Texto corto del motivo de la pausa. */
-    pauseLabel: l.pauseReason === 'menu' ? 'menú' : l.pauseReason === 'away' ? 'fuera' : 'pausa',
+    pauseLabel: l.pauseReason === 'menu' ? tr('menú') : l.pauseReason === 'away' ? tr('fuera') : tr('pausa'),
     streamer: sr.streamer,
     finished: l.finished !== undefined,
   }

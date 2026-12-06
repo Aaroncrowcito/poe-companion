@@ -29,6 +29,7 @@ import {
   type PropFilter,
 } from '../../../shared/priceCheck'
 import { fmtEx } from '../../../shared/economy'
+import { tr } from '../../../shared/i18n'
 
 const props = defineProps<{ payload?: { itemText?: string; error?: string }; openCount: number }>()
 
@@ -126,7 +127,7 @@ async function searchItems() {
 async function searchExchange() {
   const groups = await getStatic()
   const want = findStaticId(groups, item.value!.baseType || item.value!.name)
-  if (!want) throw new Error(`No encuentro "${item.value!.name}" en el mercado de intercambio.`)
+  if (!want) throw new Error(tr('No encuentro "{v}" en el mercado de intercambio.', { v: item.value!.name }))
   // No tiene sentido pagar un Exalted con Exalteds.
   if (want === payWith.value) payWith.value = want === 'divine' ? 'exalted' : 'divine'
   const res = await api.trade.exchange(league.value, {
@@ -166,9 +167,9 @@ const filterGroups = computed(() => {
   const base = (f: StatFilterDraft) => !!f.mod && ['implicit', 'rune', 'enchant'].includes(f.mod.source)
   const order = (f: StatFilterDraft) => (f.mod?.affix === 'prefix' ? 0 : f.mod?.affix === 'suffix' ? 1 : 2)
   return [
-    { title: 'Totales', hint: 'suma de varias líneas, como en trade', list: filters.value.filter((f) => f.pseudo) },
-    { title: 'Implícitos, runas y encantamientos', hint: '', list: filters.value.filter(base) },
-    { title: 'Modificadores', hint: '', list: filters.value.filter((f) => !f.pseudo && !base(f)).sort((x, y) => order(x) - order(y)) },
+    { title: tr('Totales'), hint: tr('suma de varias líneas, como en trade'), list: filters.value.filter((f) => f.pseudo) },
+    { title: tr('Implícitos, runas y encantamientos'), hint: '', list: filters.value.filter(base) },
+    { title: tr('Modificadores'), hint: '', list: filters.value.filter((f) => !f.pseudo && !base(f)).sort((x, y) => order(x) - order(y)) },
   ].filter((g) => g.list.length)
 })
 const hasTiers = computed(() => filters.value.some((f) => f.tierMin != null))
@@ -281,16 +282,15 @@ watch(
 
 <template>
   <div>
-    <h2>Price check</h2>
+    <h2>{{ $t('Price check') }}</h2>
 
     <div v-if="!item" class="card">
       <p class="muted small">
-        En el juego pasa el ratón sobre un objeto y pulsa el atajo de precios. También puedes pegar aquí el texto
-        de un objeto (Ctrl+C en el juego; con Ctrl+Alt+C salen también los tiers):
+        {{ $t('En el juego pasa el ratón sobre un objeto y pulsa el atajo de precios. También puedes pegar aquí el texto de un objeto (Ctrl+C en el juego; con Ctrl+Alt+C salen también los tiers):') }}
       </p>
-      <textarea v-model="manualText" rows="6" placeholder="Item Class: …"></textarea>
+      <textarea v-model="manualText" rows="6" :placeholder="$t('Item Class: …')"></textarea>
       <div class="row" style="margin-top: 8px">
-        <button class="btn primary" :disabled="!manualText.trim()" @click="load(manualText)">Analizar</button>
+        <button class="btn primary" :disabled="!manualText.trim()" @click="load(manualText)">{{ $t('Analizar') }}</button>
       </div>
     </div>
 
@@ -298,37 +298,37 @@ watch(
 
     <template v-if="item">
       <div class="card head">
-        <div :class="['name', `rarity-${item.rarity}`]">{{ item.name }}</div>
-        <div v-if="item.baseType !== item.name" class="muted">{{ item.baseType }}</div>
+        <div :class="['name', `rarity-${item.rarity}`]">{{ $gn(item.name) }}</div>
+        <div v-if="item.baseType !== item.name" class="muted">{{ $gn(item.baseType) }}</div>
         <div class="row wrap small muted" style="margin-top: 4px">
           <span>{{ item.itemClass }}</span>
-          <span v-if="item.itemLevel">· ilvl {{ item.itemLevel }}</span>
-          <span v-if="item.quality">· calidad {{ item.quality }}%</span>
-          <span v-if="item.waystoneTier">· tier {{ item.waystoneTier }}</span>
+          <span v-if="item.itemLevel">{{ $t('· ilvl {itemLevel}', { itemLevel: item.itemLevel }) }}</span>
+          <span v-if="item.quality">{{ $t('· calidad {quality}%', { quality: item.quality }) }}</span>
+          <span v-if="item.waystoneTier">{{ $t('· tier {waystoneTier}', { waystoneTier: item.waystoneTier }) }}</span>
           <span v-if="item.stackSize">· x{{ item.stackSize }}</span>
-          <span v-if="item.corrupted" class="badge" style="color: var(--bad)">Corrupto</span>
+          <span v-if="item.corrupted" class="badge" style="color: var(--bad)">{{ $t('Corrupto') }}</span>
         </div>
         <div class="row small muted" style="margin-top: 6px">
-          <span>Liga: {{ league }}</span>
+          <span>{{ $t('Liga: {league}', { league }) }}</span>
           <span class="grow"></span>
-          <button class="btn sm ghost" @click="item = null; manualText = ''">Otro objeto</button>
+          <button class="btn sm ghost" @click="item = null; manualText = ''">{{ $t('Otro objeto') }}</button>
         </div>
       </div>
 
       <!-- Moneda y objetos apilables: mercado de intercambio -->
       <template v-if="isExchange">
         <div class="row" style="margin-top: 10px">
-          <span class="muted small">Pagar con</span>
+          <span class="muted small">{{ $t('Pagar con') }}</span>
           <select v-model="payWith" style="width: auto" @change="search">
-            <option value="exalted">Exalted Orb</option>
-            <option value="divine">Divine Orb</option>
-            <option value="chaos">Chaos Orb</option>
+            <option value="exalted">{{ $t('Exalted Orb') }}</option>
+            <option value="divine">{{ $t('Divine Orb') }}</option>
+            <option value="chaos">{{ $t('Chaos Orb') }}</option>
           </select>
           <span class="grow"></span>
-          <button class="btn primary" :disabled="loading" @click="search">{{ loading ? 'Buscando…' : 'Actualizar' }}</button>
+          <button class="btn primary" :disabled="loading" @click="search">{{ loading ? $t('Buscando…') : $t('Actualizar') }}</button>
         </div>
         <table v-if="exchangeOffers.length" class="list" style="margin-top: 10px">
-          <tr><th>Precio por unidad</th><th>Stock</th><th>Vendedor</th></tr>
+          <tr><th>{{ $t('Precio por unidad') }}</th><th>{{ $t('Stock') }}</th><th>{{ $t('Vendedor') }}</th></tr>
           <tr v-for="(o, i) in exchangeOffers" :key="i">
             <td><b>{{ fmt(o.ratio) }}</b> {{ payWith }}</td>
             <td>{{ o.stock }}</td>
@@ -340,22 +340,22 @@ watch(
       <!-- Objetos con mods: búsqueda normal -->
       <template v-else>
         <div class="row between" style="margin-top: 12px">
-          <h3 style="margin: 0">Filtros</h3>
+          <h3 style="margin: 0">{{ $t('Filtros') }}</h3>
           <div class="row presets">
-            <button class="btn sm" :disabled="!hasTiers" :title="hasTiers ? 'Cada mod al mínimo de su tier (Divine solo cambia el valor dentro del tier)' : 'Copia el objeto con Ctrl+Alt+C para ver los tiers'" @click="preset('tier')">Mínimo del tier</button>
-            <button class="btn sm" title="Como mínimo, los valores exactos de tu objeto" @click="preset('exact')">Exacto</button>
-            <button class="btn sm ghost" title="Volver a los filtros de cuando se abrió el objeto" @click="preset('reset')">↻ Reset</button>
+            <button class="btn sm" :disabled="!hasTiers" :title="hasTiers ? $t('Cada mod al mínimo de su tier (Divine solo cambia el valor dentro del tier)') : $t('Copia el objeto con Ctrl+Alt+C para ver los tiers')" @click="preset('tier')">{{ $t('Mínimo del tier') }}</button>
+            <button class="btn sm" :title="$t('Como mínimo, los valores exactos de tu objeto')" @click="preset('exact')">{{ $t('Exacto') }}</button>
+            <button class="btn sm ghost" :title="$t('Volver a los filtros de cuando se abrió el objeto')" @click="preset('reset')">{{ $t('↻ Reset') }}</button>
           </div>
         </div>
-        <p class="muted small hint">Mínimo al 90 % de tu objeto y sin máximo (un máximo escondería objetos mejores). Deja un campo vacío para no limitarlo.</p>
+        <p class="muted small hint">{{ $t('Mínimo al 90 % de tu objeto y sin máximo (un máximo escondería objetos mejores). Deja un campo vacío para no limitarlo.') }}</p>
 
         <template v-if="propFilters.length">
-          <div class="group-title">Propiedades</div>
+          <div class="group-title">{{ $t('Propiedades') }}</div>
           <div v-for="p in propFilters" :key="p.key" class="filter prop">
             <input v-model="p.enabled" type="checkbox" />
             <span class="grow txt">{{ p.label }} <span class="muted">{{ show(p.value) }}</span></span>
-            <input :value="p.min" class="num" type="number" placeholder="mín" title="Mínimo" @input="p.min = num(($event.target as HTMLInputElement).value)" />
-            <input :value="p.max" class="num" type="number" placeholder="máx" title="Máximo" @input="p.max = num(($event.target as HTMLInputElement).value)" />
+            <input :value="p.min" class="num" type="number" :placeholder="$t('mín')" :title="$t('Mínimo')" @input="p.min = num(($event.target as HTMLInputElement).value)" />
+            <input :value="p.max" class="num" type="number" :placeholder="$t('máx')" :title="$t('Máximo')" @input="p.max = num(($event.target as HTMLInputElement).value)" />
           </div>
         </template>
 
@@ -364,58 +364,58 @@ watch(
           <div v-for="f in g.list" :key="filters.indexOf(f)" :class="['filter', { off: !f.stat, folded: f.foldedInto, pseudo: f.pseudo }]">
             <input v-model="f.enabled" type="checkbox" :disabled="!f.stat" />
             <span class="grow txt">
-              {{ f.label }}
+              {{ f.mod ? $gm(f.label) : f.label }}
               <span v-if="f.mod && f.mod.source !== 'explicit'" class="badge">{{ f.mod.source }}</span>
-              <span v-if="f.mod?.affix" :class="['badge', 'affix', f.mod.affix]">{{ f.mod.affix === 'prefix' ? 'Prefijo' : 'Sufijo' }}</span>
+              <span v-if="f.mod?.affix" :class="['badge', 'affix', f.mod.affix]">{{ f.mod.affix === 'prefix' ? $t('Prefijo') : $t('Sufijo') }}</span>
               <span v-if="f.mod?.tier" class="badge">T{{ f.mod.tier }}</span>
-              <span v-if="f.foldedInto" class="muted small"> · ya cuenta en {{ f.foldedInto }}</span>
-              <span v-if="f.invert" class="muted small" title="Trade guarda esta línea como su contraria en negativo"> · en trade va en negativo: máx {{ f.max }} = al menos {{ f.max != null ? -f.max : '' }}</span>
-              <span v-if="!f.stat" class="muted small"> (no encontrado en trade)</span>
+              <span v-if="f.foldedInto" class="muted small"> {{ $t('· ya cuenta en {foldedInto}', { foldedInto: f.foldedInto }) }}</span>
+              <span v-if="f.invert" class="muted small" :title="$t('Trade guarda esta línea como su contraria en negativo')"> {{ $t('· en trade va en negativo: máx {max} = al menos {v}', { max: f.max, v: f.max != null ? -f.max : '' }) }}</span>
+              <span v-if="!f.stat" class="muted small"> {{ $t('(no encontrado en trade)') }}</span>
             </span>
             <template v-if="f.stat && !f.noMin && f.value != null">
-              <input :value="f.min" class="num" type="number" placeholder="mín" title="Mínimo" @input="f.min = num(($event.target as HTMLInputElement).value)" />
-              <input :value="f.max" class="num" type="number" placeholder="máx" title="Máximo" @input="f.max = num(($event.target as HTMLInputElement).value)" />
+              <input :value="f.min" class="num" type="number" :placeholder="$t('mín')" :title="$t('Mínimo')" @input="f.min = num(($event.target as HTMLInputElement).value)" />
+              <input :value="f.max" class="num" type="number" :placeholder="$t('máx')" :title="$t('Máximo')" @input="f.max = num(($event.target as HTMLInputElement).value)" />
             </template>
           </div>
         </template>
-        <p v-if="!filters.length && !propFilters.length" class="muted small">Este objeto no tiene mods que filtrar.</p>
+        <p v-if="!filters.length && !propFilters.length" class="muted small">{{ $t('Este objeto no tiene mods que filtrar.') }}</p>
 
         <details class="misc">
-          <summary>Más filtros <span v-if="miscActive" class="muted">({{ miscActive }} activos)</span></summary>
-          <p class="muted small">Los intentos fallidos (corruptos, crafteados…) llenan el mercado de objetos baratos y bajan el precio: quítalos si tu objeto no lo es.</p>
+          <summary>{{ $t('Más filtros') }} <span v-if="miscActive" class="muted">{{ $t('({miscActive} activos)', { miscActive }) }}</span></summary>
+          <p class="muted small">{{ $t('Los intentos fallidos (corruptos, crafteados…) llenan el mercado de objetos baratos y bajan el precio: quítalos si tu objeto no lo es.') }}</p>
           <div class="misc-grid">
             <label v-for="m in MISC_FLAGS" :key="m.id" class="row">
               <span class="grow">{{ m.label }}</span>
               <select v-model="misc[m.id]">
-                <option value="any">Da igual</option>
-                <option value="true">Sí</option>
-                <option value="false">No</option>
+                <option value="any">{{ $t('Da igual') }}</option>
+                <option value="true">{{ $t('Sí') }}</option>
+                <option value="false">{{ $t('No') }}</option>
               </select>
             </label>
           </div>
         </details>
 
         <div class="row wrap small" style="margin-top: 10px">
-          <label class="row">Anuncios
+          <label class="row">{{ $t('Anuncios') }}
             <select v-model="opts.status" style="width: auto">
               <option v-for="s in LISTING_STATUS" :key="s.id" :value="s.id">{{ s.label }}</option>
             </select>
           </label>
-          <label class="row"><input v-model="opts.useBaseType" type="checkbox" /> Misma base</label>
+          <label class="row"><input v-model="opts.useBaseType" type="checkbox" /> {{ $t('Misma base') }}</label>
         </div>
-        <p v-if="opts.status === 'any'" class="muted small warn">Con "Todos" salen anuncios viejos de pestaña que a menudo ya se vendieron: el más barato puede no existir.</p>
+        <p v-if="opts.status === 'any'" class="muted small warn">{{ $t('Con "Todos" salen anuncios viejos de pestaña que a menudo ya se vendieron: el más barato puede no existir.') }}</p>
         <div class="row" style="margin-top: 10px">
-          <button class="btn primary" :disabled="loading" @click="search">{{ loading ? 'Buscando…' : 'Buscar' }}</button>
-          <button class="btn" :disabled="!queryId" @click="openWeb">Abrir en trade ↗</button>
+          <button class="btn primary" :disabled="loading" @click="search">{{ loading ? $t('Buscando…') : $t('Buscar') }}</button>
+          <button class="btn" :disabled="!queryId" @click="openWeb">{{ $t('Abrir en trade ↗') }}</button>
           <span class="grow"></span>
-          <span v-if="queryId" class="muted small">{{ total }} resultados</span>
+          <span v-if="queryId" class="muted small">{{ $t('{total} resultados', { total }) }}</span>
         </div>
 
         <div v-if="suggestion" class="card suggest">
           <div class="row">
-            <span class="muted">Precio sugerido</span>
+            <span class="muted">{{ $t('Precio sugerido') }}</span>
             <b class="big">{{ fmtValue(suggestion.ex) }}</b>
-            <span v-if="divine && suggestion.ex >= divine" class="muted small">({{ fmtEx(suggestion.ex) }} ex)</span>
+            <span v-if="divine && suggestion.ex >= divine" class="muted small">{{ $t('({v} ex)', { v: fmtEx(suggestion.ex) }) }}</span>
           </div>
           <div v-if="bar" class="pbar">
             <div class="track"></div>
@@ -429,19 +429,19 @@ watch(
               @mouseleave="!pinned && (hover = null)"
               @click="togglePin($event, t.l)"
             ><span v-if="t.n > 1">{{ t.n }}</span></div>
-            <div class="floor" :style="{ left: `${bar.floor}%` }"><span>sugerido</span></div>
+            <div class="floor" :style="{ left: `${bar.floor}%` }"><span>{{ $t('sugerido') }}</span></div>
             <span class="edge lo">{{ fmtValue(bar.lo) }}</span>
             <span v-if="bar.hi > bar.lo" class="edge hi">{{ fmtValue(bar.hi) }}</span>
           </div>
           <p class="small muted" style="margin: 4px 0 0">
-            Mediana de los {{ suggestion.samples }} más baratos de otros vendedores (marcados ✓), de los {{ total }} que cumplen los filtros.
-            <template v-if="listings.some((l) => l.own)"> Tus anuncios no cuentan.</template>
+            {{ $t('Mediana de los') }} {{ suggestion.samples }} {{ $t('más baratos de otros vendedores (marcados ✓), de los') }} {{ total }} {{ $t('que cumplen los filtros.') }}
+            <template v-if="listings.some((l) => l.own)"> {{ $t('Tus anuncios no cuentan.') }}</template>
           </p>
-          <p v-if="suggestion.samples < 3" class="small few">Hay muy pocos parecidos: tómalo como orientativo o afloja algún filtro.</p>
+          <p v-if="suggestion.samples < 3" class="small few">{{ $t('Hay muy pocos parecidos: tómalo como orientativo o afloja algún filtro.') }}</p>
         </div>
 
         <table v-if="listings.length" class="list" style="margin-top: 10px">
-          <tr><th></th><th>Precio</th><th>Hace</th><th>Vendedor</th></tr>
+          <tr><th></th><th>{{ $t('Precio') }}</th><th>{{ $t('Hace') }}</th><th>{{ $t('Vendedor') }}</th></tr>
           <tr
             v-for="l in listings"
             :key="l.id"
@@ -454,16 +454,16 @@ watch(
             <td>
               <template v-if="l.price">
                 <b>{{ +l.price.amount.toFixed(2) }}</b> {{ l.price.currency }}
-                <span v-if="l.ex != null && l.price.currency !== 'exalted'" class="muted small">≈ {{ fmtEx(l.ex) }} ex</span>
+                <span v-if="l.ex != null && l.price.currency !== 'exalted'" class="muted small">{{ $t('≈ {v} ex', { v: fmtEx(l.ex) }) }}</span>
               </template>
-              <span v-else class="muted">sin precio</span>
+              <span v-else class="muted">{{ $t('sin precio') }}</span>
             </td>
             <td class="muted">{{ ago(l.indexed) }}</td>
-            <td class="muted">{{ l.account }} <span v-if="l.own" class="badge">tuyo</span></td>
+            <td class="muted">{{ l.account }} <span v-if="l.own" class="badge">{{ $t('tuyo') }}</span></td>
           </tr>
         </table>
-        <p v-if="listings.length" class="muted small">Pasa el ratón por un anuncio para compararlo con el tuyo; haz clic para dejarlo fijo.</p>
-        <p v-else-if="queryId && !loading" class="muted">Sin resultados. Prueba a desactivar filtros o bajar mínimos.</p>
+        <p v-if="listings.length" class="muted small">{{ $t('Pasa el ratón por un anuncio para compararlo con el tuyo; haz clic para dejarlo fijo.') }}</p>
+        <p v-else-if="queryId && !loading" class="muted">{{ $t('Sin resultados. Prueba a desactivar filtros o bajar mínimos.') }}</p>
       </template>
     </template>
 
@@ -474,29 +474,29 @@ watch(
         </div>
         <div class="tip-body">
           <div class="tip-meta">
-            <span v-if="tip.ilvl">ilvl {{ tip.ilvl }}</span>
+            <span v-if="tip.ilvl">{{ $t('ilvl {ilvl}', { ilvl: tip.ilvl }) }}</span>
             <span v-if="tip.price">{{ +tip.price.amount.toFixed(2) }} {{ tip.price.currency }}</span>
             <span>{{ tip.account }}</span>
           </div>
           <table v-if="tipRows.length" class="cmp">
-            <tr><th></th><th class="num">Tuyo</th><th class="num">Este</th><th class="num"></th></tr>
+            <tr><th></th><th class="num">{{ $t('Tuyo') }}</th><th class="num">{{ $t('Este') }}</th><th class="num"></th></tr>
             <tr v-for="(r, i) in tipRows" :key="i">
               <td class="cl-l">{{ r.label }}</td>
               <td class="num">{{ show(r.mine) }}</td>
               <td class="num">{{ r.theirs != null ? show(r.theirs) : '—' }}</td>
               <td :class="['num', r.diff == null ? 'muted' : r.diff > 0 ? 'win' : r.diff < 0 ? 'lose' : 'muted']">
-                {{ r.diff == null ? 'no lo tiene' : r.diff === 0 ? '=' : fmtDiff(r.diff) }}
+                {{ r.diff == null ? $t('no lo tiene') : r.diff === 0 ? '=' : fmtDiff(r.diff) }}
               </td>
             </tr>
           </table>
-          <p class="muted small legend">Verde: el tuyo es mejor en esa línea. Rojo: lo es este anuncio.</p>
+          <p class="muted small legend">{{ $t('Verde: el tuyo es mejor en esa línea. Rojo: lo es este anuncio.') }}</p>
           <div v-for="(part, pi) in tipParts" :key="pi" class="tip-mods">
             <div v-for="(m, i) in part" :key="i" :class="['mod', m.kind]">
-              <span v-if="m.affix" :class="['afx', m.affix]" :title="m.affix === 'prefix' ? 'Prefijo' : 'Sufijo'">{{ m.affix === 'prefix' ? 'P' : 'S' }}{{ m.tier }}</span>{{ m.text }}
+              <span v-if="m.affix" :class="['afx', m.affix]" :title="m.affix === 'prefix' ? $t('Prefijo') : $t('Sufijo')">{{ m.affix === 'prefix' ? 'P' : 'S' }}{{ m.tier }}</span>{{ $gm(m.text) }}
             </div>
           </div>
-          <div v-if="tip.corrupted" class="mod corrupted">Corrupto</div>
-          <p v-if="pinned" class="muted small" style="margin: 6px 0 0">Fijado: haz clic otra vez en el anuncio para soltarlo.</p>
+          <div v-if="tip.corrupted" class="mod corrupted">{{ $t('Corrupto') }}</div>
+          <p v-if="pinned" class="muted small" style="margin: 6px 0 0">{{ $t('Fijado: haz clic otra vez en el anuncio para soltarlo.') }}</p>
         </div>
       </div>
     </Teleport>

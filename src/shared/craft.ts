@@ -5,6 +5,7 @@
 // archivos del juego (todos valen 1), así que cada mod posible tiene la misma probabilidad.
 
 import type { ParsedItem } from './itemParser'
+import { gname, tr } from './i18n'
 
 export interface CraftMod {
   id: string
@@ -348,37 +349,37 @@ export function applyCurrency(db: CraftDb, input: CraftItem, cur: CurrencyId, om
   const item = clone(input)
   const used: OmenId[] = []
   const use = (o: OmenId) => omens.has(o) && used.push(o)
-  if (item.corrupted) fail('El objeto está corrupto: ya no se puede modificar.')
-  if (item.reveal) fail('Primero revela el mod profanado.')
+  if (item.corrupted) fail(tr('El objeto está corrupto: ya no se puede modificar.'))
+  if (item.reveal) fail(tr('Primero revela el mod profanado.'))
   const minLvl = MIN_MOD_LEVEL[cur]
   const family = cur.replace(/\d$/, '')
-  const noRoom = 'No queda ningún mod posible (hueco lleno o nivel de objeto/mod insuficiente).'
+  const noRoom = tr('No queda ningún mod posible (hueco lleno o nivel de objeto/mod insuficiente).')
 
   switch (family) {
     case 'transmute': {
-      if (item.rarity !== 'normal') fail('Solo en objetos normales.')
+      if (item.rarity !== 'normal') fail(tr('Solo en objetos normales.'))
       item.rarity = 'magic'
       if (!addRandom(db, item, rng, { minLvl })) fail(noRoom)
-      return { item, used, log: 'Mágico con 1 mod' }
+      return { item, used, log: tr('Mágico con 1 mod') }
     }
     case 'augment': {
-      if (item.rarity !== 'magic') fail('Solo en objetos mágicos.')
-      if (item.mods.length >= 2) fail('El objeto mágico ya tiene 2 mods.')
+      if (item.rarity !== 'magic') fail(tr('Solo en objetos mágicos.'))
+      if (item.mods.length >= 2) fail(tr('El objeto mágico ya tiene 2 mods.'))
       if (!addRandom(db, item, rng, { minLvl })) fail(noRoom)
-      return { item, used, log: 'Añade 1 mod' }
+      return { item, used, log: tr('Añade 1 mod') }
     }
     case 'regal': {
-      if (item.rarity !== 'magic') fail('Solo en objetos mágicos.')
+      if (item.rarity !== 'magic') fail(tr('Solo en objetos mágicos.'))
       const side = sideOf(omens, 'sinistralCoronation', 'dextralCoronation')
       item.rarity = 'rare'
       if (!addRandom(db, item, rng, { minLvl, side })) fail(noRoom)
       use('sinistralCoronation')
       use('dextralCoronation')
-      return { item, used, log: 'Raro + 1 mod' }
+      return { item, used, log: tr('Raro + 1 mod') }
     }
     case 'exalt': {
-      if (item.rarity !== 'rare') fail('Solo en objetos raros.')
-      if (item.mods.length >= 6) fail('El objeto ya tiene 6 mods.')
+      if (item.rarity !== 'rare') fail(tr('Solo en objetos raros.'))
+      if (item.mods.length >= 6) fail(tr('El objeto ya tiene 6 mods.'))
       const side = sideOf(omens, 'sinistralExaltation', 'dextralExaltation')
       const n = omens.has('greaterExaltation') ? 2 : 1
       let added = 0
@@ -387,21 +388,21 @@ export function applyCurrency(db: CraftDb, input: CraftItem, cur: CurrencyId, om
       use('greaterExaltation')
       use('sinistralExaltation')
       use('dextralExaltation')
-      return { item, used, log: `Añade ${added} mod${added > 1 ? 's' : ''}` }
+      return { item, used, log: tr('Añade {added} mod{v}', { added, v: added > 1 ? 's' : '' }) }
     }
     case 'chaos': {
-      if (item.rarity !== 'rare') fail('Solo en objetos raros.')
+      if (item.rarity !== 'rare') fail(tr('Solo en objetos raros.'))
       const side = sideOf(omens, 'sinistralErasure', 'dextralErasure')
       const gone = removeRandom(item, rng, (m) => !side || m.t === side, omens.has('whittling'))
-      if (!gone) fail('No hay ningún mod que se pueda quitar.')
+      if (!gone) fail(tr('No hay ningún mod que se pueda quitar.'))
       addRandom(db, item, rng, { minLvl })
       use('whittling')
       use('sinistralErasure')
       use('dextralErasure')
-      return { item, used, log: 'Quita 1 mod y añade otro' }
+      return { item, used, log: tr('Quita 1 mod y añade otro') }
     }
     case 'alchemy': {
-      if (item.rarity === 'rare') fail('Solo en objetos normales o mágicos.')
+      if (item.rarity === 'rare') fail(tr('Solo en objetos normales o mágicos.'))
       item.mods = item.mods.filter((m) => m.fractured)
       item.rarity = 'rare'
       const forced = sideOf(omens, 'sinistralAlchemy', 'dextralAlchemy')
@@ -411,16 +412,16 @@ export function applyCurrency(db: CraftDb, input: CraftItem, cur: CurrencyId, om
       }
       use('sinistralAlchemy')
       use('dextralAlchemy')
-      return { item, used, log: 'Raro con 4 mods' }
+      return { item, used, log: tr('Raro con 4 mods') }
     }
     case 'annul': {
-      if (item.rarity === 'normal' || !item.mods.length) fail('No tiene mods que quitar.')
+      if (item.rarity === 'normal' || !item.mods.length) fail(tr('No tiene mods que quitar.'))
       const side = sideOf(omens, 'sinistralAnnulment', 'dextralAnnulment')
       const onlyDes = omens.has('light')
       const n = omens.has('greaterAnnulment') ? 2 : 1
       let removed = 0
       for (let i = 0; i < n; i++) if (removeRandom(item, rng, (m) => (!side || m.t === side) && (!onlyDes || !!m.des))) removed++
-      if (!removed) fail('No hay ningún mod que se pueda quitar con esos omens.')
+      if (!removed) fail(tr('No hay ningún mod que se pueda quitar con esos augurios.'))
       use('greaterAnnulment')
       use('sinistralAnnulment')
       use('dextralAnnulment')
@@ -432,13 +433,13 @@ export function applyCurrency(db: CraftDb, input: CraftItem, cur: CurrencyId, om
       }
     }
     case 'divine': {
-      if (!item.mods.length) fail('No tiene mods.')
+      if (!item.mods.length) fail(tr('No tiene mods.'))
       for (const m of item.mods) if (!m.fractured && !m.unrevealed) m.values = rollValues(m.lines, rng)
-      return { item, used, log: 'Nuevos valores' }
+      return { item, used, log: tr('Nuevos valores') }
     }
     case 'fracture': {
-      if (item.rarity !== 'rare' || item.mods.length < 4) fail('Necesita un objeto raro con al menos 4 mods.')
-      if (item.mods.some((m) => m.fractured)) fail('Ya tiene un mod fracturado.')
+      if (item.rarity !== 'rare' || item.mods.length < 4) fail(tr('Necesita un objeto raro con al menos 4 mods.'))
+      if (item.mods.some((m) => m.fractured)) fail(tr('Ya tiene un mod fracturado.'))
       const list = item.mods.filter((m) => !m.unrevealed)
       list[Math.floor(rng() * list.length)].fractured = true
       return { item, used, log: 'Fractura 1 mod' }
@@ -450,32 +451,32 @@ export function applyCurrency(db: CraftDb, input: CraftItem, cur: CurrencyId, om
       use('corruption')
       if (r === 0) {
         for (const m of item.mods) if (!m.fractured && !m.unrevealed) m.values = rollValues(m.lines, rng)
-        return { item, used, log: 'Corrupto: nuevos valores' }
+        return { item, used, log: tr('Corrupto: nuevos valores') }
       }
       if (r === 1) {
         item.extraSockets = (item.extraSockets ?? 0) + 1
-        return { item, used, log: 'Corrupto: +1 engarce' }
+        return { item, used, log: tr('Corrupto: +1 engarce') }
       }
       if (r === 2) {
-        item.corruptNote = 'Implícito de corrupción'
-        return { item, used, log: 'Corrupto: implícito de corrupción' }
+        item.corruptNote = tr('Implícito de corrupción')
+        return { item, used, log: tr('Corrupto: implícito de corrupción') }
       }
-      return { item, used, log: 'Corrupto: sin cambios' }
+      return { item, used, log: tr('Corrupto: sin cambios') }
     }
     case 'desecrate': {
-      if (item.rarity !== 'rare') fail('Solo en objetos raros.')
-      if (item.mods.some((m) => m.des)) fail('Ya tiene un mod profanado.')
+      if (item.rarity !== 'rare') fail(tr('Solo en objetos raros.'))
+      if (item.mods.some((m) => m.des)) fail(tr('Ya tiene un mod profanado.'))
       const forced = sideOf(omens, 'sinistralNecromancy', 'dextralNecromancy')
       const sides = (forced ? [forced] : (['P', 'S'] as const).filter((s) => freeSlots(item, s) > 0)) as ('P' | 'S')[]
       const side = sides.filter((s) => freeSlots(item, s) > 0)[Math.floor(rng() * sides.length)]
-      if (!side) fail('No queda hueco para un mod profanado.')
+      if (!side) fail(tr('No queda hueco para un mod profanado.'))
       const lords = omens.has('sovereign') ? 'ulaman_mod' : omens.has('liege') ? 'amanamu_mod' : omens.has('blackblooded') ? 'kurgal_mod' : undefined
       item.mods.push({
         id: 'unrevealed',
         t: side,
         group: '__unrevealed',
         lvl: 0,
-        lines: ['Mod profanado sin revelar'],
+        lines: [tr('Mod profanado sin revelar')],
         values: [],
         des: true,
         unrevealed: true,
@@ -491,7 +492,7 @@ export function applyCurrency(db: CraftDb, input: CraftItem, cur: CurrencyId, om
       return {
         item,
         used,
-        log: `Profanado (${side === 'P' ? 'prefijo' : 'sufijo'}) sin revelar`,
+        log: tr('Profanado ({v}) sin revelar', { v: side === 'P' ? 'prefijo' : 'sufijo' }),
       }
     }
   }
@@ -520,7 +521,7 @@ export function revealOptions(db: CraftDb, item: CraftItem, rng: Rng): string[] 
 export function chooseReveal(db: CraftDb, input: CraftItem, modId: string, rng: Rng = Math.random): CraftItem {
   const item = clone(input)
   const mod = db.mods.get(modId)
-  if (!item.reveal || !mod) fail('No hay nada que revelar.')
+  if (!item.reveal || !mod) fail(tr('No hay nada que revelar.'))
   const i = item.mods.findIndex((m) => m.unrevealed)
   item.mods[i] = newMod(mod!, rng, { des: true })
   delete item.reveal
@@ -529,7 +530,7 @@ export function chooseReveal(db: CraftDb, input: CraftItem, modId: string, rng: 
 
 export function rerollReveal(db: CraftDb, input: CraftItem, rng: Rng = Math.random): CraftItem {
   const item = clone(input)
-  if (!item.reveal || item.reveal.rerolls <= 0) fail('No te quedan cambios de opciones (Omen of Abyssal Echoes).')
+  if (!item.reveal || item.reveal.rerolls <= 0) fail(tr('No te quedan cambios de opciones (Augurio de ecos abisales).'))
   item.reveal!.rerolls--
   item.reveal!.options = revealOptions(db, item, rng)
   return item
@@ -538,24 +539,24 @@ export function rerollReveal(db: CraftDb, input: CraftItem, rng: Rng = Math.rand
 /** Esencia: mágico -> raro con mod garantizado; las perfectas (y las de corrupción) quitan un mod de un raro y lo añaden. */
 export function applyEssence(db: CraftDb, input: CraftItem, ess: CraftEssence, rng: Rng = Math.random): CraftResult {
   const item = clone(input)
-  if (item.corrupted) fail('El objeto está corrupto.')
-  if (item.reveal) fail('Primero revela el mod profanado.')
+  if (item.corrupted) fail(tr('El objeto está corrupto.'))
+  if (item.reveal) fail(tr('Primero revela el mod profanado.'))
   const em = db.essenceMod(ess, item.base)
-  if (!em) fail('Esta esencia no sirve para este tipo de objeto.')
+  if (!em) fail(tr('Esta esencia no sirve para este tipo de objeto.'))
   const replaces = /^Perfect /.test(ess.name) || ess.lvl <= 1
   if (replaces) {
-    if (item.rarity !== 'rare') fail('Las esencias perfectas y de corrupción solo se usan en objetos raros.')
+    if (item.rarity !== 'rare') fail(tr('Las esencias perfectas y de corrupción solo se usan en objetos raros.'))
     // Quita un mod al azar; si el lado del mod de la esencia está lleno, tiene que salir de ese lado.
     const sideFull = freeSlots(item, em!.t) <= 0
     const same = item.mods.find((m) => m.group === em!.group && !m.fractured)
     if (same) item.mods.splice(item.mods.indexOf(same), 1)
-    else if (!removeRandom(item, rng, (m) => !sideFull || m.t === em!.t)) fail('No hay ningún mod que se pueda quitar.')
+    else if (!removeRandom(item, rng, (m) => !sideFull || m.t === em!.t)) fail(tr('No hay ningún mod que se pueda quitar.'))
   } else {
-    if (item.rarity !== 'magic') fail('Esta esencia solo se usa en objetos mágicos (los convierte en raros).')
-    if (item.mods.some((m) => m.group === em!.group)) fail('El objeto ya tiene un mod de ese tipo.')
+    if (item.rarity !== 'magic') fail(tr('Esta esencia solo se usa en objetos mágicos (los convierte en raros).'))
+    if (item.mods.some((m) => m.group === em!.group)) fail(tr('El objeto ya tiene un mod de ese tipo.'))
     item.rarity = 'rare'
   }
-  if (freeSlots(item, em!.t) <= 0) fail('No queda hueco para el mod de la esencia.')
+  if (freeSlots(item, em!.t) <= 0) fail(tr('No queda hueco para el mod de la esencia.'))
   item.mods.push({
     id: em!.id,
     t: em!.t,
@@ -691,13 +692,13 @@ export interface ImportResult {
  * nombre del afijo y si es prefijo o sufijo.
  */
 export function importItem(db: CraftDb, p: ParsedItem): ImportResult {
-  if (!['Normal', 'Magic', 'Rare'].includes(p.rarity)) throw new CraftError('Solo objetos normales, mágicos o raros.')
+  if (!['Normal', 'Magic', 'Rare'].includes(p.rarity)) throw new CraftError(tr('Solo objetos normales, mágicos o raros.'))
   // Los mágicos no tienen línea de base: "Prefijo Base de Sufijo".
   let base = db.bases.get(p.baseType)?.name
   if (!base) {
     for (const name of db.bases.keys()) if ((p.baseType.includes(name) || p.name.includes(name)) && name.length > (base?.length ?? 0)) base = name
   }
-  if (!base) throw new CraftError(`No conozco la base "${p.baseType}".`)
+  if (!base) throw new CraftError(tr('No conozco la base "{baseType}".', { baseType: p.baseType }))
   const ilvl = p.itemLevel ?? 82
   const cands: Cand[] = [
     ...db.pool(base).map((m) => ({ ...m, des: false })),
@@ -800,12 +801,12 @@ const V = (id: string, label: string, desc: string, f: Partial<PlanVariant>): Pl
   id, label, desc, addOmens: false, annulOmens: false, whittling: false, orbTiers: false, essences: false, echoes: false, ...f,
 })
 export const PLAN_VARIANTS: PlanVariant[] = [
-  V('basic', 'Sin omens', 'Exaltados y anulaciones normales.', {}),
-  V('add', 'Omens de exaltar', 'Omens de prefijo/sufijo al exaltar (y al desecrar) para añadir solo en el lado que toca.', { addOmens: true, echoes: true }),
-  V('tiers', 'Omens de exaltar + orbes mayores/perfectos', 'Además, orbes mayores o perfectos cuando el mod buscado es de nivel alto (quitan los tiers bajos).', { addOmens: true, orbTiers: true, echoes: true }),
-  V('whittling', '… + Caos con Omen of Whittling', 'Cuando lo que sobra es el mod de menor nivel, Caos + Whittling lo quita sin tocar los buenos.', { addOmens: true, orbTiers: true, whittling: true, echoes: true }),
-  V('all', '… + omens de anular', 'Además, omens de prefijo/sufijo al anular para no quitar mods del otro lado.', { addOmens: true, orbTiers: true, whittling: true, annulOmens: true, echoes: true }),
-  V('essence', 'Todo + esencias', 'Usa una esencia cuando garantiza un mod buscado.', { addOmens: true, orbTiers: true, whittling: true, annulOmens: true, essences: true, echoes: true }),
+  V('basic', tr('Sin augurios'), tr('Exaltados y anulaciones normales.'), {}),
+  V('add', tr('Augurios de exaltar'), tr('Augurios de prefijo/sufijo al exaltar (y al profanar) para añadir solo en el lado que toca.'), { addOmens: true, echoes: true }),
+  V('tiers', tr('Augurios de exaltar + orbes superiores/perfectos'), tr('Además, orbes superiores o perfectos cuando el mod buscado es de nivel alto (quitan los tiers bajos).'), { addOmens: true, orbTiers: true, echoes: true }),
+  V('whittling', tr('… + Orbe de caos con Augurio de tallado'), tr('Cuando lo que sobra es el mod de menor nivel, Orbe de caos + Augurio de tallado lo quita sin tocar los buenos.'), { addOmens: true, orbTiers: true, whittling: true, echoes: true }),
+  V('all', tr('… + augurios de anular'), tr('Además, augurios de prefijo/sufijo al anular para no quitar mods del otro lado.'), { addOmens: true, orbTiers: true, whittling: true, annulOmens: true, echoes: true }),
+  V('essence', tr('Todo + esencias'), tr('Usa una esencia cuando garantiza un mod buscado.'), { addOmens: true, orbTiers: true, whittling: true, annulOmens: true, essences: true, echoes: true }),
 ]
 
 export type PlanStep =
@@ -846,7 +847,7 @@ function essenceFor(db: CraftDb, item: CraftItem, g: CraftGoal, perfect: boolean
 
 /** Siguiente paso de la estrategia para acercarse a los objetivos. */
 export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: PlanVariant): PlanStep {
-  if (item.corrupted) return { kind: 'stuck', why: 'El objeto está corrupto.' }
+  if (item.corrupted) return { kind: 'stuck', why: tr('El objeto está corrupto.') }
   const miss = missingGoals(db, item, goals)
   if (item.reveal) {
     const hit = item.reveal.options.find((id) => {
@@ -857,17 +858,17 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
       return {
         kind: 'reveal',
         id: hit,
-        why: 'Elige el mod profanado que buscas.',
+        why: tr('Elige el mod profanado que buscas.'),
       }
     if (item.reveal.rerolls > 0)
       return {
         kind: 'reroll',
-        why: 'Ninguna opción sirve: cambia las 3 opciones (Abyssal Echoes).',
+        why: tr('Ninguna opción sirve: cambia las 3 opciones (Abyssal Echoes).'),
       }
     return {
       kind: 'reveal',
       id: item.reveal.options[0],
-      why: 'Ninguna opción sirve: elige cualquiera y luego se quita.',
+      why: tr('Ninguna opción sirve: elige cualquiera y luego se quita.'),
     }
   }
   if (!miss.length) return { kind: 'done' }
@@ -890,13 +891,13 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
         kind: 'cur',
         cur: 'transmute',
         omens: [],
-        why: 'Pásalo a mágico para poder usar la esencia.',
+        why: tr('Pásalo a mágico para poder usar la esencia.'),
       }
     return {
       kind: 'cur',
       cur: tierFor('transmute', normal),
       omens: [],
-      why: 'Pásalo a mágico.',
+      why: tr('Pásalo a mágico.'),
     }
   }
 
@@ -908,7 +909,7 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
           return {
             kind: 'ess',
             ess: e,
-            why: `Garantiza "${g.label}" y lo hace raro.`,
+            why: tr('Garantiza "{label}" y lo hace raro.', { label: g.label }),
           }
       }
     }
@@ -918,7 +919,7 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
         kind: 'cur',
         cur: tierFor('augment', aim),
         omens: [],
-        why: 'Añade el segundo mod del mágico.',
+        why: tr('Añade el segundo mod del mágico.'),
       }
     const want = normal.filter((g) => free(g.t, 'rare') > 0)
     const t = want[0]?.t
@@ -931,7 +932,7 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
         want.filter((g) => !t || g.t === t),
       ),
       omens: omen,
-      why: 'Pásalo a raro.',
+      why: tr('Pásalo a raro.'),
     }
   }
 
@@ -945,7 +946,7 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
         return {
           kind: 'ess',
           ess: e,
-          why: `Garantiza "${g.label}" (quita un mod al azar).`,
+          why: tr('Garantiza "{label}" (quita un mod al azar).', { label: g.label }),
         }
     }
   }
@@ -959,21 +960,21 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
           kind: 'cur',
           cur: 'annul',
           omens: ['light'],
-          why: 'Quita el mod profanado que sobra.',
+          why: tr('Quita el mod profanado que sobra.'),
         }
       // Si los mods de menor nivel son todos de los que sobran, Caos + Omen of Whittling quita uno de ellos
       // (sin riesgo para los buenos) y de paso añade otro mod.
       const removable = item.mods.filter((m) => !m.fractured && !m.unrevealed)
       const minLvl = Math.min(...removable.map((m) => m.lvl))
       if (v.whittling && removable.filter((m) => m.lvl === minLvl).every((m) => !wanted(db, item, m, goals))) {
-        return { kind: 'cur', cur: tierFor('chaos', normal), omens: ['whittling'], why: 'Quita el mod de menor nivel (uno que sobra) y añade otro.' }
+        return { kind: 'cur', cur: tierFor('chaos', normal), omens: ['whittling'], why: tr('Quita el mod de menor nivel (uno que sobra) y añade otro.') }
       }
       const otherRemovable = item.mods.some((m) => m.t !== t && !m.fractured)
       return {
         kind: 'cur',
         cur: 'annul',
         omens: v.annulOmens && otherRemovable ? [t === 'P' ? 'sinistralAnnulment' : 'dextralAnnulment'] : [],
-        why: `Quita un ${sideName(t)} que sobra para hacer hueco.`,
+        why: tr('Quita un {v} que sobra para hacer hueco.', { v: sideName(t) }),
       }
     }
   }
@@ -986,7 +987,7 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
         kind: 'cur',
         cur: 'annul',
         omens: v.annulOmens ? ['light'] : [],
-        why: 'El profanado no es el que buscas: quítalo.',
+        why: tr('El profanado no es el que buscas: quítalo.'),
       }
     }
     if (free(desGoal.t) > 0) {
@@ -1008,7 +1009,7 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
         kind: 'cur',
         cur: 'desecrate',
         omens,
-        why: `Añade el ${sideName(desGoal.t)} profanado.`,
+        why: tr('Añade el {v} profanado.', { v: sideName(desGoal.t) }),
       }
     }
   }
@@ -1022,20 +1023,20 @@ export function nextStep(db: CraftDb, item: CraftItem, goals: CraftGoal[], v: Pl
       kind: 'cur',
       cur: tierFor('exalt', want),
       omens: omen,
-      why: omen.length ? `Añade un ${sideName(t)}.` : `Añade un mod al azar (buscas un ${sideName(t)}).`,
+      why: omen.length ? tr('Añade un {v}.', { v: sideName(t) }) : tr('Añade un mod al azar (buscas un {v}).', { v: sideName(t) }),
     }
   }
   return {
     kind: 'stuck',
-    why: 'No queda hueco para lo que buscas (los mods que hay son los que quieres conservar o están fracturados).',
+    why: tr('No queda hueco para lo que buscas (los mods que hay son los que quieres conservar o están fracturados).'),
   }
 }
 
 export function stepLabel(db: CraftDb, item: CraftItem, s: PlanStep): string {
-  if (s.kind === 'cur') return [currencyName(s.cur, db.bases.get(item.base)), ...s.omens.map((o) => OMEN_EN[o])].join(' + ')
-  if (s.kind === 'ess') return s.ess.name
-  if (s.kind === 'reveal') return 'Revelar profanado'
-  if (s.kind === 'reroll') return 'Cambiar opciones (Abyssal Echoes)'
+  if (s.kind === 'cur') return [currencyName(s.cur, db.bases.get(item.base)), ...s.omens.map((o) => OMEN_EN[o])].map(gname).join(' + ')
+  if (s.kind === 'ess') return gname(s.ess.name)
+  if (s.kind === 'reveal') return tr('Revelar profanado')
+  if (s.kind === 'reroll') return tr('Cambiar opciones ({omen})', { omen: gname('Omen of Abyssal Echoes') })
   return ''
 }
 

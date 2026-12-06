@@ -2,6 +2,7 @@
 // Layouts de zonas (Act-Decoder de Exile UI). Cada zona tiene varias variantes;
 // algunas se dividen en sub-variantes según las pistas del minimapa.
 import { computed, ref, watch } from 'vue'
+import { tr } from '../../../shared/i18n'
 defineProps<{ embedded?: boolean }>()
 import { layoutsFor, ASSETS, type LayoutNode } from '../../../shared/guideData'
 import { actLabel, actOf } from '../../../shared/guide'
@@ -40,7 +41,7 @@ function pick(n: LayoutNode) {
   } else if (n.children.length) path.value = [...path.value, n]
   else big.value = n
 }
-const label = (n: LayoutNode) => (/^x/i.test(n.key) ? 'Leyenda de la zona' : `Variante ${n.key.split('_').pop()}`)
+const label = (n: LayoutNode) => (/^x/i.test(n.key) ? tr('Leyenda de la zona') : `Variante ${n.key.split('_').pop()}`)
 function back() {
   if (big.value) big.value = null
   else path.value = path.value.slice(0, -1)
@@ -49,25 +50,24 @@ function back() {
 
 <template>
   <div>
-    <h2 v-if="!embedded">Layouts de zonas</h2>
+    <h2 v-if="!embedded">{{ $t('Layouts de zonas') }}</h2>
     <div class="row">
       <select v-model="zone" class="grow" @change="path = []; big = null">
         <option v-for="z in zonesWithLayouts" :key="z.id" :value="z.id">
-          {{ actLabel(z.act) }} · {{ z.name }}{{ z.id === lv.areaId ? ' (aquí)' : '' }}
+          {{ actLabel(z.act) }} · {{ z.name }}{{ z.id === lv.areaId ? $t(' (aquí)') : '' }}
         </option>
       </select>
-      <button class="btn sm" @click="showLegend = !showLegend">Leyenda</button>
+      <button class="btn sm" @click="showLegend = !showLegend">{{ $t('Leyenda') }}</button>
     </div>
-    <img v-if="showLegend" class="legend" :src="asset('layouts/explanation.jpg')" alt="Leyenda" />
+    <img v-if="showLegend" class="legend" :src="asset('layouts/explanation.jpg')" :alt="$t('Leyenda')" />
 
     <p class="muted small">
-      Compara con tu minimapa: <b>bordes blancos</b> = layout identificado; <b>naranja</b> = ejemplo no concluyente.
-      Si una variante tiene más opciones, al hacer clic se muestran.
+      {{ $t('Compara con tu minimapa:') }} <b>{{ $t('bordes blancos') }}</b> {{ $t('= layout identificado;') }} <b>{{ $t('naranja') }}</b> {{ $t('= ejemplo no concluyente. Si una variante tiene más opciones, al hacer clic se muestran.') }}
     </p>
 
     <div v-if="path.length || big" class="row crumbs">
-      <button class="btn sm" @click="back">‹ Atrás</button>
-      <span class="muted small">Variante {{ (big ?? path[path.length - 1]).key.replace(/_/g, ' › ') }}</span>
+      <button class="btn sm" @click="back">{{ $t('‹ Atrás') }}</button>
+      <span class="muted small">{{ $t('Variante {v}', { v: (big ?? path[path.length - 1]).key.replace(/_/g, ' › ') }) }}</span>
     </div>
 
     <div v-if="big" class="big">
@@ -76,10 +76,10 @@ function back() {
     <div v-else class="grid">
       <button v-for="n in current" :key="n.key" :class="['cell', { sample: n.sample }]" @click="pick(n)">
         <img :src="asset(`layouts/${n.file}`)" loading="lazy" />
-        <span class="tag">{{ label(n) }}<template v-if="n.children.length > 1"> · {{ n.children.length }} opciones ›</template></span>
+        <span class="tag">{{ label(n) }}<template v-if="n.children.length > 1"> {{ $t('· {length} opciones ›', { length: n.children.length }) }}</template></span>
       </button>
     </div>
-    <p v-if="!current.length && !big" class="muted">Esta zona no tiene layouts.</p>
+    <p v-if="!current.length && !big" class="muted">{{ $t('Esta zona no tiene layouts.') }}</p>
   </div>
 </template>
 

@@ -2,6 +2,7 @@
 // Tooltip de objeto al estilo del juego: nombre, propiedades, requisitos y mods.
 import { computed } from 'vue'
 import type { PobItem, PobModLine } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ item: PobItem; x?: number; y?: number; inline?: boolean }>()
 
@@ -17,10 +18,10 @@ const title = computed(() => props.item.title || props.item.name.split(',')[0])
 const showBase = computed(() => props.item.rarity === 'RARE' || props.item.rarity === 'UNIQUE' || props.item.rarity === 'RELIC')
 
 const PROP_ES: Record<string, string> = {
-  Quality: 'Calidad', 'Block chance': 'Prob. de bloquear', Armour: 'Armadura', 'Evasion Rating': 'Evasión',
-  'Energy Shield': 'Escudo de energía', Ward: 'Ward', 'Physical Damage': 'Daño físico', 'Fire Damage': 'Daño de fuego',
-  'Cold Damage': 'Daño de frío', 'Lightning Damage': 'Daño de rayo', 'Chaos Damage': 'Daño de caos',
-  'Critical Hit Chance': 'Prob. de golpe crítico', 'Attacks per Second': 'Ataques por segundo', Spirit: 'Espíritu',
+  Quality: tr('Calidad'), 'Block chance': tr('Prob. de bloquear'), Armour: tr('Armadura'), 'Evasion Rating': tr('Evasión'),
+  'Energy Shield': tr('Escudo de energía'), Ward: 'Ward', 'Physical Damage': tr('Daño físico'), 'Fire Damage': tr('Daño de fuego'),
+  'Cold Damage': tr('Daño de hielo'), 'Lightning Damage': tr('Daño de rayo'), 'Chaos Damage': tr('Daño de caos'),
+  'Critical Hit Chance': tr('Prob. de golpe crítico'), 'Attacks per Second': tr('Ataques por segundo'), Spirit: tr('Espíritu'),
 }
 const groups = computed(() => {
   const by = (k: PobModLine['kind']) => (props.item.mods ?? []).filter((m) => m.kind === k)
@@ -47,19 +48,19 @@ const style = computed(() => {
   <Teleport to="body" :disabled="inline">
     <div :class="['itip', { inline }]" :style="style">
       <div class="ihead">
-        <div class="iname">{{ title }}</div>
-        <div v-if="showBase" class="iname">{{ item.base }}</div>
+        <div class="iname">{{ $gn(title) }}</div>
+        <div v-if="showBase" class="iname">{{ $gn(item.base) }}</div>
       </div>
       <div class="ibody">
         <div v-if="item.props?.length" class="sec">
           <div v-for="p in item.props" :key="p.label" class="prop">{{ PROP_ES[p.label] ?? p.label }}: <b>{{ p.value }}</b></div>
         </div>
-        <div v-if="req" class="sec req">Requiere: {{ req }}</div>
+        <div v-if="req" class="sec req">{{ $t('Requiere: {req}', { req }) }}</div>
         <div v-for="(g, i) in groups" :key="i" class="sec">
-          <div v-for="(m, k) in g" :key="k" :class="['mod', ...modClass(m)]" :title="m.unsupported ? 'Path of Building no calcula este mod' : ''">{{ m.text }}</div>
+          <div v-for="(m, k) in g" :key="k" :class="['mod', ...modClass(m)]" :title="m.unsupported ? $t('Path of Building no calcula este mod') : ''">{{ $gm(m.text) }}</div>
         </div>
-        <div v-if="item.corrupted" class="sec corrupted">Corrupto</div>
-        <div v-if="!item.mods?.length && !item.props?.length" class="sec muted">Sin modificadores</div>
+        <div v-if="item.corrupted" class="sec corrupted">{{ $t('Corrupto') }}</div>
+        <div v-if="!item.mods?.length && !item.props?.length" class="sec muted">{{ $t('Sin modificadores') }}</div>
       </div>
     </div>
   </Teleport>

@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage,
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { OverlayController, OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
+import './i18n'
 import { loadSettings, saveSettings } from './settingsStore'
 import { setTradeGame, tradeApi } from './tradeApi'
 import { ClientLogWatcher, findClientLog } from './clientLogWatcher'
@@ -15,9 +16,10 @@ import { switchGame, type PanelId, type Settings } from '../shared/settings'
 import { gameInfo, GAMES, type GameId } from '../shared/games'
 import { PobService } from './pob/pobService'
 import { encodeBuildCode } from './pob/codes'
-import { ninjaOverview, ninjaPrices } from './ninja'
+import { ninjaCategories, ninjaOverview, ninjaPrices } from './ninja'
 import { applyUpdate, checkNow, startUpdater, updateStatus } from './updater'
 import type { PobEditOp, PobKpi } from '../shared/pob'
+import { tr } from '../shared/i18n'
 
 // Misma carpeta de ajustes en desarrollo y en el ejecutable instalado.
 app.setPath('userData', join(app.getPath('appData'), 'poe2-companion'))
@@ -214,13 +216,13 @@ function syncShortcuts() {
   bind(s.hotkeys.priceCheck, async () => {
     if (!gameFocused) return showPanel('price')
     const text = await copyItemUnderCursor()
-    showPanel('price', text ? { itemText: text } : { error: 'No hay ningún objeto bajo el cursor.' })
+    showPanel('price', text ? { itemText: text } : { error: tr('No hay ningún objeto bajo el cursor.') })
   })
   bind(s.hotkeys.pob, () => showPanel('pob'))
   bind(s.hotkeys.pobCompare, async () => {
     if (!gameFocused) return showPanel('pob', { tab: 'item' })
     const text = await copyItemUnderCursor()
-    showPanel('pob', text ? { tab: 'item', itemText: text } : { tab: 'item', error: 'No hay ningún objeto bajo el cursor.' })
+    showPanel('pob', text ? { tab: 'item', itemText: text } : { tab: 'item', error: tr('No hay ningún objeto bajo el cursor.') })
   })
   for (const preset of s.regexPresets) {
     bind(preset.hotkey, () => {
@@ -351,6 +353,7 @@ function registerIpc() {
     broadcast('settings:changed', s)
     if (patch.hotkeys || patch.regexPresets) syncShortcuts()
     if (pathChanged) startLogWatcher()
+    if (patch.locale && patch.locale !== before.locale) setTrayMenu()
     if (titleChanged) {
       // El overlay se engancha por título al arrancar: hay que reiniciar.
       quitting = true
@@ -398,7 +401,7 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
     const res = await dialog.showOpenDialog(win!, {
       title: `Portada de ${GAMES[id].name}`,
-      filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+      filters: [{ name: tr('Imágenes'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
       properties: ['openFile'],
     })
     const src = res.filePaths[0]
@@ -520,6 +523,7 @@ function registerIpc() {
   ipcMain.handle('pob:configOptions', (_e, xml: string) => pob.configOptions(xml))
   ipcMain.handle('pob:gemPlan', (_e, xml: string) => pob.gemPlan(xml))
   ipcMain.handle('ninja:prices', (_e, league: string) => ninjaPrices(league))
+  ipcMain.handle('ninja:categories', (_e, league: string) => ninjaCategories(league))
   ipcMain.handle('ninja:overview', (_e, league: string, type: string, force?: boolean) => ninjaOverview(league, type, force))
   ipcMain.handle('pob:encode', (_e, xml: string) => encodeBuildCode(xml))
   // Economía: cookie de sesión (cifrada) y prueba de acceso al alijo de PoE2.
@@ -559,18 +563,23 @@ function makeTrayIcon() {
   return nativeImage.createFromBitmap(buf, { width: size, height: size })
 }
 
+/** Menú de la bandeja (se rehace al cambiar de idioma). */
+function setTrayMenu() {
+  tray?.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: tr('Abrir ventana'), click: () => createDesktopWindow() },
+      { label: tr('Guía de leveo'), click: () => showPanel('leveling') },
+      { label: tr('Ajustes'), click: () => showPanel('settings') },
+      { type: 'separator' },
+      { label: tr('Salir'), click: () => app.quit() },
+    ]),
+  )
+}
+
 function createTray() {
   tray = new Tray(makeTrayIcon())
   tray.setToolTip('PoE Companion')
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Abrir ventana', click: () => createDesktopWindow() },
-      { label: 'Guía de leveo', click: () => showPanel('leveling') },
-      { label: 'Ajustes', click: () => showPanel('settings') },
-      { type: 'separator' },
-      { label: 'Salir', click: () => app.quit() },
-    ]),
-  )
+  setTrayMenu()
   tray.on('double-click', () => createDesktopWindow())
 }
 

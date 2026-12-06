@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Tipos compartidos del módulo de Path of Building (los rellena src/main/pob/bridge.lua).
 
 export interface PobStat {
@@ -256,13 +257,13 @@ export function formatPob(value: number, fmt: string, pc = false, sign = false):
 export type PobKpi = 'dps' | 'ehp' | 'life' | 'es' | 'res' | 'maxhit' | 'balanced'
 
 export const KPI_OPTIONS: { id: PobKpi; label: string; hint: string }[] = [
-  { id: 'dps', label: 'Daño (DPS)', hint: 'DPS total de la habilidad principal' },
+  { id: 'dps', label: tr('Daño (DPS)'), hint: tr('DPS total de la habilidad principal') },
   { id: 'ehp', label: 'EHP', hint: 'Vida efectiva frente a golpes' },
-  { id: 'res', label: 'Resistencias', hint: 'Puntos de resistencia (fuego, frío, rayo, caos) hasta el máximo' },
-  { id: 'life', label: 'Vida', hint: 'Vida máxima' },
-  { id: 'es', label: 'Escudo de energía', hint: 'Escudo de energía máximo' },
-  { id: 'maxhit', label: 'Golpe máximo', hint: 'El golpe más grande que aguantas' },
-  { id: 'balanced', label: 'Equilibrado', hint: 'Mitad daño, mitad EHP' },
+  { id: 'res', label: tr('Resistencias'), hint: tr('Puntos de resistencia (fuego, hielo, rayo, caos) hasta el máximo') },
+  { id: 'life', label: tr('Vida'), hint: tr('Vida máxima') },
+  { id: 'es', label: tr('Escudo de energía'), hint: tr('Escudo de energía máximo') },
+  { id: 'maxhit', label: tr('Golpe máximo'), hint: tr('El golpe más grande que aguantas') },
+  { id: 'balanced', label: tr('Equilibrado'), hint: tr('Mitad daño, mitad EHP') },
 ]
 
 export interface PobRecoMod {

@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import { Check, X } from 'lucide-vue-next'
 import { modKey, type ModEntry } from '../../../../shared/regexGen'
+import { locale } from '../../i18n'
 
 const props = defineProps<{
   mods: ModEntry[]
@@ -29,7 +30,8 @@ function setAvoid(k: string) {
   emit('update:avoid', toggle(props.avoid, k))
   if (props.want.includes(k)) emit('update:want', props.want.filter((x) => x !== k))
 }
-const en = computed(() => props.lang === 'en')
+// Textos de la lista en el idioma de la app (los mods, en el del juego).
+const en = computed(() => locale.value === 'en')
 const pretty = (l: string) => l.replace(/#/g, '#')
 </script>
 

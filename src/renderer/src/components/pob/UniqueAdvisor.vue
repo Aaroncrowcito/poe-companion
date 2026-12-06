@@ -6,6 +6,7 @@ import { Search } from 'lucide-vue-next'
 import { api } from '../../store'
 import { pob, type BuildSlot } from '../../pob/state'
 import type { PobUniqueAdvice } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; slotName: string }>()
 const emit = defineEmits<{ test: [raw: string] }>()
@@ -33,7 +34,7 @@ watch(
 
 type Key = 'dps' | 'ehp' | 'life' | 'es' | 'res'
 const SORTS: { id: Key; label: string }[] = [
-  { id: 'dps', label: 'DPS' }, { id: 'ehp', label: 'EHP' }, { id: 'life', label: 'Vida' }, { id: 'es', label: 'Escudo' }, { id: 'res', label: 'Resistencias' },
+  { id: 'dps', label: 'DPS' }, { id: 'ehp', label: 'EHP' }, { id: 'life', label: tr('Vida') }, { id: 'es', label: tr('Escudo') }, { id: 'res', label: tr('Resistencias') },
 ]
 const sort = ref<Key>('dps')
 const onlyUsable = ref(true)
@@ -55,33 +56,33 @@ const cls = (v: number, eps = 0.05) => (Math.abs(v) < eps ? 'same' : v > 0 ? 'up
   <div class="ua">
     <div class="top">
       <div class="seg">
-        <span class="muted small">Ordenar por</span>
+        <span class="muted small">{{ $t('Ordenar por') }}</span>
         <button v-for="s in SORTS" :key="s.id" :class="{ on: sort === s.id }" @click="sort = s.id">{{ s.label }}</button>
       </div>
-      <label class="chk"><input v-model="onlyUsable" type="checkbox" />Solo los que puedo llevar por nivel</label>
-      <div class="search"><Search /><input v-model="q" placeholder="Buscar…" /></div>
+      <label class="chk"><input v-model="onlyUsable" type="checkbox" />{{ $t('Solo los que puedo llevar por nivel') }}</label>
+      <div class="search"><Search /><input v-model="q" :placeholder="$t('Buscar…')" /></div>
     </div>
     <p v-if="error" class="error small">{{ error }}</p>
-    <p v-else-if="busy" class="muted small">Probando cada único en la build…</p>
-    <p v-else-if="!shown.length" class="muted small">No hay únicos para este hueco con esos filtros.</p>
+    <p v-else-if="busy" class="muted small">{{ $t('Probando cada único en la build…') }}</p>
+    <p v-else-if="!shown.length" class="muted small">{{ $t('No hay únicos para este hueco con esos filtros.') }}</p>
     <div class="list">
       <div v-for="u in shown" :key="u.name" class="u">
         <div class="name">
-          <b>{{ u.name }}</b>
-          <span class="muted small">{{ u.base }}<template v-if="u.req"> · nivel {{ u.req }}</template></span>
+          <b>{{ $gn(u.name) }}</b>
+          <span class="muted small">{{ $gn(u.base) }}<template v-if="u.req"> {{ $t('· nivel {req}', { req: u.req }) }}</template></span>
           <div v-for="(l, i) in u.lines" :key="i" class="ln">{{ l }}</div>
         </div>
         <div class="nums">
-          <span>DPS <b :class="cls(u.dps)">{{ pct(u.dps) }}</b></span>
-          <span>EHP <b :class="cls(u.ehp)">{{ pct(u.ehp) }}</b></span>
-          <span v-if="Math.abs(u.life) >= 0.5">Vida <b :class="cls(u.life, 0.5)">{{ pts(u.life) }}</b></span>
-          <span v-if="Math.abs(u.es) >= 0.5">Escudo <b :class="cls(u.es, 0.5)">{{ pts(u.es) }}</b></span>
-          <span v-if="Math.abs(u.res) >= 0.5">Res. <b :class="cls(u.res, 0.5)">{{ pts(u.res) }} %</b></span>
+          <span>{{ $t('DPS') }} <b :class="cls(u.dps)">{{ pct(u.dps) }}</b></span>
+          <span>{{ $t('EHP') }} <b :class="cls(u.ehp)">{{ pct(u.ehp) }}</b></span>
+          <span v-if="Math.abs(u.life) >= 0.5">{{ $t('Vida') }} <b :class="cls(u.life, 0.5)">{{ pts(u.life) }}</b></span>
+          <span v-if="Math.abs(u.es) >= 0.5">{{ $t('Escudo') }} <b :class="cls(u.es, 0.5)">{{ pts(u.es) }}</b></span>
+          <span v-if="Math.abs(u.res) >= 0.5">{{ $t('Res.') }} <b :class="cls(u.res, 0.5)">{{ pts(u.res) }} %</b></span>
         </div>
-        <button class="btn sm" @click="emit('test', u.raw)">Probar</button>
+        <button class="btn sm" @click="emit('test', u.raw)">{{ $t('Probar') }}</button>
       </div>
     </div>
-    <p class="muted small">Con tiradas medias. «Probar» lo carga para que veas todos los cambios y lo equipes.</p>
+    <p class="muted small">{{ $t('Con tiradas medias. «Probar» lo carga para que veas todos los cambios y lo equipes.') }}</p>
   </div>
 </template>
 

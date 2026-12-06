@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Economía: valor de los objetos que el jugador tiene en pestañas públicas (lo que ve trade por su cuenta).
 // PoE2 no da el alijo a herramientas externas, así que se buscan en trade los objetos de la cuenta y se valoran:
 // moneda y similares con poe.ninja; únicos, raros y el resto con una búsqueda de objetos parecidos en trade.
@@ -26,6 +27,9 @@ export interface EcoItem {
   lines?: ModLine[]
   /** Precio que tienes puesto en la pestaña (no se usa para valorar). */
   listed?: { amount: number; currency: string }
+  /** Posición en la pestaña (en las especiales es la casilla fija de ese objeto). */
+  x?: number
+  y?: number
 }
 
 export type ModKind = 'implicit' | 'enchant' | 'rune' | 'explicit' | 'fractured' | 'desecrated' | 'crafted'
@@ -154,7 +158,56 @@ export function fromTrade(r: any): EcoItem | null {
     listed: r.listing?.price?.amount ? { amount: r.listing.price.amount, currency: r.listing.price.currency } : undefined,
     level: numProp(it.properties, 'Level'),
     tier: numProp(it.properties, 'Waystone Tier'),
+    x: r.listing?.stash?.x,
+    y: r.listing?.stash?.y,
   }
+}
+
+// ---------------------------------------------------------------- tipo de pestaña
+export type TabKind =
+  | 'premium' | 'quad' | 'currency' | 'essence' | 'fragment' | 'map' | 'delirium' | 'breach'
+  | 'ritual' | 'expedition' | 'socketable' | 'abyss' | 'relic'
+
+export const TAB_KIND_LABEL: Record<TabKind, string> = {
+  premium: tr('Pestaña prémium'), quad: tr('Pestaña cuádruple'), currency: tr('Pestaña de moneda'), essence: tr('Pestaña de esencias'),
+  fragment: tr('Pestaña de fragmentos'), map: tr('Pestaña de mapas'), delirium: tr('Pestaña de delirio'), breach: tr('Pestaña de brecha'),
+  ritual: tr('Pestaña de ritual'), expedition: tr('Pestaña de expedición'), socketable: tr('Pestaña de engarzables'), abyss: tr('Pestaña abisal'),
+  relic: tr('Pestaña de reliquias'),
+}
+
+/** Categoría de poe.ninja -> pestaña especial donde va ese objeto. */
+const NINJA_TAB: Record<string, TabKind> = {
+  Currency: 'currency', Fragments: 'fragment', Abyss: 'abyss', Essences: 'essence', SoulCores: 'socketable',
+  Idols: 'socketable', Runes: 'socketable', Ritual: 'ritual', Expedition: 'expedition', Delirium: 'delirium', Breach: 'breach',
+}
+
+/** Pestaña especial a la que pertenece un objeto, si tiene una. */
+export function itemTabKind(i: EcoItem, categories: Record<string, string>): TabKind | undefined {
+  if (i.rarity === 'Rare' || i.rarity === 'Unique' || i.rarity === 'Magic') {
+    if (/Relic/.test(i.baseType)) return 'relic'
+    return /Waystone/.test(i.baseType) ? 'map' : undefined
+  }
+  if (i.tier != null || /Waystone/.test(i.typeLine)) return 'map'
+  if (/Relic/.test(i.typeLine)) return 'relic'
+  const cat = categories[i.typeLine] ?? categories[i.baseType]
+  return cat ? NINJA_TAB[cat] : undefined
+}
+
+/**
+ * Tipo de una pestaña a partir de lo que tiene: trade no lo dice, solo el nombre y la posición de cada objeto.
+ * Si casi todo es de una pestaña especial (moneda, esencias, runas…), es esa; si algo está más allá de la
+ * casilla 12, es cuádruple; si no, prémium.
+ */
+export function tabKind(items: EcoItem[], categories: Record<string, string>): TabKind {
+  if (!items.length) return 'premium'
+  const count = new Map<TabKind, number>()
+  for (const i of items) {
+    const k = itemTabKind(i, categories)
+    if (k) count.set(k, (count.get(k) ?? 0) + 1)
+  }
+  const [best, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? []
+  if (best && n! >= Math.max(1, Math.ceil(items.length * 0.9))) return best
+  return items.some((i) => (i.x ?? 0) >= 12 || (i.y ?? 0) >= 12) ? 'quad' : 'premium'
 }
 
 /** Nombre que se busca en poe.ninja (gemas sin tallar llevan el nivel en el nombre). */

@@ -5,6 +5,7 @@ import { getLeagues } from '../tradeData'
 import { DEFAULT_GUIDE_ANCHOR, FONTS, type FontId, type Settings } from '../../../shared/settings'
 import { NO_THEME, themeFor, themesFor } from '../../../shared/themes'
 import { computed } from 'vue'
+import { tr } from '../../../shared/i18n'
 
 const themes = computed(() => themesFor(game.value.id))
 const currentTheme = computed(() => themeFor(game.value.id, state.settings?.themes?.[game.value.id])?.id ?? NO_THEME)
@@ -19,20 +20,20 @@ onMounted(async () => {
   try {
     leagues.value = await getLeagues()
   } catch (e: any) {
-    leagueError.value = 'No se pudo cargar la lista de ligas (¿sin conexión?).'
+    leagueError.value = tr('No se pudo cargar la lista de ligas (¿sin conexión?).')
   }
 })
 
 const hotkeyLabels: Record<keyof Settings['hotkeys'], string> = {
-  toggleOverlay: 'Mostrar / ocultar overlay',
-  priceCheck: 'Price check (objeto bajo el cursor)',
-  leveling: 'Guía de leveo (panel completo)',
-  layouts: 'Layouts de la zona actual',
-  guidePrev: 'Guía: página anterior',
-  guideNext: 'Guía: página siguiente',
+  toggleOverlay: tr('Mostrar / ocultar overlay'),
+  priceCheck: tr('Price check (objeto bajo el cursor)'),
+  leveling: tr('Guía de leveo (panel completo)'),
+  layouts: tr('Layouts de la zona actual'),
+  guidePrev: tr('Guía: página anterior'),
+  guideNext: tr('Guía: página siguiente'),
   regex: 'Regex',
   pob: 'Path of Building',
-  pobCompare: 'Comparar objeto con mi build (bajo el cursor)',
+  pobCompare: tr('Comparar objeto con mi build (bajo el cursor)'),
 }
 
 /** Convierte una pulsación en un acelerador de Electron ("CommandOrControl+Shift+D"). */
@@ -61,11 +62,11 @@ const pretty = (a: string) => a.replace('CommandOrControl', 'Ctrl')
 
 <template>
   <div>
-    <h2>Ajustes</h2>
+    <h2>{{ $t('Ajustes') }}</h2>
 
-    <h3>Liga</h3>
+    <h3>{{ $t('Liga') }}</h3>
     <select :value="state.settings!.league" @change="updateSettings({ league: ($event.target as HTMLSelectElement).value })">
-      <option value="">Automática (liga de desafío actual)</option>
+      <option value="">{{ $t('Automática (liga de desafío actual)') }}</option>
       <option v-if="state.settings!.league && !leagues.some((l) => l.id === state.settings!.league)" :value="state.settings!.league">
         {{ state.settings!.league }}
       </option>
@@ -73,8 +74,8 @@ const pretty = (a: string) => a.replace('CommandOrControl', 'Ctrl')
     </select>
     <p v-if="leagueError" class="muted small">{{ leagueError }}</p>
 
-    <h3>Apariencia</h3>
-    <p class="muted small">Fondo para {{ game.name }}. Cada juego recuerda el suyo.</p>
+    <h3>{{ $t('Apariencia') }}</h3>
+    <p class="muted small">{{ $t('Fondo para {name}. Cada juego recuerda el suyo.', { name: game.name }) }}</p>
     <div class="themes">
       <button
         v-for="t in themes"
@@ -85,22 +86,22 @@ const pretty = (a: string) => a.replace('CommandOrControl', 'Ctrl')
       >
         <span>{{ t.name }}</span>
       </button>
-      <button :class="['theme', 'plain', { on: currentTheme === NO_THEME }]" @click="setTheme(NO_THEME)"><span>Sin fondo</span></button>
+      <button :class="['theme', 'plain', { on: currentTheme === NO_THEME }]" @click="setTheme(NO_THEME)"><span>{{ $t('Sin fondo') }}</span></button>
     </div>
     <label class="row small" style="gap: 8px; margin-top: 12px">
-      <span style="width: 120px">Oscurecer fondo</span>
+      <span style="width: 120px">{{ $t('Oscurecer fondo') }}</span>
       <input type="range" min="0.15" max="0.9" step="0.05" style="width: 220px" :value="state.settings!.bgDim" @input="updateSettings({ bgDim: Number(($event.target as HTMLInputElement).value) })" />
       <span class="muted">{{ Math.round(state.settings!.bgDim * 100) }}%</span>
     </label>
     <label class="row small" style="gap: 8px; margin-top: 8px">
-      <span style="width: 120px">Fuente</span>
+      <span style="width: 120px">{{ $t('Fuente') }}</span>
       <select style="width: 320px" :value="state.settings!.font" @change="updateSettings({ font: ($event.target as HTMLSelectElement).value as FontId })">
         <option v-for="(f, id) in FONTS" :key="id" :value="id">{{ f.label }}</option>
       </select>
     </label>
 
-    <h3>Atajos de teclado</h3>
-    <p class="muted small">Haz clic en un atajo y pulsa la combinación nueva. Retroceso para quitarlo. Solo funcionan con el juego en primer plano.</p>
+    <h3>{{ $t('Atajos de teclado') }}</h3>
+    <p class="muted small">{{ $t('Haz clic en un atajo y pulsa la combinación nueva. Retroceso para quitarlo. Solo funcionan con el juego en primer plano.') }}</p>
     <div v-for="(label, key) in hotkeyLabels" :key="key" class="row hk">
       <span class="grow">{{ label }}</span>
       <input
@@ -112,40 +113,38 @@ const pretty = (a: string) => a.replace('CommandOrControl', 'Ctrl')
       />
     </div>
 
-    <h3>Client.txt (guía de leveo)</h3>
+    <h3>{{ $t('Client.txt (guía de leveo)') }}</h3>
     <p class="small">
-      <span v-if="state.logPath" class="ok">✓ Leyendo {{ state.logPath }}</span>
-      <span v-else class="muted">No encontrado automáticamente.</span>
+      <span v-if="state.logPath" class="ok">{{ $t('✓ Leyendo {logPath}', { logPath: state.logPath }) }}</span>
+      <span v-else class="muted">{{ $t('No encontrado automáticamente.') }}</span>
     </p>
     <div class="row">
       <input v-model="logPath" class="grow" :placeholder="`…\\${game.installDirs[0]}\\logs\\Client.txt`" />
-      <button class="btn" @click="updateSettings({ clientLogPath: logPath })">Guardar</button>
+      <button class="btn" @click="updateSettings({ clientLogPath: logPath })">{{ $t('Guardar') }}</button>
     </div>
     <template v-if="game.features.leveling">
-    <h3>Caja de la guía</h3>
+    <h3>{{ $t('Caja de la guía') }}</h3>
     <label class="row small" style="gap: 6px">
       <input type="checkbox" :checked="state.settings!.guideBox" @change="updateSettings({ guideBox: ($event.target as HTMLInputElement).checked })" />
-      Mostrar la caja de la guía encima del juego (arrástrala por la cabecera para moverla)
+      {{ $t('Mostrar la caja de la guía encima del juego (arrástrala por la cabecera para moverla)') }}
     </label>
     <label class="row small" style="gap: 8px; margin-top: 8px">
-      <span>Tamaño</span>
+      <span>{{ $t('Tamaño') }}</span>
       <input type="range" min="0.7" max="1.6" step="0.05" style="width: 200px" :value="state.settings!.guideBoxScale" @change="updateSettings({ guideBoxScale: Number(($event.target as HTMLInputElement).value) })" />
       <span class="muted">{{ Math.round(state.settings!.guideBoxScale * 100) }}%</span>
-      <button class="btn sm ghost" @click="updateSettings({ guideBoxAnchor: { ...DEFAULT_GUIDE_ANCHOR }, guideBoxScale: 1 })">Restablecer posición</button>
+      <button class="btn sm ghost" @click="updateSettings({ guideBoxAnchor: { ...DEFAULT_GUIDE_ANCHOR }, guideBoxScale: 1 })">{{ $t('Restablecer posición') }}</button>
     </label>
     </template>
 
-    <h3>Avanzado</h3>
+    <h3>{{ $t('Avanzado') }}</h3>
     <label class="field">
-      <span>Título de la ventana del juego (reinicia la app al cambiarlo)</span>
+      <span>{{ $t('Título de la ventana del juego (reinicia la app al cambiarlo)') }}</span>
       <input :value="state.settings!.windowTitle" @change="updateSettings({ windowTitle: ($event.target as HTMLInputElement).value })" />
     </label>
 
-    <h3>Acerca de</h3>
+    <h3>{{ $t('Acerca de') }}</h3>
     <p class="muted small">
-      PoE Companion es un proyecto libre y open source. No está afiliado ni respaldado por Grinding Gear Games.
-      No lee la memoria del juego ni automatiza acciones: solo usa el texto que el juego copia al portapapeles,
-      el archivo Client.txt y la API pública de trade.
+      {{ $t('PoE Companion es un proyecto libre y open source. No está afiliado ni respaldado por Grinding Gear Games. No lee la memoria del juego ni automatiza acciones: solo usa el texto que el juego copia al portapapeles, el archivo Client.txt y la API pública de trade.') }}
     </p>
   </div>
 </template>

@@ -1,5 +1,6 @@
 // Temas: un fondo con arte de cada juego. Las imágenes están en src/renderer/public/themes/.
 import type { GameId } from './games'
+import { tr } from './i18n'
 
 export interface Theme {
   id: string
@@ -11,13 +12,13 @@ export interface Theme {
 }
 
 export const THEMES: Theme[] = [
-  { id: 'poe1-tower', game: 'poe1', name: 'Torre carmesí', file: 'poe1-tower.jpg', position: '20% 30%' },
-  { id: 'poe1-map', game: 'poe1', name: 'Mapa de Wraeclast', file: 'poe1-map.jpg', position: '50% 20%' },
-  { id: 'poe1-duality', game: 'poe1', name: 'Dualidad', file: 'poe1-duality.jpg', position: '50% 30%' },
-  { id: 'poe2-shade', game: 'poe2', name: 'El encapuchado', file: 'poe2-shade.jpg', position: '50% 25%' },
-  { id: 'poe2-forest', game: 'poe2', name: 'Bosque de Wraeclast', file: 'poe2-forest.jpg', position: '60% 40%' },
-  { id: 'poe2-crimson', game: 'poe2', name: 'Humo carmesí', file: 'poe2-crimson.jpg' },
-  { id: 'poe2-rain', game: 'poe2', name: 'Noche de lluvia', file: 'poe2-rain.jpg', position: '80% 50%' },
+  { id: 'poe1-tower', game: 'poe1', name: tr('Torre carmesí'), file: 'poe1-tower.jpg', position: '20% 30%' },
+  { id: 'poe1-map', game: 'poe1', name: tr('Mapa de Wraeclast'), file: 'poe1-map.jpg', position: '50% 20%' },
+  { id: 'poe1-duality', game: 'poe1', name: tr('Dualidad'), file: 'poe1-duality.jpg', position: '50% 30%' },
+  { id: 'poe2-shade', game: 'poe2', name: tr('El encapuchado'), file: 'poe2-shade.jpg', position: '50% 25%' },
+  { id: 'poe2-forest', game: 'poe2', name: tr('Bosque de Wraeclast'), file: 'poe2-forest.jpg', position: '60% 40%' },
+  { id: 'poe2-crimson', game: 'poe2', name: tr('Humo carmesí'), file: 'poe2-crimson.jpg' },
+  { id: 'poe2-rain', game: 'poe2', name: tr('Noche de lluvia'), file: 'poe2-rain.jpg', position: '80% 50%' },
 ]
 
 /** Sin imagen de fondo. */

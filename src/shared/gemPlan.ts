@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Plan de gemas para el leveo: qué gema tallar con cada Uncut Gem según la build importada.
 // Los datos salen de Path of Building (bridge.lua -> api.gemPlan): cada gema tiene un tier y solo se puede
 // tallar con una Uncut Gem de ese tipo de nivel igual o mayor (Uncut Skill Gem nivel 5 -> gemas de tier ≤ 5).
@@ -17,9 +18,9 @@ export interface PlanGroup { label?: string; enabled: boolean; main: boolean; ge
 export interface PlanSet { id: number; title: string; active: boolean; groups: PlanGroup[] | [] }
 
 export const KIND_LABEL: Record<GemKind, { uncut: string; es: string }> = {
-  skill: { uncut: 'Uncut Skill Gem', es: 'Habilidad' },
-  support: { uncut: 'Uncut Support Gem', es: 'Soporte' },
-  spirit: { uncut: 'Uncut Spirit Gem', es: 'Espíritu' },
+  skill: { uncut: 'Uncut Skill Gem', es: tr('Habilidad') },
+  support: { uncut: 'Uncut Support Gem', es: tr('Asistencia') },
+  spirit: { uncut: 'Uncut Spirit Gem', es: tr('Espíritu') },
 }
 
 export interface QueuedGem extends PlanGem {

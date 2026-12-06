@@ -1,5 +1,6 @@
 // Estado de los generadores de regex: se guarda en el navegador para no perderlo al cambiar de pestaña.
 import { reactive, watch } from 'vue'
+import { locale } from '../i18n'
 import en from '../../../shared/data/regex/en.json'
 import es from '../../../shared/data/regex/es.json'
 import type { RegexData, RegexLang } from '../../../shared/regexGen'
@@ -33,7 +34,8 @@ export const defaults = (): Omit<RegexState, 'tab' | 'lang' | 'autoCopy'> => ({
 
 const KEY = 'poe-companion.regex'
 function load(): RegexState {
-  const base: RegexState = { tab: 'waystone', lang: 'en', autoCopy: false, ...defaults() }
+  // Sin preferencia guardada, las búsquedas salen en el idioma de la app (el del juego suele ser el mismo).
+  const base: RegexState = { tab: 'waystone', lang: locale.value === 'es' ? 'es' : 'en', autoCopy: false, ...defaults() }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     for (const k of Object.keys(base) as (keyof RegexState)[]) {

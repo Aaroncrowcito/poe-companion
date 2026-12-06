@@ -74,9 +74,9 @@ const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).repl
     <div class="row">
       <h3 class="grow">{{ title }}</h3>
       <template v-if="build && !editing">
-        <button class="btn sm ghost" title="Copiar código de PoB" @click="copyCode"><Copy />{{ copied ? '¡Copiado!' : 'Código' }}</button>
-        <button class="btn sm ghost" title="Importar otra" @click="editing = true"><Upload /></button>
-        <button class="btn sm ghost" title="Quitar" @click="pob[which] = null"><Trash2 /></button>
+        <button class="btn sm ghost" :title="$t('Copiar código de PoB')" @click="copyCode"><Copy />{{ copied ? $t('¡Copiado!') : $t('Código') }}</button>
+        <button class="btn sm ghost" :title="$t('Importar otra')" @click="editing = true"><Upload /></button>
+        <button class="btn sm ghost" :title="$t('Quitar')" @click="pob[which] = null"><Trash2 /></button>
       </template>
     </div>
 
@@ -85,10 +85,10 @@ const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).repl
         <img v-if="summary && classArt(summary.className, summary.ascendancy)" :src="classArt(summary.className, summary.ascendancy)!" class="portrait" alt="" />
         <div class="head-txt">
           <div class="who">
-            <b>{{ summary ? (summary.ascendancy && summary.ascendancy !== 'None' ? summary.ascendancy : summary.className) : build.label }}</b>
-            <span v-if="summary" class="muted"> · nivel {{ summary.level }}<template v-if="summary.mainSkill"> · {{ summary.mainSkill }}</template></span>
+            <b>{{ summary ? $gn(summary.ascendancy && summary.ascendancy !== 'None' ? summary.ascendancy : summary.className) : build.label }}</b>
+            <span v-if="summary" class="muted"> {{ $t('· nivel') }} {{ summary.level }}<template v-if="summary.mainSkill"> · {{ $gn(summary.mainSkill) }}</template></span>
           </div>
-          <p v-if="summary && summary.ascendancy && summary.ascendancy !== 'None'" class="muted small cls">{{ summary.className }}</p>
+          <p v-if="summary && summary.ascendancy && summary.ascendancy !== 'None'" class="muted small cls">{{ $gn(summary.className) }}</p>
           <p class="muted small src">{{ build.source }}</p>
         </div>
       </div>
@@ -98,15 +98,15 @@ const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).repl
           <b>{{ k.value }}</b>
         </div>
       </div>
-      <p v-else-if="engine?.root && !error" class="muted small">Calculando…</p>
+      <p v-else-if="engine?.root && !error" class="muted small">{{ $t('Calculando…') }}</p>
     </template>
 
     <template v-else>
       <p class="muted small">{{ hint }}</p>
-      <textarea v-model="input" rows="3" placeholder="Código de PoB o enlace (pobb.in, poe.ninja, maxroll, poe2db…)" @keydown.ctrl.enter="importBuild" />
+      <textarea v-model="input" rows="3" :placeholder="$t('Código de PoB o enlace (pobb.in, poe.ninja, maxroll, poe2db…)')" @keydown.ctrl.enter="importBuild" />
       <div class="row" style="margin-top: 8px">
-        <button class="btn primary" :disabled="busy || !input.trim()" @click="importBuild">{{ busy ? 'Importando…' : 'Importar' }}</button>
-        <button v-if="build" class="btn ghost" @click="editing = false">Cancelar</button>
+        <button class="btn primary" :disabled="busy || !input.trim()" @click="importBuild">{{ busy ? $t('Importando…') : $t('Importar') }}</button>
+        <button v-if="build" class="btn ghost" @click="editing = false">{{ $t('Cancelar') }}</button>
         <span class="grow" />
         <slot name="extra" />
       </div>

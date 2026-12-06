@@ -20,6 +20,7 @@ import CalcsView from './CalcsView.vue'
 import NotesEditor from './NotesEditor.vue'
 import BuildShare from './BuildShare.vue'
 import BuildCard from './BuildCard.vue'
+import { tr } from '../../../../shared/i18n'
 
 const slot = computed<BuildSlot>(() => pob.viewSlot)
 const build = computed(() => pob[slot.value])
@@ -74,7 +75,7 @@ const skillGroups = computed(() =>
     .map((g, i) => {
       const gems = Array.isArray(g.gems) ? g.gems : (Object.values(g.gems ?? {}) as typeof g.gems)
       const active = gems.find((x) => !x.support && x.enabled)
-      return { index: i + 1, label: g.label || active?.name || `Grupo ${i + 1}`, ok: !!active && g.enabled }
+      return { index: i + 1, label: g.label || active?.name || tr('Grupo {n}', { n: i + 1 }), ok: !!active && g.enabled }
     })
     .filter((g) => g.ok),
 )
@@ -99,7 +100,7 @@ async function openNew() {
   newClass.value ||= classes.value[0]?.name ?? ''
 }
 async function create() {
-  if (pob[slot.value] && !confirm('Se sustituirá la build actual de este hueco (puedes deshacerlo). ¿Seguir?')) return
+  if (pob[slot.value] && !confirm(tr('Se sustituirá la build actual de este hueco (puedes deshacerlo). ¿Seguir?'))) return
   await newBuild(slot.value, newClass.value, newAsc.value || undefined, newLevel.value)
   creating.value = false
 }
@@ -131,12 +132,12 @@ onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 const TABS: { id: ViewTab; label: string }[] = [
-  { id: 'tree', label: 'Árbol' },
-  { id: 'gems', label: 'Gemas' },
-  { id: 'items', label: 'Objetos' },
-  { id: 'calcs', label: 'Cálculos' },
-  { id: 'config', label: 'Configuración' },
-  { id: 'notes', label: 'Notas' },
+  { id: 'tree', label: tr('Árbol') },
+  { id: 'gems', label: tr('Gemas') },
+  { id: 'items', label: tr('Objetos') },
+  { id: 'calcs', label: tr('Cálculos') },
+  { id: 'config', label: tr('Configuración') },
+  { id: 'notes', label: tr('Notas') },
 ]
 const who = computed(() => {
   const s = summary.value
@@ -149,58 +150,58 @@ const who = computed(() => {
   <div class="bv">
     <div class="top">
       <div class="seg">
-        <button :class="{ on: slot === 'current' }" @click="pob.viewSlot = 'current'">Tu personaje</button>
-        <button :class="{ on: slot === 'guide' }" @click="pob.viewSlot = 'guide'">Guía</button>
+        <button :class="{ on: slot === 'current' }" @click="pob.viewSlot = 'current'">{{ $t('Tu personaje') }}</button>
+        <button :class="{ on: slot === 'guide' }" @click="pob.viewSlot = 'guide'">{{ $t('Guía') }}</button>
       </div>
 
       <template v-if="build && summary">
         <img v-if="classArt(summary.className, summary.ascendancy)" :src="classArt(summary.className, summary.ascendancy)!" class="portrait" alt="" />
         <div class="who">
-          <b>{{ who }}</b>
-          <span v-if="who !== summary.className" class="muted small">{{ summary.className }}</span>
+          <b>{{ $gn(who) }}</b>
+          <span v-if="who !== summary.className" class="muted small">{{ $gn(summary.className) }}</span>
         </div>
-        <label class="fld">Nivel <input type="number" min="1" max="100" :value="summary.level" @change="setLevel" /></label>
+        <label class="fld">{{ $t('Nivel') }} <input type="number" min="1" max="100" :value="summary.level" @change="setLevel" /></label>
         <label v-if="ascList.length" class="fld">
-          Ascendencia
+          {{ $t('Ascendencia') }}
           <select :value="summary.ascendancy && summary.ascendancy !== 'None' ? summary.ascendancy : ''" @change="setAsc">
-            <option v-if="!summary.ascendancy || summary.ascendancy === 'None'" value="">Ninguna</option>
-            <option v-for="a in ascList" :key="a" :value="a">{{ a }}</option>
+            <option v-if="!summary.ascendancy || summary.ascendancy === 'None'" value="">{{ $t('Ninguna') }}</option>
+            <option v-for="a in ascList" :key="a" :value="a">{{ $gn(a) }}</option>
           </select>
         </label>
         <label v-if="skillGroups.length" class="fld">
-          Habilidad principal
+          {{ $t('Habilidad principal') }}
           <select :value="mainGroup" class="msk" @change="setMain">
-            <option v-for="g in skillGroups" :key="g.index" :value="g.index">{{ g.label }}</option>
+            <option v-for="g in skillGroups" :key="g.index" :value="g.index">{{ g.label.split(', ').map($gn).join(', ') }}</option>
           </select>
         </label>
-        <div v-if="summary.weaponSet?.has2" class="seg ws" title="Set de armas activo">
+        <div v-if="summary.weaponSet?.has2" class="seg ws" :title="$t('Set de armas activo')">
           <button :class="{ on: summary.weaponSet.active === 1 }" @click="setWeaponSet(1)">I</button>
-          <button :class="{ on: summary.weaponSet.active === 2 }" @click="setWeaponSet(2)">II</button>
+          <button :class="{ on: summary.weaponSet.active === 2 }" @click="setWeaponSet(2)">{{ $t('II') }}</button>
         </div>
       </template>
 
       <span class="grow" />
       <template v-if="build">
-        <button class="btn sm ghost" :disabled="!canUndo(slot)" title="Deshacer (Ctrl+Z)" @click="undo(slot)"><Undo2 /></button>
-        <button class="btn sm ghost" :disabled="!canRedo(slot)" title="Rehacer (Ctrl+Y)" @click="redo(slot)"><Redo2 /></button>
-        <button v-if="summary" class="btn sm ghost" title="Imagen, Markdown o código para compartir" @click="sharing = true"><Share2 />Compartir</button>
-        <button class="btn sm ghost" title="Copiar el código de PoB" @click="copyCode"><Copy />{{ copied ? '¡Copiado!' : 'Código' }}</button>
+        <button class="btn sm ghost" :disabled="!canUndo(slot)" :title="$t('Deshacer (Ctrl+Z)')" @click="undo(slot)"><Undo2 /></button>
+        <button class="btn sm ghost" :disabled="!canRedo(slot)" :title="$t('Rehacer (Ctrl+Y)')" @click="redo(slot)"><Redo2 /></button>
+        <button v-if="summary" class="btn sm ghost" :title="$t('Imagen, Markdown o código para compartir')" @click="sharing = true"><Share2 />{{ $t('Compartir') }}</button>
+        <button class="btn sm ghost" :title="$t('Copiar el código de PoB')" @click="copyCode"><Copy />{{ copied ? $t('¡Copiado!') : $t('Código') }}</button>
       </template>
-      <button class="btn sm ghost" title="Empezar una build desde cero" @click="openNew"><FilePlus2 />Nueva</button>
+      <button class="btn sm ghost" :title="$t('Empezar una build desde cero')" @click="openNew"><FilePlus2 />{{ $t('Nueva') }}</button>
     </div>
 
     <div v-if="creating" class="card newb">
-      <b>Build nueva</b>
-      <label class="fld">Clase
-        <select v-model="newClass" @change="newAsc = ''"><option v-for="c in classes" :key="c.name" :value="c.name">{{ c.name }}</option></select>
+      <b>{{ $t('Build nueva') }}</b>
+      <label class="fld">{{ $t('Clase') }}
+        <select v-model="newClass" @change="newAsc = ''"><option v-for="c in classes" :key="c.name" :value="c.name">{{ $gn(c.name) }}</option></select>
       </label>
-      <label class="fld">Ascendencia
-        <select v-model="newAsc"><option value="">Ninguna</option><option v-for="a in newAscList" :key="a" :value="a">{{ a }}</option></select>
+      <label class="fld">{{ $t('Ascendencia') }}
+        <select v-model="newAsc"><option value="">{{ $t('Ninguna') }}</option><option v-for="a in newAscList" :key="a" :value="a">{{ a }}</option></select>
       </label>
-      <label class="fld">Nivel <input v-model.number="newLevel" type="number" min="1" max="100" /></label>
+      <label class="fld">{{ $t('Nivel') }} <input v-model.number="newLevel" type="number" min="1" max="100" /></label>
       <span class="grow" />
-      <button class="btn primary" :disabled="!newClass || editBusy" @click="create">Crear</button>
-      <button class="btn ghost" @click="creating = false">Cancelar</button>
+      <button class="btn primary" :disabled="!newClass || editBusy" @click="create">{{ $t('Crear') }}</button>
+      <button class="btn ghost" @click="creating = false">{{ $t('Cancelar') }}</button>
     </div>
 
     <p v-if="error" class="error small">{{ error }}</p>
@@ -209,8 +210,8 @@ const who = computed(() => {
     <div v-if="!build" class="empty">
       <BuildCard
         :which="slot"
-        :title="slot === 'current' ? 'Importa tu personaje' : 'Importa la guía'"
-        :hint="slot === 'current' ? 'Exporta tu personaje en Path of Building o poe.ninja y pega aquí el código o el enlace. También puedes empezar una build nueva.' : 'Pega el código de PoB o el enlace de la guía que sigues (pobb.in, maxroll, poe.ninja…).'"
+        :title="slot === 'current' ? $t('Importa tu personaje') : $t('Importa la guía')"
+        :hint="slot === 'current' ? $t('Exporta tu personaje en Path of Building o poe.ninja y pega aquí el código o el enlace. También puedes empezar una build nueva.') : $t('Pega el código de PoB o el enlace de la guía que sigues (pobb.in, maxroll, poe.ninja…).')"
       />
     </div>
 
@@ -229,7 +230,7 @@ const who = computed(() => {
         <ConfigEditor v-else :slot="slot" :summary="summary" />
       </div>
     </div>
-    <p v-else-if="engine?.root && !error" class="muted">Calculando la build…</p>
+    <p v-else-if="engine?.root && !error" class="muted">{{ $t('Calculando la build…') }}</p>
     <BuildShare v-if="sharing && summary" :slot="slot" :summary="summary" @close="sharing = false" />
   </div>
 </template>

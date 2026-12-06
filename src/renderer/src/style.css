@@ -80,6 +80,7 @@ body { background: transparent; overflow: hidden; }
 .rail {
   width: 68px; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 2px;
   padding: 10px 6px; background: rgba(0, 0, 0, 0.35); border-right: 1px solid var(--line);
+  position: relative; z-index: 5; /* el selector de idioma se despliega por encima del contenido */
 }
 .rail .sep { flex: 1; }
 .rail-btn {

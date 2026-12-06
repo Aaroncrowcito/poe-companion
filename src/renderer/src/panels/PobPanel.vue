@@ -11,6 +11,7 @@ import CompareBuilds from '../components/pob/CompareBuilds.vue'
 import ItemCompare from '../components/pob/ItemCompare.vue'
 import Recommend from '../components/pob/Recommend.vue'
 import BuildView from '../components/pob/BuildView.vue'
+import { tr } from '../../../shared/i18n'
 
 const props = defineProps<{ payload?: { tab?: PobTab; itemText?: string; error?: string }; openCount: number }>()
 
@@ -25,10 +26,10 @@ watch(
 
 const TABS: { id: PobTab; label: string }[] = [
   { id: 'view', label: 'Build' },
-  { id: 'builds', label: 'Importar' },
-  { id: 'compare', label: 'Guía vs tú' },
-  { id: 'reco', label: 'Qué comprar' },
-  { id: 'item', label: 'Probar objeto' },
+  { id: 'builds', label: tr('Importar') },
+  { id: 'compare', label: tr('Guía vs tú') },
+  { id: 'reco', label: tr('Qué comprar') },
+  { id: 'item', label: tr('Probar objeto') },
 ]
 
 const installing = ref(false)
@@ -46,7 +47,7 @@ const pct = computed(() => Math.round((engine.value?.progress ?? 0) * 100))
 <template>
   <div class="pobp">
     <div class="head">
-      <h2>Path of Building</h2>
+      <h2>{{ $t('Path of Building') }}</h2>
       <div class="tabs">
         <button v-for="t in TABS" :key="t.id" :class="{ on: pob.tab === t.id }" @click="pob.tab = t.id">{{ t.label }}</button>
       </div>
@@ -55,16 +56,16 @@ const pct = computed(() => Math.round((engine.value?.progress ?? 0) * 100))
     <!-- Motor -->
     <div v-if="engine && !engine.root" class="card engine">
       <template v-if="engine.busy">
-        <b>Descargando el motor de Path of Building… {{ pct }}%</b>
+        <b>{{ $t('Descargando el motor de Path of Building… {pct}%', { pct }) }}</b>
         <div class="bar"><div :style="{ width: pct + '%' }" /></div>
       </template>
       <template v-else>
         <p>
-          Para calcular daño, EHP, resistencias… se usa el motor oficial de
-          <a href="#" @click.prevent="api.openExternal('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">Path of Building PoE2</a>
-          (código abierto). Se descarga una vez desde su GitHub (unos 48 MB, sin imágenes) y se actualiza solo.
+          {{ $t('Para calcular daño, EHP, resistencias… se usa el motor oficial de') }}
+          <a href="#" @click.prevent="api.openExternal('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">{{ $t('Path of Building PoE2') }}</a>
+          {{ $t('(código abierto). Se descarga una vez desde su GitHub (unos 48 MB, sin imágenes) y se actualiza solo.') }}
         </p>
-        <button class="btn primary" :disabled="installing" @click="install()"><Download />Descargar motor</button>
+        <button class="btn primary" :disabled="installing" @click="install()"><Download />{{ $t('Descargar motor') }}</button>
       </template>
       <p v-if="engine.error" class="error small">{{ engine.error }}</p>
     </div>
@@ -77,14 +78,13 @@ const pct = computed(() => Math.round((engine.value?.progress ?? 0) * 100))
 
     <p class="muted small foot">
       <template v-if="engine?.root">
-        Motor PoB-PoE2 {{ engine.version }}
-        <template v-if="engine.busy"> · actualizando {{ pct }}%</template>
-        <a v-else href="#" title="Buscar una versión nueva de PoB" @click.prevent="install(true)"><RefreshCw class="inline" /> buscar actualización</a>
+        {{ $t('Motor PoB-PoE2') }} {{ engine.version }}
+        <template v-if="engine.busy"> {{ $t('· actualizando {pct}%', { pct }) }}</template>
+        <a v-else href="#" :title="$t('Buscar una versión nueva de PoB')" @click.prevent="install(true)"><RefreshCw class="inline" /> {{ $t('buscar actualización') }}</a>
         ·
       </template>
-      Atajos: {{ prettyKey(state.settings?.hotkeys.pob) }} abre este panel,
-      {{ prettyKey(state.settings?.hotkeys.pobCompare) }} prueba el objeto bajo el cursor.
-      Cálculos de <a href="#" @click.prevent="api.openExternal('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">Path of Building Community</a> (MIT).
+      {{ $t('Atajos:') }} {{ prettyKey(state.settings?.hotkeys.pob) }} {{ $t('abre este panel,') }}
+      {{ prettyKey(state.settings?.hotkeys.pobCompare) }} {{ $t('prueba el objeto bajo el cursor. Cálculos de') }} <a href="#" @click.prevent="api.openExternal('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">{{ $t('Path of Building Community') }}</a> {{ $t('(MIT).') }}
     </p>
   </div>
 </template>
@@ -97,12 +97,12 @@ const BuildsTab = defineComponent({
     return () =>
       h('div', { class: 'builds' }, [
         h(BuildCard, {
-          which: 'guide', title: 'Build de la guía',
-          hint: 'Pega el código de PoB o el enlace de la guía que sigues (pobb.in, maxroll, poe.ninja…).',
+          which: 'guide', title: tr('Build de la guía'),
+          hint: tr('Pega el código de PoB o el enlace de la guía que sigues (pobb.in, maxroll, poe.ninja…).'),
         }),
         h(BuildCard, {
-          which: 'current', title: 'Tu personaje',
-          hint: 'Exporta tu personaje en Path of Building o poe.ninja y pega aquí el código o el enlace.',
+          which: 'current', title: tr('Tu personaje'),
+          hint: tr('Exporta tu personaje en Path of Building o poe.ninja y pega aquí el código o el enlace.'),
         }),
       ])
   },

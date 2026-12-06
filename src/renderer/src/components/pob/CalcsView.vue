@@ -7,6 +7,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { api } from '../../store'
 import { pob, type BuildSlot } from '../../pob/state'
 import type { PobCalcSource, PobCalcs, PobSummary, PobWhatIf } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 
@@ -44,7 +45,7 @@ const nf = (v: number, d = 0) => v.toLocaleString('es-ES', { minimumFractionDigi
 const pct = (v: number) => (v > 0 ? '+' : '') + nf(v, 1) + ' %'
 
 // ---------- daño ----------
-const TYPE_ES: Record<string, string> = { Physical: 'Físico', Lightning: 'Rayo', Cold: 'Frío', Fire: 'Fuego', Chaos: 'Caos' }
+const TYPE_ES: Record<string, string> = { Physical: tr('Físico'), Lightning: tr('Rayo'), Cold: tr('Hielo'), Fire: tr('Fuego'), Chaos: tr('Caos') }
 const dmgTypes = computed(() => {
   const d = calcs.value?.damage
   if (!d) return []
@@ -57,27 +58,27 @@ const dps = computed(() => {
 
 // ---------- stats y fuentes ----------
 const STAT_ES: Record<string, string> = {
-  Life: 'Vida máxima', EnergyShield: 'Escudo de energía', Mana: 'Maná máximo', Spirit: 'Espíritu', Armour: 'Armadura',
-  Evasion: 'Evasión', Str: 'Fuerza', Dex: 'Destreza', Int: 'Inteligencia', Accuracy: 'Precisión',
+  Life: tr('Vida máxima'), EnergyShield: tr('Escudo de energía'), Mana: tr('Maná máximo'), Spirit: tr('Espíritu'), Armour: tr('Armadura'),
+  Evasion: tr('Evasión'), Str: tr('Fuerza'), Dex: tr('Destreza'), Int: tr('Inteligencia'), Accuracy: tr('Precisión'),
 }
 const SLOT_ES: Record<string, string> = {
-  'Weapon 1': 'arma', 'Weapon 2': 'mano izquierda', Helmet: 'casco', 'Body Armour': 'pechera', Gloves: 'guantes',
-  Boots: 'botas', Amulet: 'amuleto', 'Ring 1': 'anillo 1', 'Ring 2': 'anillo 2', 'Ring 3': 'anillo 3', Belt: 'cinturón',
-  'Flask 1': 'frasco 1', 'Flask 2': 'frasco 2', 'Charm 1': 'amuleto 1', 'Charm 2': 'amuleto 2', 'Charm 3': 'amuleto 3',
-  keystone: 'piedra angular', notable: 'notable', ascendancy: 'ascendencia', node: 'nodo',
+  'Weapon 1': tr('arma'), 'Weapon 2': tr('mano secundaria'), Helmet: tr('casco'), 'Body Armour': tr('armadura corporal'), Gloves: tr('guantes'),
+  Boots: tr('botas'), Amulet: tr('amuleto'), 'Ring 1': tr('anillo 1'), 'Ring 2': tr('anillo 2'), 'Ring 3': tr('anillo 3'), Belt: tr('cinturón'),
+  'Flask 1': tr('frasco 1'), 'Flask 2': tr('frasco 2'), 'Charm 1': tr('fetiche 1'), 'Charm 2': tr('fetiche 2'), 'Charm 3': tr('fetiche 3'),
+  keystone: tr('piedra angular'), notable: tr('notable'), ascendancy: tr('ascendencia'), node: tr('nodo'),
 }
-const OTHER_ES: Record<string, string> = { Strength: 'Fuerza', Dexterity: 'Destreza', Intelligence: 'Inteligencia' }
+const OTHER_ES: Record<string, string> = { Strength: tr('Fuerza'), Dexterity: tr('Destreza'), Intelligence: tr('Inteligencia') }
 function srcLabel(s: PobCalcSource): { kind: string; name: string } {
   switch (s.kind) {
-    case 'item': return { kind: 'Objeto' + (s.where ? ` · ${SLOT_ES[s.where] ?? s.where}` : ''), name: s.name }
-    case 'tree': return { kind: 'Árbol' + (s.where ? ` · ${SLOT_ES[s.where] ?? s.where}` : ''), name: s.name }
-    case 'skill': return { kind: 'Gema', name: s.name }
-    case 'quest': return { kind: 'Misión', name: s.name }
-    case 'base': return { kind: 'Base', name: 'Del personaje y su nivel' }
-    default: return OTHER_ES[s.name] ? { kind: 'Atributo', name: `Por ${OTHER_ES[s.name].toLowerCase()}` } : { kind: 'Otro', name: s.name }
+    case 'item': return { kind: tr('Objeto') + (s.where ? ` · ${SLOT_ES[s.where] ?? s.where}` : ''), name: s.name }
+    case 'tree': return { kind: tr('Árbol') + (s.where ? ` · ${SLOT_ES[s.where] ?? s.where}` : ''), name: s.name }
+    case 'skill': return { kind: tr('Gema'), name: s.name }
+    case 'quest': return { kind: tr('Misión'), name: s.name }
+    case 'base': return { kind: 'Base', name: tr('Del personaje y su nivel') }
+    default: return OTHER_ES[s.name] ? { kind: tr('Atributo'), name: `Por ${OTHER_ES[s.name].toLowerCase()}` } : { kind: tr('Otro'), name: s.name }
   }
 }
-const srcValue = (s: PobCalcSource) => (s.type === 'BASE' ? (s.value > 0 ? '+' : '') + nf(s.value, Number.isInteger(s.value) ? 0 : 1) : s.type === 'INC' ? (s.value > 0 ? '+' : '') + nf(s.value) + ' %' : (s.value > 0 ? '+' : '') + nf(s.value) + ' % más')
+const srcValue = (s: PobCalcSource) => (s.type === 'BASE' ? (s.value > 0 ? '+' : '') + nf(s.value, Number.isInteger(s.value) ? 0 : 1) : s.type === 'INC' ? (s.value > 0 ? '+' : '') + nf(s.value) + ' %' : (s.value > 0 ? '+' : '') + nf(s.value) + tr(' % más'))
 const statRows = computed(() => (calcs.value?.stats ?? []).filter((s) => s.total || s.base || s.sources.length))
 const openStat = ref<string | null>('Life')
 
@@ -87,15 +88,15 @@ const poolParts = computed(() => {
   const d = def.value
   if (!d) return []
   const parts = [
-    { k: 'life', label: 'Vida', v: d.life },
-    { k: 'es', label: 'Escudo de energía', v: d.es },
-    { k: 'ward', label: 'Guarda', v: d.ward },
+    { k: 'life', label: tr('Vida'), v: d.life },
+    { k: 'es', label: tr('Escudo de energía'), v: d.es },
+    { k: 'ward', label: tr('Guarda'), v: d.ward },
   ].filter((p) => p.v > 1)
   const sum = parts.reduce((a, p) => a + p.v, 0) || 1
   return parts.map((p) => ({ ...p, share: (p.v / sum) * 100 }))
 })
 const RES = ['Fire', 'Cold', 'Lightning', 'Chaos'] as const
-const RES_ES = { Fire: 'Fuego', Cold: 'Frío', Lightning: 'Rayo', Chaos: 'Caos' }
+const RES_ES = { Fire: tr('Fuego'), Cold: tr('Hielo'), Lightning: tr('Rayo'), Chaos: tr('Caos') }
 const resRows = computed(() => {
   const r = props.summary.raw ?? {}
   return RES.map((el) => {
@@ -125,12 +126,12 @@ const points = computed(() => {
 
 // ---------- escenarios ----------
 const SCEN_ES: Record<string, { t: string; d: string }> = {
-  mob: { t: 'Contra un monstruo normal', d: 'No es jefe y tiene 0 % de resistencias.' },
-  boss: { t: 'Contra un jefe estándar', d: 'Jefe de mapa normal.' },
-  pinnacle: { t: 'Contra un jefe pináculo', d: 'Guardianes y jefes pináculo: más resistencias y menos efecto de estados.' },
-  uber: { t: 'Contra un jefe pináculo uber', d: 'La versión más dura de los jefes pináculo.' },
-  noCharges: { t: 'Sin cargas ni Embestida', d: 'Sin cargas de poder, frenesí ni aguante y sin Embestida.' },
-  fullCharges: { t: 'Cargas al máximo + Embestida + electrocutado', d: 'Todas las cargas, Embestida y el enemigo electrocutado.' },
+  mob: { t: tr('Contra un monstruo normal'), d: tr('No es jefe y tiene 0 % de resistencias.') },
+  boss: { t: tr('Contra un jefe estándar'), d: tr('Jefe de mapa normal.') },
+  pinnacle: { t: tr('Contra un jefe pináculo'), d: tr('Guardianes y jefes pináculo: más resistencias y menos efecto de estados.') },
+  uber: { t: tr('Contra un jefe pináculo uber'), d: tr('La versión más dura de los jefes pináculo.') },
+  noCharges: { t: tr('Sin cargas ni Embestida'), d: tr('Sin cargas de poder, frenesí ni aguante y sin Embestida.') },
+  fullCharges: { t: tr('Cargas al máximo + Embestida + electrocutado'), d: tr('Todas las cargas, Embestida y el enemigo electrocutado.') },
 }
 const scenarios = computed(() => {
   const w = what.value
@@ -157,25 +158,25 @@ const hasGuide = computed(() => !!pob.guide && props.slot === 'current')
 <template>
   <div class="cv">
     <p v-if="error" class="error small">{{ error }}</p>
-    <p v-if="!calcs && !error" class="muted">Calculando…</p>
+    <p v-if="!calcs && !error" class="muted">{{ $t('Calculando…') }}</p>
 
     <template v-if="calcs">
       <!-- Daño -->
       <section class="card">
         <header>
-          <h4>Daño de la habilidad principal</h4>
-          <span v-if="calcs.mainSkill" class="tag">{{ calcs.mainSkill }}</span>
+          <h4>{{ $t('Daño de la habilidad principal') }}</h4>
+          <span v-if="calcs.mainSkill" class="tag">{{ $gn(calcs.mainSkill) }}</span>
         </header>
         <div class="kpis">
-          <div><span>DPS total</span><b class="gold">{{ nf(dps, 1) }}</b></div>
-          <div><span>Golpe medio{{ calcs.damage.hand ? ' (mano principal)' : '' }}</span><b>{{ nf(calcs.damage.average, 1) }}</b></div>
+          <div><span>{{ $t('DPS total') }}</span><b class="gold">{{ nf(dps, 1) }}</b></div>
+          <div><span>{{ $t('Golpe medio{v}', { v: calcs.damage.hand ? $t(' (mano principal)') : '' }) }}</span><b>{{ nf(calcs.damage.average, 1) }}</b></div>
         </div>
         <template v-if="dmgTypes.length">
           <div class="mix">
             <span v-for="t in dmgTypes" :key="t.type" :class="['seg', t.type]" :style="{ width: t.share + '%' }" :title="`${TYPE_ES[t.type]} ${nf(t.share, 1)} %`" />
           </div>
           <table class="tbl">
-            <thead><tr><th>Tipo</th><th>Mínimo</th><th>Máximo</th><th>Medio</th><th>Parte</th></tr></thead>
+            <thead><tr><th>{{ $t('Tipo') }}</th><th>{{ $t('Mínimo') }}</th><th>{{ $t('Máximo') }}</th><th>{{ $t('Medio') }}</th><th>{{ $t('Parte') }}</th></tr></thead>
             <tbody>
               <tr v-for="t in dmgTypes" :key="t.type">
                 <td><i :class="['dot', t.type]" />{{ TYPE_ES[t.type] }}</td>
@@ -184,17 +185,17 @@ const hasGuide = computed(() => !!pob.guide && props.slot === 'current')
             </tbody>
           </table>
         </template>
-        <p v-else class="muted small">Esta habilidad no hace daño de golpe (o el motor no lo calcula).</p>
+        <p v-else class="muted small">{{ $t('Esta habilidad no hace daño de golpe (o el motor no lo calcula).') }}</p>
       </section>
 
       <!-- Stats y fuentes -->
       <section class="card">
         <header>
-          <h4>De dónde sale cada stat</h4>
-          <span class="muted small">Base × (1 + aumentado) × más = total. Pulsa una fila para ver sus fuentes.</span>
+          <h4>{{ $t('De dónde sale cada stat') }}</h4>
+          <span class="muted small">{{ $t('Base × (1 + aumentado) × más = total. Pulsa una fila para ver sus fuentes.') }}</span>
         </header>
         <table class="tbl stats">
-          <thead><tr><th>Stat</th><th>Base</th><th>Aumentado</th><th>Más</th><th>Total</th></tr></thead>
+          <thead><tr><th>{{ $t('Stat') }}</th><th>{{ $t('Base') }}</th><th>{{ $t('Aumentado') }}</th><th>{{ $t('Más') }}</th><th>{{ $t('Total') }}</th></tr></thead>
           <tbody>
             <template v-for="s in statRows" :key="s.stat">
               <tr :class="['srow', { open: openStat === s.stat }]" @click="openStat = openStat === s.stat ? null : s.stat">
@@ -206,11 +207,11 @@ const hasGuide = computed(() => !!pob.guide && props.slot === 'current')
               </tr>
               <tr v-if="openStat === s.stat" class="srcs">
                 <td colspan="5">
-                  <p v-if="!s.sources.length" class="muted small">Sin fuentes.</p>
+                  <p v-if="!s.sources.length" class="muted small">{{ $t('Sin fuentes.') }}</p>
                   <div v-for="(x, i) in s.sources" :key="i" class="src">
-                    <span :class="['ty', x.type]">{{ x.type === 'BASE' ? 'BASE' : x.type === 'INC' ? 'AUM.' : 'MÁS' }}</span>
+                    <span :class="['ty', x.type]">{{ x.type === 'BASE' ? 'BASE' : x.type === 'INC' ? 'AUM.' : $t('MÁS') }}</span>
                     <span class="k">{{ srcLabel(x).kind }}</span>
-                    <span class="n">{{ srcLabel(x).name }}</span>
+                    <span class="n">{{ $gn(srcLabel(x).name) }}</span>
                     <b>{{ srcValue(x) }}</b>
                   </div>
                 </td>
@@ -222,12 +223,12 @@ const hasGuide = computed(() => !!pob.guide && props.slot === 'current')
 
       <!-- Defensa -->
       <section v-if="def" class="card">
-        <header><h4>Defensa y mitigación</h4></header>
+        <header><h4>{{ $t('Defensa y mitigación') }}</h4></header>
         <div class="kpis">
-          <div><span>Reserva efectiva (EHP)</span><b class="gold">{{ nf(def.ehp) }}</b></div>
-          <div><span>Golpe máx. físico</span><b>{{ nf(def.maxPhys) }}</b></div>
-          <div><span>Golpe máx. elemental</span><b>{{ nf(def.maxEle) }}</b></div>
-          <div><span>Golpe máx. de caos</span><b>{{ nf(def.maxChaos) }}</b></div>
+          <div><span>{{ $t('Reserva efectiva (EHP)') }}</span><b class="gold">{{ nf(def.ehp) }}</b></div>
+          <div><span>{{ $t('Golpe máx. físico') }}</span><b>{{ nf(def.maxPhys) }}</b></div>
+          <div><span>{{ $t('Golpe máx. elemental') }}</span><b>{{ nf(def.maxEle) }}</b></div>
+          <div><span>{{ $t('Golpe máx. de caos') }}</span><b>{{ nf(def.maxChaos) }}</b></div>
         </div>
         <div v-if="poolParts.length" class="pool">
           <div class="mix tall">
@@ -238,11 +239,11 @@ const hasGuide = computed(() => !!pob.guide && props.slot === 'current')
           </div>
         </div>
         <div class="mitig">
-          <div><span>Reducción de daño físico</span><b>{{ nf(def.pdr, 1) }} %</b></div>
-          <div><span>Prob. de evadir</span><b>{{ nf(def.evade, 1) }} %</b></div>
-          <div><span>Prob. de desviar</span><b>{{ nf(def.deflect, 1) }} %</b></div>
-          <div><span>Bloqueo</span><b>{{ nf(def.block, 1) }} %</b></div>
-          <div><span>Bloqueo de hechizos</span><b>{{ nf(def.spellBlock, 1) }} %</b></div>
+          <div><span>{{ $t('Reducción de daño físico') }}</span><b>{{ nf(def.pdr, 1) }} %</b></div>
+          <div><span>{{ $t('Prob. de evadir') }}</span><b>{{ nf(def.evade, 1) }} %</b></div>
+          <div><span>{{ $t('Prob. de desviar') }}</span><b>{{ nf(def.deflect, 1) }} %</b></div>
+          <div><span>{{ $t('Bloqueo') }}</span><b>{{ nf(def.block, 1) }} %</b></div>
+          <div><span>{{ $t('Bloqueo de hechizos') }}</span><b>{{ nf(def.spellBlock, 1) }} %</b></div>
         </div>
         <div class="res">
           <div v-for="r in resRows" :key="r.el" :class="['r', r.el]">
@@ -256,60 +257,60 @@ const hasGuide = computed(() => !!pob.guide && props.slot === 'current')
       <!-- Curvas -->
       <section class="card">
         <header>
-          <h4>Cómo escala con el nivel</h4>
+          <h4>{{ $t('Cómo escala con el nivel') }}</h4>
           <div class="seg-sw">
-            <button :class="{ on: curve === 'gem' }" @click="curve = 'gem'">Gema principal{{ what?.gemName ? ` (${what.gemName})` : '' }}</button>
-            <button :class="{ on: curve === 'char' }" @click="curve = 'char'">Personaje</button>
+            <button :class="{ on: curve === 'gem' }" @click="curve = 'gem'">{{ $t('Gema principal{v}', { v: what?.gemName ? ` (${what.gemName})` : '' }) }}</button>
+            <button :class="{ on: curve === 'char' }" @click="curve = 'char'">{{ $t('Personaje') }}</button>
           </div>
-          <span v-if="whatBusy" class="muted small">Calculando…</span>
+          <span v-if="whatBusy" class="muted small">{{ $t('Calculando…') }}</span>
         </header>
         <div v-if="points.length" class="bars">
           <div v-for="p in points" :key="p.level" :class="['bar', { now: p.now }]">
             <div class="val">{{ nf(p.dps) }}</div>
             <div class="col"><span :style="{ height: Math.max(3, p.h) + '%' }" /></div>
-            <div :class="['d', cls(p.dDps)]">{{ p.now ? 'ahora' : pct(p.dDps) }}</div>
-            <div class="lv">Nv {{ p.level }}</div>
-            <div v-if="curve === 'char'" :class="['d', 'ehp', cls(p.dEhp)]" title="Cambio de la reserva efectiva (EHP)">EHP {{ p.now ? nf(p.ehp) : pct(p.dEhp) }}</div>
+            <div :class="['d', cls(p.dDps)]">{{ p.now ? $t('ahora') : pct(p.dDps) }}</div>
+            <div class="lv">{{ $t('Nv {level}', { level: p.level }) }}</div>
+            <div v-if="curve === 'char'" :class="['d', 'ehp', cls(p.dEhp)]" :title="$t('Cambio de la reserva efectiva (EHP)')">{{ $t('EHP {v}', { v: p.now ? nf(p.ehp) : pct(p.dEhp) }) }}</div>
           </div>
         </div>
-        <p v-else-if="!whatBusy" class="muted small">No hay gema principal que escalar.</p>
-        <p class="muted small">{{ curve === 'gem' ? 'DPS si la gema principal estuviera a otro nivel (con +niveles de objetos, corrupción o gemas de nivel alto).' : 'DPS y EHP si el personaje tuviera otro nivel, con el mismo equipo y árbol.' }}</p>
+        <p v-else-if="!whatBusy" class="muted small">{{ $t('No hay gema principal que escalar.') }}</p>
+        <p class="muted small">{{ curve === 'gem' ? $t('DPS si la gema principal estuviera a otro nivel (con +niveles de objetos, corrupción o gemas de nivel alto).') : $t('DPS y EHP si el personaje tuviera otro nivel, con el mismo equipo y árbol.') }}</p>
       </section>
 
       <!-- Escenarios -->
       <section class="card">
         <header>
-          <h4>¿Y si…?</h4>
-          <span class="muted small">Cambia la configuración un momento y compara con lo que tienes ahora.</span>
+          <h4>{{ $t('¿Y si…?') }}</h4>
+          <span class="muted small">{{ $t('Cambia la configuración un momento y compara con lo que tienes ahora.') }}</span>
         </header>
         <div v-if="scenarios.length" class="scen">
           <div v-for="s in scenarios" :key="s.id" class="sc">
-            <div class="txt"><b>{{ s.t }} <span v-if="s.same" class="tag">como ahora</span></b><span class="muted small">{{ s.d }}</span></div>
+            <div class="txt"><b>{{ s.t }} <span v-if="s.same" class="tag">{{ $t('como ahora') }}</span></b><span class="muted small">{{ s.d }}</span></div>
             <div class="nums">
-              <span>DPS <b :class="cls(s.dDps)">{{ pct(s.dDps) }}</b> <span class="muted">({{ nf(s.dps) }})</span></span>
-              <span>EHP <b :class="cls(s.dEhp)">{{ pct(s.dEhp) }}</b></span>
+              <span>{{ $t('DPS') }} <b :class="cls(s.dDps)">{{ pct(s.dDps) }}</b> <span class="muted">({{ nf(s.dps) }})</span></span>
+              <span>{{ $t('EHP') }} <b :class="cls(s.dEhp)">{{ pct(s.dEhp) }}</b></span>
             </div>
           </div>
         </div>
-        <p v-else class="muted small">{{ whatBusy ? 'Calculando…' : 'Sin datos.' }}</p>
+        <p v-else class="muted small">{{ whatBusy ? $t('Calculando…') : $t('Sin datos.') }}</p>
       </section>
 
       <!-- Cobertura -->
       <section v-if="cover" class="card">
         <header>
-          <h4>Mods que entiende el motor</h4>
+          <h4>{{ $t('Mods que entiende el motor') }}</h4>
           <span :class="['tag', cover.bad.length ? 'warn' : 'ok']">{{ cover.ok }}/{{ cover.total }} ({{ nf(cover.pc, 1) }} %)</span>
         </header>
-        <p v-if="!cover.bad.length" class="muted small">Todos los mods de los objetos y del árbol cuentan en los cálculos.</p>
+        <p v-if="!cover.bad.length" class="muted small">{{ $t('Todos los mods de los objetos y del árbol cuentan en los cálculos.') }}</p>
         <template v-else>
-          <p class="muted small">Estos mods no cuentan en los números de arriba: Path of Building aún no los modela.</p>
+          <p class="muted small">{{ $t('Estos mods no cuentan en los números de arriba: Path of Building aún no los modela.') }}</p>
           <div v-for="(b, i) in cover.bad" :key="i" class="bad"><span class="muted">{{ b.where }}</span> {{ b.line }}</div>
         </template>
       </section>
 
       <section v-if="hasGuide" class="card cmp">
-        <span>¿Quieres compararla con la guía stat por stat?</span>
-        <button class="btn sm ghost" @click="pob.tab = 'compare'">Abrir «Guía vs tú» →</button>
+        <span>{{ $t('¿Quieres compararla con la guía stat por stat?') }}</span>
+        <button class="btn sm ghost" @click="pob.tab = 'compare'">{{ $t('Abrir «Guía vs tú» →') }}</button>
       </section>
     </template>
   </div>

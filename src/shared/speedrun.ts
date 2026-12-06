@@ -5,6 +5,7 @@
 // es decir, al entrar en la zona que completa esa página según Client.txt.
 
 import { SECTION_LABELS, titleCase, type GuidePage } from './guide'
+import { tr } from './i18n'
 
 export type SplitMode = 'zone' | 'boss' | 'act'
 
@@ -96,7 +97,7 @@ export function splitList(pages: GuidePage[], mode: SplitMode, zoneName: (id: st
   if (mode === 'act') {
     const last = new Map<number, GuidePage>()
     for (const p of visible) last.set(p.section, p)
-    return [...last.values()].map((p) => ({ key: pageKey(p.index), label: SECTION_LABELS[p.section] ?? `Sección ${p.section + 1}`, section: p.section }))
+    return [...last.values()].map((p) => ({ key: pageKey(p.index), label: SECTION_LABELS[p.section] ?? tr('Sección {v}', { v: p.section + 1 }), section: p.section }))
   }
   const out: SplitDef[] = []
   if (mode === 'zone') {

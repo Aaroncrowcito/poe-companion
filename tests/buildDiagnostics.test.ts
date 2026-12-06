@@ -26,7 +26,7 @@ describe('diagnóstico de build', () => {
     const [d] = diagnose(build(90, { MissingColdResist: 31, MissingLightningResist: 25 }))
     expect(d.id).toBe('res')
     expect(d.severity).toBe('critical')
-    expect(d.detail).toContain('frío 31 %')
+    expect(d.detail).toContain('hielo 31 %')
     expect(d.detail).toContain('rayo 25 %')
     expect(d.actions[0]).toMatchObject({ kind: 'reco', kpi: 'res' })
   })

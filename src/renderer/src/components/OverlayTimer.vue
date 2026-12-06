@@ -81,7 +81,7 @@ watch(style, () => nextTick(report))
 </script>
 
 <template>
-  <div ref="el" :class="['ot', tone]" :style="style" title="Arrastra para mover el cronómetro" @mousedown.prevent="startDrag">
+  <div ref="el" :class="['ot', tone]" :style="style" :title="$t('Arrastra para mover el cronómetro')" @mousedown.prevent="startDrag">
     <span class="gem l"></span>
     <span class="time"><span class="main">{{ parts.main }}</span><span class="frac">.{{ parts.frac }}</span></span>
     <span class="gem r"></span>

@@ -4,6 +4,7 @@
 
 import { toTemplate, type ModSource, type ParsedItem, type ParsedMod } from './itemParser'
 import { modLines, plainText, toExalted, type ModLine } from './economy'
+import { tr } from './i18n'
 
 // ---------- Pseudos ----------
 
@@ -42,15 +43,15 @@ export function pseudos(mods: ParsedMod[]): Pseudo[] {
   for (const m of mods) {
     const t = m.template
     let r: RegExpExecArray | null
-    if (RES_ALL.test(t)) add('pseudo.pseudo_total_resistance', 'Resistencias en total', m, 3)
+    if (RES_ALL.test(t)) add('pseudo.pseudo_total_resistance', tr('Resistencias en total'), m, 3)
     else if ((r = RES_TWO.exec(t))) {
-      add('pseudo.pseudo_total_resistance', 'Resistencias en total', m, 2)
-      if (r[1] === 'Chaos' || r[2] === 'Chaos') add('pseudo.pseudo_total_chaos_resistance', 'Tiene resistencia al caos', m, 1, true)
+      add('pseudo.pseudo_total_resistance', tr('Resistencias en total'), m, 2)
+      if (r[1] === 'Chaos' || r[2] === 'Chaos') add('pseudo.pseudo_total_chaos_resistance', tr('Tiene resistencia al caos'), m, 1, true)
     } else if ((r = RES_ONE.exec(t))) {
-      add('pseudo.pseudo_total_resistance', 'Resistencias en total', m, 1)
-      if (r[1] === 'Chaos') add('pseudo.pseudo_total_chaos_resistance', 'Tiene resistencia al caos', m, 1, true)
-    } else if (t === '+# to maximum Life') add('pseudo.pseudo_total_life', 'Vida en total', m, 1)
-    else if (t === '+# to maximum Mana') add('pseudo.pseudo_total_mana', 'Maná en total', m, 1)
+      add('pseudo.pseudo_total_resistance', tr('Resistencias en total'), m, 1)
+      if (r[1] === 'Chaos') add('pseudo.pseudo_total_chaos_resistance', tr('Tiene resistencia al caos'), m, 1, true)
+    } else if (t === '+# to maximum Life') add('pseudo.pseudo_total_life', tr('Vida en total'), m, 1)
+    else if (t === '+# to maximum Mana') add('pseudo.pseudo_total_mana', tr('Maná en total'), m, 1)
     else if (ATTR_ALL.test(t)) {
       for (const a of ['Strength', 'Dexterity', 'Intelligence']) add(`pseudo.pseudo_total_${a.toLowerCase()}`, ATTR_LABEL[a], m, 1)
     } else if ((r = ATTR.exec(t))) {
@@ -59,7 +60,7 @@ export function pseudos(mods: ParsedMod[]): Pseudo[] {
   }
   return [...groups.values()]
 }
-const ATTR_LABEL: Record<string, string> = { Strength: 'Fuerza en total', Dexterity: 'Destreza en total', Intelligence: 'Inteligencia en total' }
+const ATTR_LABEL: Record<string, string> = { Strength: tr('Fuerza en total'), Dexterity: tr('Destreza en total'), Intelligence: tr('Inteligencia en total') }
 
 // ---------- Propiedades (DPS, defensas, engarces…) ----------
 
@@ -77,16 +78,16 @@ export const PROP_GROUP: Record<PropKey, 'type_filters' | 'equipment_filters'> =
   ward: 'equipment_filters',
 }
 export const PROP_LABEL: Record<PropKey, string> = {
-  ilvl: 'Nivel de objeto',
-  quality: 'Calidad',
-  rune_sockets: 'Engarces',
-  dps: 'DPS total',
-  pdps: 'DPS físico',
-  edps: 'DPS elemental',
-  ar: 'Armadura (al 20 %)',
-  ev: 'Evasión (al 20 %)',
-  es: 'Escudo de energía (al 20 %)',
-  ward: 'Guarda rúnica (al 20 %)',
+  ilvl: tr('Nivel de objeto'),
+  quality: tr('Calidad'),
+  rune_sockets: tr('Engarces'),
+  dps: tr('DPS total'),
+  pdps: tr('DPS físico'),
+  edps: tr('DPS elemental'),
+  ar: tr('Armadura (al 20 %)'),
+  ev: tr('Evasión (al 20 %)'),
+  es: tr('Escudo de energía (al 20 %)'),
+  ward: tr('Guarda rúnica (al 20 %)'),
 }
 
 const DEFENCE_PROP: Record<'ar' | 'ev' | 'es' | 'ward', { prop: string; word: RegExp }> = {

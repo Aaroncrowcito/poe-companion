@@ -7,6 +7,7 @@ import { craftDb, loadCraftDb } from '../../pob/craftDb'
 import { importItem, modTier, type CraftMod } from '../../../../shared/craft'
 import { parseItem } from '../../../../shared/itemParser'
 import type { PobItem } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slotName: string; current: PobItem | null }>()
 const emit = defineEmits<{ text: [t: string] }>()
@@ -17,10 +18,10 @@ onMounted(() => loadCraftDb().catch((e) => (error.value = String(e instanceof Er
 const WEAPONS = ['Bow', 'Crossbow', 'Wand', 'Staff', 'Sceptre', 'One Hand Mace', 'Two Hand Mace', 'Spear', 'Flail', 'Talisman', 'One Hand Sword', 'Two Hand Sword', 'One Hand Axe', 'Two Hand Axe', 'Dagger', 'Claw']
 const OFFHAND = ['Shield', 'Buckler', 'Focus', 'Quiver', 'Wand', 'Sceptre', 'One Hand Mace', 'Spear', 'Flail', 'One Hand Sword', 'One Hand Axe', 'Dagger', 'Claw']
 const TYPE_ES: Record<string, string> = {
-  Amulet: 'Amuleto', Ring: 'Anillo', Belt: 'Cinturón', 'Body Armour': 'Pechera', Helmet: 'Casco', Gloves: 'Guantes', Boots: 'Botas',
-  Shield: 'Escudo', Buckler: 'Rodela', Focus: 'Foco', Quiver: 'Carcaj', Bow: 'Arco', Crossbow: 'Ballesta', Wand: 'Varita', Staff: 'Bastón',
-  Sceptre: 'Cetro', 'One Hand Sword': 'Espada 1M', 'Two Hand Sword': 'Espada 2M', 'One Hand Axe': 'Hacha 1M', 'Two Hand Axe': 'Hacha 2M',
-  'One Hand Mace': 'Maza 1M', 'Two Hand Mace': 'Maza 2M', Spear: 'Lanza', Flail: 'Mayal', Claw: 'Garra', Dagger: 'Daga', Talisman: 'Talismán',
+  Amulet: tr('Amuleto'), Ring: tr('Anillo'), Belt: tr('Cinturón'), 'Body Armour': tr('Armadura corporal'), Helmet: tr('Casco'), Gloves: tr('Guantes'), Boots: tr('Botas'),
+  Shield: tr('Escudo'), Buckler: tr('Rodela'), Focus: tr('Foco'), Quiver: tr('Carcaj'), Bow: tr('Arco'), Crossbow: tr('Ballesta'), Wand: tr('Varita'), Staff: tr('Bastón'),
+  Sceptre: tr('Cetro'), 'One Hand Sword': tr('Espada 1M'), 'Two Hand Sword': tr('Espada 2M'), 'One Hand Axe': tr('Hacha 1M'), 'Two Hand Axe': tr('Hacha 2M'),
+  'One Hand Mace': tr('Maza 1M'), 'Two Hand Mace': tr('Maza 2M'), Spear: tr('Lanza'), Flail: tr('Mayal'), Claw: tr('Garra'), Dagger: tr('Daga'), Talisman: tr('Talismán'),
 }
 const typesForSlot = computed(() => {
   const s = props.slotName
@@ -160,7 +161,7 @@ function loadEquipped() {
       st.P = picks('P')
       st.S = picks('S')
     })
-    if (r.unknown.length) loadMsg.value = `No reconozco ${r.unknown.length} línea${r.unknown.length > 1 ? 's' : ''} (implícitos, runas o mods especiales): no se copian.`
+    if (r.unknown.length) loadMsg.value = tr('No reconozco {length} línea{v} (implícitos, runas o mods especiales): no se copian.', { length: r.unknown.length, v: r.unknown.length > 1 ? 's' : '' })
   } catch (e) {
     loadMsg.value = String(e instanceof Error ? e.message : e)
   }
@@ -170,54 +171,54 @@ function loadEquipped() {
 <template>
   <div class="bench">
     <p v-if="error" class="error small">{{ error }}</p>
-    <p v-else-if="!craftDb" class="muted small">Cargando mods…</p>
+    <p v-else-if="!craftDb" class="muted small">{{ $t('Cargando mods…') }}</p>
     <template v-else>
       <div class="row">
-        <label class="fld">Tipo
+        <label class="fld">{{ $t('Tipo') }}
           <select v-model="st.type"><option v-for="t in typesForSlot" :key="t" :value="t">{{ TYPE_ES[t] ?? t }}</option></select>
         </label>
-        <label class="fld grow">Base
-          <select v-model="st.base"><option v-for="b in bases" :key="b.name" :value="b.name">{{ b.name }} (nv {{ b.lvl }})</option></select>
+        <label class="fld grow">{{ $t('Base') }}
+          <select v-model="st.base"><option v-for="b in bases" :key="b.name" :value="b.name">{{ $t('{name} (nv {lvl})', { name: $gn(b.name), lvl: b.lvl }) }}</option></select>
         </label>
-        <label class="fld">Nivel de objeto <input v-model.number="st.ilvl" type="number" min="1" max="100" class="num" /></label>
+        <label class="fld">{{ $t('Nivel de objeto') }} <input v-model.number="st.ilvl" type="number" min="1" max="100" class="num" /></label>
       </div>
       <div class="row">
-        <label class="fld grow">Nombre <input v-model="st.name" /></label>
-        <button v-if="current && current.rarity !== 'UNIQUE'" class="btn sm ghost" title="Copia la base y los mods del objeto que llevas" @click="loadEquipped"><Download />Cargar el equipado</button>
-        <button class="btn sm ghost" @click="reset"><RotateCcw />Vaciar</button>
+        <label class="fld grow">{{ $t('Nombre') }} <input v-model="st.name" /></label>
+        <button v-if="current && current.rarity !== 'UNIQUE'" class="btn sm ghost" :title="$t('Copia la base y los mods del objeto que llevas')" @click="loadEquipped"><Download />{{ $t('Cargar el equipado') }}</button>
+        <button class="btn sm ghost" @click="reset"><RotateCcw />{{ $t('Vaciar') }}</button>
       </div>
-      <p v-if="baseInfo?.implicit" class="impl muted small">Implícito: {{ baseInfo.implicit.replace(/\n/g, ' / ') }}</p>
+      <p v-if="baseInfo?.implicit" class="impl muted small">{{ $t('Implícito: {v}', { v: baseInfo.implicit.replace(/\n/g, ' / ') }) }}</p>
       <p v-if="loadMsg" class="muted small">{{ loadMsg }}</p>
 
       <div v-for="t in (['P', 'S'] as const)" :key="t" class="side">
         <div class="sh">
-          <b>{{ t === 'P' ? 'Prefijos' : 'Sufijos' }}</b>
+          <b>{{ t === 'P' ? $t('Prefijos') : $t('Sufijos') }}</b>
           <span class="muted small">{{ st[t].length }}/3</span>
         </div>
         <div v-for="(p, i) in st[t]" :key="p.group" class="mod">
           <div class="mtop">
-            <select v-model="p.id" class="tier" :title="'Tier (T1 es el mejor)'">
+            <select v-model="p.id" class="tier" :title="$t('Tier (T1 es el mejor)')">
               <option v-for="(m, k) in groupOf(t, p.group)?.tiers ?? []" :key="m.id" :value="m.id" :disabled="m.lvl > st.ilvl">
-                T{{ k + 1 }} · nv {{ m.lvl }}{{ m.lvl > st.ilvl ? ' (ilvl bajo)' : '' }}
+                {{ $t('T{v} · nv {lvl}{v2}', { v: k + 1, lvl: m.lvl, v2: m.lvl > st.ilvl ? $t(' (ilvl bajo)') : '' }) }}
               </option>
             </select>
             <span class="txt">{{ lineText(p) }}</span>
-            <button class="x" title="Quitar" @click="remove(t, i)"><X /></button>
+            <button class="x" :title="$t('Quitar')" @click="remove(t, i)"><X /></button>
           </div>
           <div class="mbot">
-            <span class="muted small">T{{ tierN(p) }} · tirada</span>
+            <span class="muted small">{{ $t('T{v} · tirada', { v: tierN(p) }) }}</span>
             <input v-model.number="p.roll" type="range" min="0" max="100" step="5" />
             <span class="small">{{ p.roll }} %</span>
           </div>
         </div>
         <select v-if="st[t].length < 3" class="addsel" value="" @change="add(t, $event)">
-          <option value="" disabled>{{ t === 'P' ? 'Añadir prefijo…' : 'Añadir sufijo…' }}</option>
+          <option value="" disabled>{{ t === 'P' ? $t('Añadir prefijo…') : $t('Añadir sufijo…') }}</option>
           <option v-for="g in free(t)" :key="g.group" :value="g.group">{{ g.label }}</option>
         </select>
       </div>
 
       <div class="row">
-        <span class="muted small">Todas las tiradas</span>
+        <span class="muted small">{{ $t('Todas las tiradas') }}</span>
         <input v-model.number="allRoll" type="range" min="0" max="100" step="5" @change="setAll" />
         <span class="small">{{ allRoll }} %</span>
       </div>

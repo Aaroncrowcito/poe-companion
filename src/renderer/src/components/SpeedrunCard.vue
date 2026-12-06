@@ -6,6 +6,7 @@ import { speedrun, useRunClock } from '../guideView'
 import { formatDelta, formatTimer } from '../../../shared/speedrun'
 import { formatDuration } from '../../../shared/leveling'
 import { SECTION_LABELS } from '../../../shared/guide'
+import { tr } from '../../../shared/i18n'
 
 const t = useRunClock()
 const sr = speedrun
@@ -13,7 +14,7 @@ const deltaClass = (d?: number, gold?: boolean) => (gold ? 'gold' : d === undefi
 const newSection = (i: number) => i === 0 || sr.value.rows[i - 1].section !== sr.value.rows[i].section
 
 function clearPb() {
-  if (confirm('¿Borrar tu mejor run y los mejores segmentos de este modo?')) api.speedrun({ clearPb: true })
+  if (confirm(tr('¿Borrar tu mejor run y los mejores segmentos de este modo?'))) api.speedrun({ clearPb: true })
 }
 </script>
 
@@ -21,56 +22,52 @@ function clearPb() {
   <div class="card src">
     <div class="hd">
       <div class="ttl">
-        <b>Speedrun</b>
+        <b>{{ $t('Speedrun') }}</b>
         <img src="../assets/ui/title-line.webp" alt="" class="orn" />
       </div>
       <div class="clk">
         <span :class="['clock', { idle: !sr.started || sr.paused }]">{{ formatTimer(t) }}</span>
-        <span v-if="sr.paused" class="pause-tag">{{ sr.pauseLabel === 'pausa' ? 'En pausa' : sr.pauseLabel === 'menú' ? 'En pausa · menú' : 'En pausa · fuera del personaje' }}</span>
+        <span v-if="sr.paused" class="pause-tag">{{ sr.pauseLabel === $t('pausa') ? $t('En pausa') : sr.pauseLabel === $t('menú') ? $t('En pausa · menú') : $t('En pausa · fuera del personaje') }}</span>
       </div>
     </div>
 
     <div class="row wrap ctl">
       <div class="seg">
-        <button :class="{ on: sr.mode === 'zone' }" @click="api.speedrun({ mode: 'zone' })">Zona y jefe</button>
-        <button :class="{ on: sr.mode === 'boss' }" @click="api.speedrun({ mode: 'boss' })">Solo jefes</button>
-        <button :class="{ on: sr.mode === 'act' }" @click="api.speedrun({ mode: 'act' })">Por acto</button>
+        <button :class="{ on: sr.mode === 'zone' }" @click="api.speedrun({ mode: 'zone' })">{{ $t('Zona y jefe') }}</button>
+        <button :class="{ on: sr.mode === 'boss' }" @click="api.speedrun({ mode: 'boss' })">{{ $t('Solo jefes') }}</button>
+        <button :class="{ on: sr.mode === 'act' }" @click="api.speedrun({ mode: 'act' })">{{ $t('Por acto') }}</button>
       </div>
-      <label class="chk" title="Pulsar Esc en el juego (menú de pausa) para el cronómetro; al seguir jugando vuelve a contar.">
-        <input type="checkbox" :checked="sr.streamer" @change="api.speedrun({ streamer: ($event.target as HTMLInputElement).checked })" /> Modo streamer
+      <label class="chk" :title="$t('Pulsar Esc en el juego (menú de pausa) para el cronómetro; al seguir jugando vuelve a contar.')">
+        <input type="checkbox" :checked="sr.streamer" @change="api.speedrun({ streamer: ($event.target as HTMLInputElement).checked })" /> {{ $t('Modo streamer') }}
       </label>
       <span class="grow"></span>
-      <button v-if="!sr.started" class="btn sm" title="Normalmente empieza solo al entrar en la primera zona" @click="api.speedrun({ start: true })">Empezar ya</button>
-      <button v-else-if="!sr.finished" class="btn sm" @click="api.speedrun({ pause: true })">{{ sr.paused ? 'Reanudar' : 'Pausar' }}</button>
-      <button v-if="sr.pb" class="btn sm ghost" @click="clearPb">Borrar récord</button>
+      <button v-if="!sr.started" class="btn sm" :title="$t('Normalmente empieza solo al entrar en la primera zona')" @click="api.speedrun({ start: true })">{{ $t('Empezar ya') }}</button>
+      <button v-else-if="!sr.finished" class="btn sm" @click="api.speedrun({ pause: true })">{{ sr.paused ? $t('Reanudar') : $t('Pausar') }}</button>
+      <button v-if="sr.pb" class="btn sm ghost" @click="clearPb">{{ $t('Borrar récord') }}</button>
     </div>
     <div class="row wrap ctl">
-      <span class="muted small">En el juego:</span>
+      <span class="muted small">{{ $t('En el juego:') }}</span>
       <div class="seg">
-        <button :class="{ on: !state.settings!.guideBox }" @click="updateSettings({ guideBox: false })">Solo cronómetro</button>
-        <button :class="{ on: state.settings!.guideBox }" @click="updateSettings({ guideBox: true })">Cronómetro y guía</button>
+        <button :class="{ on: !state.settings!.guideBox }" @click="updateSettings({ guideBox: false })">{{ $t('Solo cronómetro') }}</button>
+        <button :class="{ on: state.settings!.guideBox }" @click="updateSettings({ guideBox: true })">{{ $t('Cronómetro y guía') }}</button>
       </div>
-      <span class="muted small">Tamaño</span>
+      <span class="muted small">{{ $t('Tamaño') }}</span>
       <input type="range" min="0.6" max="2" step="0.05" class="size" :value="state.settings!.speedrunTimerScale" @change="updateSettings({ speedrunTimerScale: Number(($event.target as HTMLInputElement).value) })" />
-      <button class="btn sm ghost" title="Encima del cinturón de frascos" @click="updateSettings({ speedrunTimerAnchor: { ...DEFAULT_TIMER_ANCHOR }, speedrunTimerScale: 1.3 })">Restablecer posición</button>
+      <button class="btn sm ghost" :title="$t('Encima del cinturón de frascos')" @click="updateSettings({ speedrunTimerAnchor: { ...DEFAULT_TIMER_ANCHOR }, speedrunTimerScale: 1.3 })">{{ $t('Restablecer posición') }}</button>
     </div>
-    <p class="muted small">El cronómetro sale encima de los frascos; arrástralo para moverlo. Los splits se ven aquí.</p>
+    <p class="muted small">{{ $t('El cronómetro sale encima de los frascos; arrástralo para moverlo. Los splits se ven aquí.') }}</p>
     <p v-if="sr.streamer" class="muted small streamer">
-      <b>Modo streamer</b>: al pulsar <span class="kbd">Esc</span> en el juego (abrir el menú) el cronómetro se para para que
-      puedas explicar con calma; vuelve a contar al cerrar el menú, hacer clic o pulsar cualquier tecla. Ojo: si usas
-      <span class="kbd">Esc</span> para cerrar el inventario u otra ventana, también se para hasta tu siguiente clic.
+      <b>{{ $t('Modo streamer') }}</b>{{ $t(': al pulsar') }} <span class="kbd">{{ $t('Esc') }}</span> {{ $t('en el juego (abrir el menú) el cronómetro se para para que puedas explicar con calma; vuelve a contar al cerrar el menú, hacer clic o pulsar cualquier tecla. Ojo: si usas') }}
+      <span class="kbd">{{ $t('Esc') }}</span> {{ $t('para cerrar el inventario u otra ventana, también se para hasta tu siguiente clic.') }}
     </p>
     <p class="muted small">
-      Al salir a la selección de personajes o cerrar el juego, el cronómetro se para solo y sigue al volver a entrar.
-      Cada split se marca solo al entrar en esa zona (en <b>Zona y jefe</b>, con el jefe de ese tramo en naranja); en los otros modos, cuando la guía pasa la página del jefe o del acto. Si alguno no
-      salta, pasa la página con <span class="kbd">›</span> y cuenta como split. <b>Reiniciar</b> empieza un run nuevo y guarda tu
-      récord: <span class="ahead">verde</span> vas por delante de tu mejor run, <span class="behind">rojo</span> por detrás y
-      <span class="gold">oro</span> es tu mejor segmento.
+      {{ $t('Al salir a la selección de personajes o cerrar el juego, el cronómetro se para solo y sigue al volver a entrar. Cada split se marca solo al entrar en esa zona (en') }} <b>{{ $t('Zona y jefe') }}</b>{{ $t(', con el jefe de ese tramo en naranja); en los otros modos, cuando la guía pasa la página del jefe o del acto. Si alguno no salta, pasa la página con') }} <span class="kbd">›</span> {{ $t('y cuenta como split.') }} <b>{{ $t('Reiniciar') }}</b> {{ $t('empieza un run nuevo y guarda tu récord:') }} <span class="ahead">{{ $t('verde') }}</span> {{ $t('vas por delante de tu mejor run,') }} <span class="behind">{{ $t('rojo') }}</span> {{ $t('por detrás y') }}
+      <span class="gold">{{ $t('oro') }}</span> {{ $t('es tu mejor segmento.') }}
     </p>
 
     <div class="tbl">
       <template v-for="(r, i) in sr.rows" :key="r.key">
-        <div v-if="sr.mode !== 'act' && newSection(i)" class="sec">{{ SECTION_LABELS[r.section] ?? `Sección ${r.section + 1}` }}</div>
+        <div v-if="sr.mode !== 'act' && newSection(i)" class="sec">{{ SECTION_LABELS[r.section] ?? $t('Sección {v}', { v: r.section + 1 }) }}</div>
         <div :class="['tr', { cur: r.current, done: r.time !== undefined }]">
           <span class="nm">{{ r.label }}<span v-if="r.boss" class="boss"> · {{ r.boss }}</span></span>
           <span class="seg-t muted">{{ r.segment !== undefined ? formatDuration(r.segment) : '' }}</span>
@@ -80,10 +77,10 @@ function clearPb() {
       </template>
     </div>
     <div class="row wrap foot">
-      <span>Mejor run <b>{{ sr.pb ? formatDuration(sr.pb.total) : '—' }}</b></span>
+      <span>{{ $t('Mejor run') }} <b>{{ sr.pb ? formatDuration(sr.pb.total) : '—' }}</b></span>
       <span v-if="sr.pb" class="muted">{{ new Date(sr.pb.date).toLocaleDateString() }}</span>
-      <span>Mejor posible <b>{{ sr.sumOfBest !== undefined ? formatDuration(sr.sumOfBest) : '—' }}</b></span>
-      <span v-if="sr.finished" class="gold">¡Run terminado!</span>
+      <span>{{ $t('Mejor posible') }} <b>{{ sr.sumOfBest !== undefined ? formatDuration(sr.sumOfBest) : '—' }}</b></span>
+      <span v-if="sr.finished" class="gold">{{ $t('¡Run terminado!') }}</span>
     </div>
   </div>
 </template>

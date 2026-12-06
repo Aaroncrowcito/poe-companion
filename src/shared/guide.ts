@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Formato de guía de Exile UI (https://github.com/Lailloken/Exile-UI, MIT).
 // Una guía es una lista de secciones (actos); cada sección, una lista de páginas;
 // cada página, unas pocas líneas con un pequeño lenguaje de marcado:
@@ -121,12 +122,12 @@ export function actOf(areaId: string | undefined): string | undefined {
 }
 
 export function actLabel(act: string | undefined): string {
-  if (act === 'I') return 'Interludio'
+  if (act === 'I') return tr('Interludio')
   if (act === 'E') return 'Endgame'
   return act ? `Acto ${act}` : ''
 }
 
-export const SECTION_LABELS = ['Acto 1', 'Acto 2', 'Acto 3', 'Acto 4', 'Interludio', 'Interludio II', 'Interludio III']
+export const SECTION_LABELS = [tr('Acto 1'), tr('Acto 2'), tr('Acto 3'), tr('Acto 4'), tr('Interludio'), tr('Interludio II'), tr('Interludio III')]
 
 /** "13+ | 14" -> { enter: 13, leave: 14 } */
 export function parseRecommendation(r?: string): { enter: number; leave: number } | undefined {

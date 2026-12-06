@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { formatPob, type PobStat, type PobSummary } from '../../../../shared/pob'
 import { statLabel } from '../../pob/labels'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ summary: PobSummary }>()
 
@@ -37,11 +38,11 @@ const groups = computed(() => {
 
 const pools = computed(() => {
   const out: { key: string; label: string; total: number; free?: number; cls: string }[] = []
-  if (n('Life') > 1) out.push({ key: 'life', label: 'Vida', total: n('Life'), cls: 'life' })
-  if (n('EnergyShield') > 0) out.push({ key: 'es', label: 'Escudo de energía', total: n('EnergyShield'), cls: 'es' })
+  if (n('Life') > 1) out.push({ key: 'life', label: tr('Vida'), total: n('Life'), cls: 'life' })
+  if (n('EnergyShield') > 0) out.push({ key: 'es', label: tr('Escudo de energía'), total: n('EnergyShield'), cls: 'es' })
   if (n('Ward') > 0) out.push({ key: 'ward', label: 'Ward', total: n('Ward'), cls: 'ward' })
-  if (n('Mana') > 0) out.push({ key: 'mana', label: 'Maná', total: n('Mana'), free: raw.value.ManaUnreserved, cls: 'mana' })
-  if (n('Spirit') > 0 || n('SpiritUnreserved') < 0) out.push({ key: 'spirit', label: 'Espíritu', total: n('Spirit'), free: raw.value.SpiritUnreserved, cls: 'spirit' })
+  if (n('Mana') > 0) out.push({ key: 'mana', label: tr('Maná'), total: n('Mana'), free: raw.value.ManaUnreserved, cls: 'mana' })
+  if (n('Spirit') > 0 || n('SpiritUnreserved') < 0) out.push({ key: 'spirit', label: tr('Espíritu'), total: n('Spirit'), free: raw.value.SpiritUnreserved, cls: 'spirit' })
   return out.map((p) => {
     const free = p.free ?? p.total
     const reserved = p.total - free
@@ -56,10 +57,10 @@ const pools = computed(() => {
 })
 
 const RES_ROWS = [
-  { key: 'Fire', label: 'Fuego', cls: 'fire' },
-  { key: 'Cold', label: 'Frío', cls: 'cold' },
-  { key: 'Lightning', label: 'Rayo', cls: 'light' },
-  { key: 'Chaos', label: 'Caos', cls: 'chaos' },
+  { key: 'Fire', label: tr('Fuego'), cls: 'fire' },
+  { key: 'Cold', label: tr('Hielo'), cls: 'cold' },
+  { key: 'Lightning', label: tr('Rayo'), cls: 'light' },
+  { key: 'Chaos', label: tr('Caos'), cls: 'chaos' },
 ]
 const resists = computed(() =>
   RES_ROWS.filter((r) => (r.key + 'Resist') in raw.value).map((r) => {
@@ -77,9 +78,9 @@ const resists = computed(() =>
 
 const attrs = computed(() =>
   [
-    { key: 'Str', label: 'Fuerza', cls: 'str' },
-    { key: 'Dex', label: 'Destreza', cls: 'dex' },
-    { key: 'Int', label: 'Inteligencia', cls: 'int' },
+    { key: 'Str', label: tr('Fuerza'), cls: 'str' },
+    { key: 'Dex', label: tr('Destreza'), cls: 'dex' },
+    { key: 'Int', label: tr('Inteligencia'), cls: 'int' },
   ].map((a) => ({ ...a, v: n(a.key), req: n('Req' + a.key), short: n('Req' + a.key) > n(a.key) })),
 )
 
@@ -89,20 +90,20 @@ const points = computed(() => props.summary.points)
 <template>
   <aside class="side">
     <section class="dps">
-      <div class="k">{{ dps?.label ?? 'Daño' }}</div>
+      <div class="k">{{ dps?.label ?? $t('Daño') }}</div>
       <div class="big">{{ dps?.value ?? '—' }}</div>
-      <div v-if="summary.mainSkill" class="muted small">{{ summary.mainSkill }}</div>
+      <div v-if="summary.mainSkill" class="muted small">{{ $gn(summary.mainSkill) }}</div>
     </section>
 
     <section v-if="groups.offence.length">
-      <h4>Ataque</h4>
+      <h4>{{ $t('Ataque') }}</h4>
       <div v-for="st in groups.offence" :key="st.stat + st.label" class="line">
         <span>{{ statLabel(st.label) }}</span><b>{{ show(st) }}</b>
       </div>
     </section>
 
     <section v-if="pools.length">
-      <h4>Reservas</h4>
+      <h4>{{ $t('Reservas') }}</h4>
       <div v-for="p in pools" :key="p.key" class="pool">
         <div class="line"><span>{{ p.label }}</span><b :class="{ bad: p.over }">{{ p.text }}</b></div>
         <div :class="['bar', p.cls]"><div :style="{ width: p.freePct + '%' }" /></div>
@@ -111,14 +112,14 @@ const points = computed(() => props.summary.points)
     </section>
 
     <section>
-      <h4>Resistencias</h4>
+      <h4>{{ $t('Resistencias') }}</h4>
       <div v-for="r in resists" :key="r.key" class="res">
         <div class="line">
           <span>{{ r.label }}</span>
-          <b v-if="r.chaosImmune" class="good">Inmune</b>
+          <b v-if="r.chaosImmune" class="good">{{ $t('Inmune') }}</b>
           <b v-else :class="{ good: r.capped, bad: r.v < 0 }">
             {{ r.v }} %<span class="muted"> / {{ r.max }} %</span>
-            <span v-if="r.over > 0" class="over" :title="'Te sobra ' + r.over + ' % por encima del máximo'"> +{{ r.over }}</span>
+            <span v-if="r.over > 0" class="over" :title="'Te sobra ' + r.over + $t(' % por encima del máximo')"> +{{ r.over }}</span>
           </b>
         </div>
         <div :class="['bar', 'r-' + r.cls]">
@@ -129,28 +130,28 @@ const points = computed(() => props.summary.points)
     </section>
 
     <section v-if="groups.defence.length">
-      <h4>Defensa</h4>
+      <h4>{{ $t('Defensa') }}</h4>
       <div v-for="st in groups.defence" :key="st.stat + st.label" class="line">
         <span>{{ statLabel(st.label) }}</span><b>{{ show(st) }}</b>
       </div>
     </section>
 
     <section>
-      <h4>Atributos</h4>
+      <h4>{{ $t('Atributos') }}</h4>
       <div v-for="a in attrs" :key="a.key" class="line">
         <span :class="a.cls">{{ a.label }}</span>
-        <b :class="{ bad: a.short }">{{ nf(a.v) }}<span v-if="a.req" class="muted"> / pide {{ nf(a.req) }}</span></b>
+        <b :class="{ bad: a.short }">{{ nf(a.v) }}<span v-if="a.req" class="muted"> {{ $t('/ pide {v}', { v: nf(a.req) }) }}</span></b>
       </div>
     </section>
 
     <section v-if="points">
-      <h4>Pasivas</h4>
+      <h4>{{ $t('Pasivas') }}</h4>
       <div class="line">
-        <span>Puntos</span>
+        <span>{{ $t('Puntos') }}</span>
         <b :class="{ bad: points.used > points.available, good: points.used === points.available }">{{ points.used }} / {{ points.available }}</b>
       </div>
-      <div class="line"><span>Ascendencia</span><b>{{ points.asc }} / {{ points.ascMax }}</b></div>
-      <div v-if="points.ws1 || points.ws2" class="line"><span>Sets de armas</span><b>{{ points.ws1 }} · {{ points.ws2 }} / {{ points.wsMax }}</b></div>
+      <div class="line"><span>{{ $t('Ascendencia') }}</span><b>{{ points.asc }} / {{ points.ascMax }}</b></div>
+      <div v-if="points.ws1 || points.ws2" class="line"><span>{{ $t('Sets de armas') }}</span><b>{{ points.ws1 }} · {{ points.ws2 }} / {{ points.wsMax }}</b></div>
     </section>
   </aside>
 </template>

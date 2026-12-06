@@ -10,6 +10,7 @@ import GuideLineView from '../components/GuideLineView.vue'
 import GemPlanCard from '../components/GemPlanCard.vue'
 import SpeedrunCard from '../components/SpeedrunCard.vue'
 import { lv, pages, renderLines } from '../guideView'
+import { tr } from '../../../shared/i18n'
 
 // Pestañas: la guía y los layouts de zonas (F3 abre directamente los layouts).
 const tab = ref<'guide' | 'layouts'>(activePanel.value === 'layouts' ? 'layouts' : 'guide')
@@ -46,7 +47,7 @@ watch(
 )
 
 function reset() {
-  if (confirm('¿Volver al principio de la guía y reiniciar los tiempos?')) api.resetLeveling()
+  if (confirm(tr('¿Volver al principio de la guía y reiniciar los tiempos?'))) api.resetLeveling()
 }
 
 // --- importar guía (formato Exile UI) ---
@@ -59,7 +60,7 @@ function importGuide() {
     const ok =
       Array.isArray(g) &&
       g.every((s) => Array.isArray(s) && s.every((p) => Array.isArray(p) || (p && Array.isArray((p as any).lines))))
-    if (!ok) throw new Error('No tiene el formato de guía de Exile UI (lista de actos → páginas → líneas).')
+    if (!ok) throw new Error(tr('No tiene el formato de guía de Exile UI (lista de actos → páginas → líneas).'))
     updateSettings({ customGuide: g })
     api.resetLeveling()
     importMsg.value = { ok: true, text: `Guía importada (${g.flat().length} páginas).` }
@@ -78,37 +79,36 @@ function restoreGuide() {
 <template>
   <div>
     <div class="head">
-      <h2>Leveo</h2>
+      <h2>{{ $t('Leveo') }}</h2>
       <div v-if="game.features.layouts" class="tabs">
-        <button :class="{ on: tab === 'guide' }" @click="tab = 'guide'">Guía</button>
-        <button :class="{ on: tab === 'layouts' }" @click="tab = 'layouts'">Layouts de zonas</button>
+        <button :class="{ on: tab === 'guide' }" @click="tab = 'guide'">{{ $t('Guía') }}</button>
+        <button :class="{ on: tab === 'layouts' }" @click="tab = 'layouts'">{{ $t('Layouts de zonas') }}</button>
       </div>
     </div>
     <LayoutsPanel v-if="tab === 'layouts'" embedded />
     <template v-else>
     <p v-if="!state.logPath" class="error">
-      No encuentro <span class="kbd">Client.txt</span>. Indica su ruta en Ajustes para que la guía avance sola.
+      {{ $t('No encuentro') }} <span class="kbd">{{ $t('Client.txt') }}</span>{{ $t('. Indica su ruta en Ajustes para que la guía avance sola.') }}
     </p>
 
     <GuideBox embedded />
 
     <div class="row wrap opts">
-      <label class="row"><input type="checkbox" :checked="lv.leagueStart" @change="api.setGuideOptions({ leagueStart: ($event.target as HTMLInputElement).checked })" /> Inicio de liga</label>
-      <label class="row"><input type="checkbox" :checked="lv.optionals" @change="api.setGuideOptions({ optionals: ($event.target as HTMLInputElement).checked })" /> Pasos opcionales</label>
-      <label class="row" title="Cronómetro con splits por jefe o por acto, contra tu mejor run. Sale también en la caja encima del juego."><input type="checkbox" :checked="lv.speedrun.on" @change="api.speedrun({ on: ($event.target as HTMLInputElement).checked })" /> Cronómetro de speedrun</label>
+      <label class="row"><input type="checkbox" :checked="lv.leagueStart" @change="api.setGuideOptions({ leagueStart: ($event.target as HTMLInputElement).checked })" /> {{ $t('Inicio de liga') }}</label>
+      <label class="row"><input type="checkbox" :checked="lv.optionals" @change="api.setGuideOptions({ optionals: ($event.target as HTMLInputElement).checked })" /> {{ $t('Pasos opcionales') }}</label>
+      <label class="row" :title="$t('Cronómetro con splits por jefe o por acto, contra tu mejor run. Sale también en la caja encima del juego.')"><input type="checkbox" :checked="lv.speedrun.on" @change="api.speedrun({ on: ($event.target as HTMLInputElement).checked })" /> {{ $t('Cronómetro de speedrun') }}</label>
       <span class="grow"></span>
-      <span v-if="lv.characterName" class="muted small">{{ lv.characterName }} · nv {{ lv.characterLevel }}</span>
+      <span v-if="lv.characterName" class="muted small">{{ $t('{characterName} · nv {characterLevel}', { characterName: lv.characterName, characterLevel: lv.characterLevel }) }}</span>
     </div>
     <p class="muted small" style="margin: 2px 0 0">
-      <b>Inicio de liga</b>: ruta para tu primer personaje (vendedores, recompensas). Desactívalo en personajes
-      posteriores (twink) para una ruta más directa.
+      <b>{{ $t('Inicio de liga') }}</b>{{ $t(': ruta para tu primer personaje (vendedores, recompensas). Desactívalo en personajes posteriores (twink) para una ruta más directa.') }}
     </p>
 
     <div class="row wrap times">
-      <span>Total <b>{{ formatDuration(runTime) }}</b></span>
+      <span>{{ $t('Total') }} <b>{{ formatDuration(runTime) }}</b></span>
       <span v-for="(ms, act) in lv.actSplits" :key="act" class="muted">{{ actLabel(String(act)) }} {{ formatDuration(ms) }}</span>
       <span class="grow"></span>
-      <button class="btn sm ghost" @click="reset">Reiniciar</button>
+      <button class="btn sm ghost" @click="reset">{{ $t('Reiniciar') }}</button>
     </div>
 
     <SpeedrunCard v-if="lv.speedrun.on" />
@@ -118,15 +118,15 @@ function restoreGuide() {
     <div ref="listEl">
       <div v-for="[section, list] in sections" :key="section" class="section">
         <button class="sec-head" @click="openSection = openSection === section ? null : section">
-          <span>{{ SECTION_LABELS[section] ?? `Sección ${section + 1}` }}</span>
-          <span class="muted small">{{ list.length }} páginas</span>
+          <span>{{ SECTION_LABELS[section] ?? $t('Sección {v}', { v: section + 1 }) }}</span>
+          <span class="muted small">{{ $t('{length} páginas', { length: list.length }) }}</span>
         </button>
         <template v-if="openSection === section">
           <div
             v-for="p in list"
             :key="p.index"
             :class="['page', { done: p.index < lv.page, current: p.index === lv.page }]"
-            title="Ir a esta página"
+            :title="$t('Ir a esta página')"
             @click="api.setGuidePage(p.index)"
           >
             <GuideLineView v-for="(l, i) in renderLines(p.lines)" :key="i" :line="l" :bullets="p.lines.length > 1" />
@@ -135,24 +135,24 @@ function restoreGuide() {
       </div>
     </div>
 
-    <h3>Guía</h3>
+    <h3>{{ $t('Guía') }}</h3>
     <div class="row wrap">
       <span class="muted small grow">
-        {{ state.settings!.customGuide ? 'Usando una guía importada.' : 'Guía por defecto de Exile UI (PoE2).' }}
+        {{ state.settings!.customGuide ? $t('Usando una guía importada.') : $t('Guía por defecto de Exile UI (PoE2).') }}
       </span>
-      <button class="btn sm" @click="importOpen = !importOpen">Importar guía…</button>
-      <button v-if="state.settings!.customGuide" class="btn sm ghost" @click="restoreGuide">Restaurar por defecto</button>
+      <button class="btn sm" @click="importOpen = !importOpen">{{ $t('Importar guía…') }}</button>
+      <button v-if="state.settings!.customGuide" class="btn sm ghost" @click="restoreGuide">{{ $t('Restaurar por defecto') }}</button>
     </div>
     <div v-if="importOpen" style="margin-top: 8px">
-      <p class="muted small">Pega una guía en formato Exile UI (JSON). Las guías exportadas desde Exile UI son compatibles.</p>
-      <textarea v-model="importText" rows="6" placeholder='[[["kill the_bloated_miller", "enter areaidg1_town ;; clearfell encampment"], …]]'></textarea>
-      <button class="btn" style="margin-top: 6px" :disabled="!importText.trim()" @click="importGuide">Importar</button>
+      <p class="muted small">{{ $t('Pega una guía en formato Exile UI (JSON). Las guías exportadas desde Exile UI son compatibles.') }}</p>
+      <textarea v-model="importText" rows="6" :placeholder="$t('[[[\u0022kill the_bloated_miller\u0022, \u0022enter areaidg1_town ;; clearfell encampment\u0022], …]]')"></textarea>
+      <button class="btn" style="margin-top: 6px" :disabled="!importText.trim()" @click="importGuide">{{ $t('Importar') }}</button>
     </div>
     <p v-if="importMsg" :class="['small', importMsg.ok ? 'ok' : 'error']">{{ importMsg.text }}</p>
 
     <p class="muted small credits">
-      Guía, iconos y layouts de <a href="#" @click.prevent="api.openExternal('https://github.com/Lailloken/Exile-UI')">Exile UI</a>
-      (Lailloken, licencia MIT), derivada de la guía de campaña de u/xebtria.
+      {{ $t('Guía, iconos y layouts de') }} <a href="#" @click.prevent="api.openExternal('https://github.com/Lailloken/Exile-UI')">{{ $t('Exile UI') }}</a>
+      {{ $t('(Lailloken, licencia MIT), derivada de la guía de campaña de u/xebtria.') }}
     </p>
     </template>
   </div>

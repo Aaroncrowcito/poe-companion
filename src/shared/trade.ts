@@ -4,6 +4,7 @@
 
 import type { ModSource, ParsedItem, ParsedMod } from './itemParser'
 import { inProperties, pseudos, PROP_GROUP, type PropFilter } from './priceCheck'
+import { tr } from './i18n'
 
 export interface TradeStatEntry {
   id: string
@@ -142,7 +143,7 @@ export function draftStatFilters(
   for (const p of ps) for (const part of p.parts) folded.set(part.mod, p.label)
   for (const m of item.mods) {
     const inside = inProperties(item, m)
-    if (inside && !folded.has(m)) folded.set(m, inside === 'dps' ? 'DPS' : 'Defensas')
+    if (inside && !folded.has(m)) folded.set(m, inside === 'dps' ? 'DPS' : tr('Defensas'))
   }
   const searched = (m: ParsedMod) => m.source !== 'implicit' && m.source !== 'enchant'
 
@@ -242,22 +243,22 @@ export const CATEGORY_BY_CLASS: Record<string, string> = {
 /** Qué anuncios se miran. "securable" = compra instantánea (como el mercado del juego). */
 export type ListingStatus = 'securable' | 'available' | 'online' | 'any'
 export const LISTING_STATUS: { id: ListingStatus; label: string }[] = [
-  { id: 'securable', label: 'Compra instantánea' },
-  { id: 'available', label: 'Instantánea y en persona' },
-  { id: 'online', label: 'En persona (online)' },
-  { id: 'any', label: 'Todos (también viejos)' },
+  { id: 'securable', label: tr('Compra instantánea') },
+  { id: 'available', label: tr('Instantánea y en persona') },
+  { id: 'online', label: tr('En persona (online)') },
+  { id: 'any', label: tr('Todos (también viejos)') },
 ]
 
 /** Filtros sí/no de trade: corrupto, fracturado… */
 export type TriState = 'any' | 'true' | 'false'
 export const MISC_FLAGS: { id: string; label: string }[] = [
-  { id: 'corrupted', label: 'Corrupto' },
-  { id: 'fractured_item', label: 'Fracturado' },
-  { id: 'desecrated', label: 'Desecrado' },
-  { id: 'crafted', label: 'Crafteado' },
-  { id: 'sanctified', label: 'Santificado' },
-  { id: 'twice_corrupted', label: 'Corrupto dos veces' },
-  { id: 'mirrored', label: 'Espejado' },
+  { id: 'corrupted', label: tr('Corrupto') },
+  { id: 'fractured_item', label: tr('Fracturado') },
+  { id: 'desecrated', label: tr('Profanado') },
+  { id: 'crafted', label: tr('Crafteado') },
+  { id: 'sanctified', label: tr('Santificado') },
+  { id: 'twice_corrupted', label: tr('Corrupto dos veces') },
+  { id: 'mirrored', label: tr('Reflejado') },
 ]
 
 /** Por defecto: corrupto y espejado como tu objeto (los corruptos baratos hunden el precio); el resto da igual. */

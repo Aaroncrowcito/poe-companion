@@ -22,13 +22,13 @@ async function save() {
 <template>
   <div class="ne">
     <div class="top">
-      <span class="muted small">Se guardan dentro de la build: van con el código de PoB al copiarlo o compartirlo.</span>
+      <span class="muted small">{{ $t('Se guardan dentro de la build: van con el código de PoB al copiarlo o compartirlo.') }}</span>
       <span class="grow" />
-      <span v-if="dirty" class="muted small">Sin guardar</span>
-      <span v-else-if="editBusy" class="muted small">Guardando…</span>
-      <button class="btn sm" :disabled="!dirty" @click="save">Guardar</button>
+      <span v-if="dirty" class="muted small">{{ $t('Sin guardar') }}</span>
+      <span v-else-if="editBusy" class="muted small">{{ $t('Guardando…') }}</span>
+      <button class="btn sm" :disabled="!dirty" @click="save">{{ $t('Guardar') }}</button>
     </div>
-    <textarea v-model="text" rows="22" placeholder="Orden de nodos, gemas por acto, qué craftear, cosas que probar…" @input="dirty = true" @blur="save" />
+    <textarea v-model="text" rows="22" :placeholder="$t('Orden de nodos, gemas por acto, qué craftear, cosas que probar…')" @input="dirty = true" @blur="save" />
   </div>
 </template>
 

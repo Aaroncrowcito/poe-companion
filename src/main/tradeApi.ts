@@ -3,6 +3,7 @@
 
 import { net } from 'electron'
 import { gameInfo, type GameId } from '../shared/games'
+import { tr } from '../shared/i18n'
 
 const USER_AGENT = 'poe-companion/0.2.0 (open-source overlay, not affiliated with GGG)'
 
@@ -105,7 +106,7 @@ async function request<T>(policy: string, path: string, init?: { method?: string
     })
     limiter.update(policy, res.headers, res.status)
     if (res.status === 429) {
-      throw new TradeApiError(`Límite de peticiones de GGG alcanzado. Espera ${limiter.blockedSeconds} s.`, 429)
+      throw new TradeApiError(tr('Límite de peticiones de GGG alcanzado. Espera {s} s.', { s: limiter.blockedSeconds }), 429)
     }
     if (!res.ok) {
       const text = await res.text().catch(() => '')

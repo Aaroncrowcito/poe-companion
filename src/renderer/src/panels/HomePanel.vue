@@ -12,32 +12,37 @@ const tools = computed(() => menuModules.value.filter((m) => !m.hideOnHome))
   <div class="home">
     <section class="hero">
       <div>
-        <div class="kicker">{{ game.short }} · Companion</div>
+        <div class="kicker">{{ $t('{short} · Companion', { short: game.short }) }}</div>
         <h1>{{ game.name }}</h1>
         <span class="flourish"></span>
-        <p class="muted">Abre el juego en ventana sin bordes y usa los atajos encima de él. Sin cuenta y sin anuncios.</p>
+        <p class="muted">{{ $t('Abre el juego en ventana sin bordes y usa los atajos encima de él. Sin cuenta y sin anuncios.') }}</p>
       </div>
     </section>
 
+    <div v-if="game.id === 'poe1'" class="card wip">
+      <b>{{ $t('Work in progress') }}</b>
+      <span>{{ $t('El soporte de Path of Exile 1 está en desarrollo: por ahora solo está disponible Regex. El resto de herramientas llegará más adelante.') }}</span>
+    </div>
+
     <div class="status">
-      <span class="chip" :title="state.gameAttached ? 'Path of Exile está abierto' : 'Abre el juego en ventana sin bordes'">
-        <span :class="['dot', { on: state.gameAttached }]"></span>Juego <b>{{ state.gameAttached ? 'detectado' : 'cerrado' }}</b>
+      <span class="chip" :title="state.gameAttached ? $t('Path of Exile está abierto') : $t('Abre el juego en ventana sin bordes')">
+        <span :class="['dot', { on: state.gameAttached }]"></span>{{ $t('Juego') }} <b>{{ state.gameAttached ? $t('detectado') : $t('cerrado') }}</b>
       </span>
-      <span class="chip" :title="state.logPath ?? 'No se encontró Client.txt'">
-        <span :class="['dot', { on: !!state.logPath }]"></span>Client.txt <b>{{ state.logPath ? 'ok' : 'no encontrado' }}</b>
+      <span class="chip" :title="state.logPath ?? $t('No se encontró Client.txt')">
+        <span :class="['dot', { on: !!state.logPath }]"></span>{{ $t('Client.txt') }} <b>{{ state.logPath ? 'OK' : $t('no encontrado') }}</b>
       </span>
       <span class="chip">
-        <span class="dot on gold"></span>Liga <b>{{ state.settings?.league || 'automática' }}</b>
+        <span class="dot on gold"></span>{{ $t('Liga') }} <b>{{ state.settings?.league || $t('automática') }}</b>
       </span>
-      <span class="chip link" title="Abrir el price check para pegar un objeto copiado" @click="activePanel = 'price'">
-        Precio de objeto <span class="kbd">{{ prettyKey(state.settings?.hotkeys.priceCheck) }}</span>
+      <span class="chip link" :title="$t('Abrir el price check para pegar un objeto copiado')" @click="activePanel = 'price'">
+        {{ $t('Precio de objeto') }} <span class="kbd">{{ prettyKey(state.settings?.hotkeys.priceCheck) }}</span>
       </span>
-      <span class="chip" title="Mostrar u ocultar el overlay">
-        Mostrar / ocultar overlay <span class="kbd">{{ prettyKey(state.settings?.hotkeys.toggleOverlay) }}</span>
+      <span class="chip" :title="$t('Mostrar u ocultar el overlay')">
+        {{ $t('Mostrar / ocultar overlay') }} <span class="kbd">{{ prettyKey(state.settings?.hotkeys.toggleOverlay) }}</span>
       </span>
     </div>
 
-    <h3>Herramientas</h3>
+    <h3>{{ $t('Herramientas') }}</h3>
     <div class="tiles">
       <button v-for="m in tools" :key="m.id" class="tile" @click="activePanel = m.id">
         <span class="ico"><component :is="m.icon" /></span>
@@ -53,12 +58,15 @@ const tools = computed(() => menuModules.value.filter((m) => !m.hideOnHome))
       </button>
     </div>
     <p v-if="!game.features.leveling" class="muted small" style="margin-top: 14px">
-      La guía de leveo y los layouts de {{ game.short }} llegarán más adelante.
+      {{ $t('La guía de leveo y los layouts de {short} llegarán más adelante.', { short: game.short }) }}
     </p>
   </div>
 </template>
 
 <style scoped>
+.wip { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 4px; border-left: 3px solid #e0a040; }
+.wip b { color: #f0c060; font-family: var(--display); font-weight: normal; letter-spacing: 0.5px; }
+.wip span { color: var(--muted); }
 .hero {
   position: relative; padding: 26px 28px; border-radius: 16px; margin-bottom: 18px; overflow: hidden;
   border: 1px solid var(--line-2);

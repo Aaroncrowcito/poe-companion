@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tr } from '../../shared/i18n'
 
 export const POB_REPO = 'PathOfBuildingCommunity/PathOfBuilding-PoE2'
 const UA = 'poe-companion (open-source overlay, not affiliated with GGG)'
@@ -129,9 +130,9 @@ export class PobEngine {
     const r = await fetch(`https://api.github.com/repos/${POB_REPO}/releases/latest`, {
       headers: { 'User-Agent': UA, Accept: 'application/vnd.github+json' },
     })
-    if (!r.ok) throw new Error(`GitHub respondió ${r.status}`)
+    if (!r.ok) throw new Error(tr('GitHub respondió {status}', { status: r.status }))
     const j = (await r.json()) as { tag_name?: string }
-    if (!j.tag_name) throw new Error('GitHub no devolvió la versión')
+    if (!j.tag_name) throw new Error(tr('GitHub no devolvió la versión'))
     return j.tag_name
   }
 
@@ -166,7 +167,7 @@ export class PobEngine {
           const url = (manifest.sources[f.part] ?? '').replace('{branch}', tag) + f.name.split('/').map(encodeURIComponent).join('/')
           const buf = await this.get(url)
           // Los .lua de texto pueden llegar con otros finales de línea: se acepta si el hash no casa pero el archivo llegó.
-          if (sha1(buf) !== f.sha1 && !/\.(lua|txt|json|xml)$/i.test(f.name)) throw new Error(`Archivo dañado: ${f.name}`)
+          if (sha1(buf) !== f.sha1 && !/\.(lua|txt|json|xml)$/i.test(f.name)) throw new Error(tr('Archivo dañado: {name}', { name: f.name }))
           mkdirSync(dirname(dest), { recursive: true })
           writeFileSync(dest, buf)
         }

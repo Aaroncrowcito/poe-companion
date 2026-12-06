@@ -82,53 +82,53 @@ const cls = (v: number) => (Math.abs(v) < 0.05 ? 'same' : v > 0 ? 'up' : 'down')
 <template>
   <div class="rs">
     <div class="head">
-      <b>Engarces de runa</b>
+      <b>{{ $t('Engarces de runa') }}</b>
       <div class="sockets">
-        <button v-for="(r, i) in runes" :key="i" :class="['sk', { on: pick === i, empty: r === 'None' }]" :title="r === 'None' ? 'Engarce vacío' : r" @click="open(i)">
-          <span class="dot" />{{ r === 'None' ? 'Vacío' : r }}
-          <X v-if="r !== 'None'" class="x" title="Quitar la runa" @click.stop="clear(i)" />
+        <button v-for="(r, i) in runes" :key="i" :class="['sk', { on: pick === i, empty: r === 'None' }]" :title="r === 'None' ? $t('Engarce vacío') : r" @click="open(i)">
+          <span class="dot" />{{ r === 'None' ? $t('Vacío') : $gn(r) }}
+          <X v-if="r !== 'None'" class="x" :title="$t('Quitar la runa')" @click.stop="clear(i)" />
         </button>
-        <span v-if="!count" class="muted small">Sin engarces.</span>
+        <span v-if="!count" class="muted small">{{ $t('Sin engarces.') }}</span>
       </div>
       <span class="grow" />
-      <span class="muted small">Engarces</span>
-      <button class="btn sm ghost icon" :disabled="!count || editBusy" title="Quitar un engarce" @click="setCount(count - 1)"><Minus /></button>
+      <span class="muted small">{{ $t('Engarces') }}</span>
+      <button class="btn sm ghost icon" :disabled="!count || editBusy" :title="$t('Quitar un engarce')" @click="setCount(count - 1)"><Minus /></button>
       <span class="n">{{ count }}</span>
-      <button class="btn sm ghost icon" :disabled="count >= 4 || editBusy" title="Añadir un engarce (con un Artificer's Orb o corrupción)" @click="setCount(count + 1)"><Plus /></button>
+      <button class="btn sm ghost icon" :disabled="count >= 4 || editBusy" :title="$t('Añadir un engarce (con un Artificer\'s Orb o corrupción)')" @click="setCount(count + 1)"><Plus /></button>
     </div>
 
     <template v-if="pick != null">
       <div class="filters">
         <div class="seg">
           <button v-for="s in (['dps', 'ehp', 'life', 'es', 'res'] as const)" :key="s" :class="{ on: sort === s }" @click="sort = s">
-            {{ { dps: 'DPS', ehp: 'EHP', life: 'Vida', es: 'Escudo', res: 'Resist.' }[s] }}
+            {{ { dps: 'DPS', ehp: 'EHP', life: $t('Vida'), es: $t('Escudo'), res: $t('Resist.') }[s] }}
           </button>
         </div>
         <div class="seg">
-          <button :class="{ on: kind === '' }" @click="kind = ''">Todas</button>
-          <button :class="{ on: kind === 'Rune' }" @click="kind = 'Rune'">Runas</button>
-          <button :class="{ on: kind === 'SoulCore' }" @click="kind = 'SoulCore'">Núcleos de alma</button>
+          <button :class="{ on: kind === '' }" @click="kind = ''">{{ $t('Todas') }}</button>
+          <button :class="{ on: kind === 'Rune' }" @click="kind = 'Rune'">{{ $t('Runas') }}</button>
+          <button :class="{ on: kind === 'SoulCore' }" @click="kind = 'SoulCore'">{{ $t('Núcleos de alma') }}</button>
         </div>
-        <input v-model="q" class="q" placeholder="Buscar…" />
+        <input v-model="q" class="q" :placeholder="$t('Buscar…')" />
       </div>
       <p v-if="error" class="error small">{{ error }}</p>
-      <p v-else-if="busy && !opts" class="muted small">Probando cada runa…</p>
+      <p v-else-if="busy && !opts" class="muted small">{{ $t('Probando cada runa…') }}</p>
       <div class="list">
         <div v-for="o in list" :key="o.name" class="o">
           <div class="txt">
-            <b>{{ o.name }}</b>
+            <b>{{ $gn(o.name) }}</b>
             <span v-for="(l, i) in o.lines" :key="i" :class="['ln', { bond: l.startsWith('Bonded:') }]">{{ l }}</span>
           </div>
           <div class="nums">
-            <span>DPS <b :class="cls(o.dps)">{{ pct(o.dps) }}</b></span>
-            <span>EHP <b :class="cls(o.ehp)">{{ pct(o.ehp) }}</b></span>
+            <span>{{ $t('DPS') }} <b :class="cls(o.dps)">{{ pct(o.dps) }}</b></span>
+            <span>{{ $t('EHP') }} <b :class="cls(o.ehp)">{{ pct(o.ehp) }}</b></span>
           </div>
-          <button class="btn sm" :disabled="editBusy" @click="put(o.name)">Poner</button>
+          <button class="btn sm" :disabled="editBusy" @click="put(o.name)">{{ $t('Poner') }}</button>
         </div>
       </div>
-      <p class="muted small">Cambio si la pones en el engarce {{ pick + 1 }} en lugar de lo que lleva.</p>
+      <p class="muted small">{{ $t('Cambio si la pones en el engarce {v} en lugar de lo que lleva.', { v: pick + 1 }) }}</p>
     </template>
-    <p v-else-if="count" class="muted small">Elige un engarce para ver qué runa le viene mejor.</p>
+    <p v-else-if="count" class="muted small">{{ $t('Elige un engarce para ver qué runa le viene mejor.') }}</p>
   </div>
 </template>
 

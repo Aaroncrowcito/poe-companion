@@ -19,6 +19,8 @@ import { exaltedPrices } from '../tradeData'
 import type { PobItemCompare } from '../../../shared/pob'
 import ChangeList from '../components/pob/ChangeList.vue'
 import { slotLabel } from '../pob/labels'
+import { tr } from '../../../shared/i18n'
+import { gm, gn } from '../i18n'
 
 const ART = art as { bases: Record<string, string>; currency: Record<string, string> }
 const icon = (name: string) => (ART.currency[name] ? `./items/${ART.currency[name]}` : '')
@@ -62,10 +64,10 @@ watch(s, () => localStorage.setItem(KEY, JSON.stringify(s)), { deep: true })
 watch(() => s.genesis, (g) => raw && (db.value = new CraftDb(raw, g)))
 
 const TYPE_ES: Record<string, string> = {
-  Amulet: 'Amuletos', Ring: 'Anillos', Belt: 'Cinturones', 'Body Armour': 'Armaduras', Helmet: 'Cascos', Gloves: 'Guantes', Boots: 'Botas',
-  Shield: 'Escudos', Focus: 'Focos', Quiver: 'Carcajs', Bow: 'Arcos', Crossbow: 'Ballestas', Wand: 'Varitas', Staff: 'Bastones', Sceptre: 'Cetros',
-  'One Hand Sword': 'Espadas 1M', 'Two Hand Sword': 'Espadas 2M', 'One Hand Axe': 'Hachas 1M', 'Two Hand Axe': 'Hachas 2M',
-  'One Hand Mace': 'Mazas 1M', 'Two Hand Mace': 'Mazas 2M', Spear: 'Lanzas', Flail: 'Mayales', Claw: 'Garras', Dagger: 'Dagas', Talisman: 'Talismanes',
+  Amulet: tr('Amuletos'), Ring: tr('Anillos'), Belt: tr('Cinturones'), 'Body Armour': tr('Armaduras'), Helmet: tr('Cascos'), Gloves: tr('Guantes'), Boots: tr('Botas'),
+  Shield: tr('Escudos'), Focus: tr('Focos'), Quiver: tr('Carcajs'), Bow: tr('Arcos'), Crossbow: tr('Ballestas'), Wand: tr('Varitas'), Staff: tr('Bastones'), Sceptre: tr('Cetros'),
+  'One Hand Sword': tr('Espadas 1M'), 'Two Hand Sword': tr('Espadas 2M'), 'One Hand Axe': tr('Hachas 1M'), 'Two Hand Axe': tr('Hachas 2M'),
+  'One Hand Mace': tr('Mazas 1M'), 'Two Hand Mace': tr('Mazas 2M'), Spear: tr('Lanzas'), Flail: tr('Mayales'), Claw: tr('Garras'), Dagger: tr('Dagas'), Talisman: tr('Talismanes'),
 }
 const types = computed(() => {
   if (!db.value) return []
@@ -91,12 +93,12 @@ function start() {
 }
 
 // ---------------------------------------------------------------- moneda
-const TIERED: { id: 'transmute' | 'augment' | 'regal' | 'exalt' | 'chaos'; es: string; en: string; hint: string }[] = [
-  { id: 'transmute', es: 'Transmutación', en: 'Orb of Transmutation', hint: 'Normal → mágico con 1 mod' },
-  { id: 'augment', es: 'Aumento', en: 'Orb of Augmentation', hint: 'Añade 1 mod a un mágico' },
-  { id: 'regal', es: 'Regio', en: 'Regal Orb', hint: 'Mágico → raro, añade 1 mod' },
-  { id: 'exalt', es: 'Exaltado', en: 'Exalted Orb', hint: 'Añade 1 mod a un raro' },
-  { id: 'chaos', es: 'Caos', en: 'Chaos Orb', hint: 'Quita 1 mod al azar y añade otro' },
+const TIERED: { id: 'transmute' | 'augment' | 'regal' | 'exalt' | 'chaos'; en: string; hint: string }[] = [
+  { id: 'transmute', en: 'Orb of Transmutation', hint: tr('Normal → mágico con 1 mod') },
+  { id: 'augment', en: 'Orb of Augmentation', hint: tr('Añade 1 mod a un mágico') },
+  { id: 'regal', en: 'Regal Orb', hint: tr('Mágico → raro, añade 1 mod') },
+  { id: 'exalt', en: 'Exalted Orb', hint: tr('Añade 1 mod a un raro') },
+  { id: 'chaos', en: 'Chaos Orb', hint: tr('Quita 1 mod al azar y añade otro') },
 ]
 const TIER_PREFIX = { '': '', '2': 'Greater ', '3': 'Perfect ' } as const
 const tieredName = (en: string) => TIER_PREFIX[s.tier] + en
@@ -105,50 +107,50 @@ const BONE = computed(() => {
   return /Ring|Amulet|Belt/.test(t) ? 'Preserved Collarbone' : /Helmet|Gloves|Boots|Body|Shield|Focus|Buckler/.test(t) ? 'Preserved Rib' : 'Preserved Jawbone'
 })
 const OTHERS = computed(() => [
-  { id: 'alchemy' as CurrencyId, es: 'Alquimia', en: 'Orb of Alchemy', hint: 'Normal o mágico → raro con 4 mods' },
-  { id: 'annul' as CurrencyId, es: 'Anulación', en: 'Orb of Annulment', hint: 'Quita 1 mod al azar' },
-  { id: 'divine' as CurrencyId, es: 'Divino', en: 'Divine Orb', hint: 'Nuevos valores para los mods' },
-  { id: 'fracture' as CurrencyId, es: 'Fractura', en: 'Fracturing Orb', hint: 'Raro con 4+ mods: fija 1 mod al azar (ya no se puede quitar)' },
-  { id: 'desecrate' as CurrencyId, es: 'Desecración', en: BONE.value, hint: 'Añade un mod profanado sin revelar (1 por objeto). Se revela eligiendo entre 3.' },
-  { id: 'vaal' as CurrencyId, es: 'Vaal', en: 'Vaal Orb', hint: 'Corrompe: resultado impredecible (simplificado)' },
+  { id: 'alchemy' as CurrencyId, en: 'Orb of Alchemy', hint: tr('Normal o mágico → raro con 4 mods') },
+  { id: 'annul' as CurrencyId, en: 'Orb of Annulment', hint: tr('Quita 1 mod al azar') },
+  { id: 'divine' as CurrencyId, en: 'Divine Orb', hint: tr('Nuevos valores para los mods') },
+  { id: 'fracture' as CurrencyId, en: 'Fracturing Orb', hint: tr('Raro con 4+ mods: fija 1 mod al azar (ya no se puede quitar)') },
+  { id: 'desecrate' as CurrencyId, en: BONE.value, hint: tr('Añade un mod profanado sin revelar (1 por objeto). Se revela eligiendo entre 3.') },
+  { id: 'vaal' as CurrencyId, en: 'Vaal Orb', hint: tr('Corrompe: resultado impredecible (simplificado)') },
 ])
 
 // ---------------------------------------------------------------- omens
 interface OmenDef { id: OmenId; en: string; hint: string; vs?: OmenId }
 const OMENS: { cur: string; list: OmenDef[] }[] = [
-  { cur: 'Caos', list: [
-    { id: 'whittling', en: 'Omen of Whittling', hint: 'Quita el mod de menor nivel' },
-    { id: 'sinistralErasure', en: 'Omen of Sinistral Erasure', hint: 'Solo quita prefijos', vs: 'dextralErasure' },
-    { id: 'dextralErasure', en: 'Omen of Dextral Erasure', hint: 'Solo quita sufijos', vs: 'sinistralErasure' },
+  { cur: 'Chaos Orb', list: [
+    { id: 'whittling', en: 'Omen of Whittling', hint: tr('Quita el mod de menor nivel') },
+    { id: 'sinistralErasure', en: 'Omen of Sinistral Erasure', hint: tr('Solo quita prefijos'), vs: 'dextralErasure' },
+    { id: 'dextralErasure', en: 'Omen of Dextral Erasure', hint: tr('Solo quita sufijos'), vs: 'sinistralErasure' },
   ] },
-  { cur: 'Alquimia', list: [
-    { id: 'sinistralAlchemy', en: 'Omen of Sinistral Alchemy', hint: 'Máximo de prefijos', vs: 'dextralAlchemy' },
-    { id: 'dextralAlchemy', en: 'Omen of Dextral Alchemy', hint: 'Máximo de sufijos', vs: 'sinistralAlchemy' },
+  { cur: 'Orb of Alchemy', list: [
+    { id: 'sinistralAlchemy', en: 'Omen of Sinistral Alchemy', hint: tr('Máximo de prefijos'), vs: 'dextralAlchemy' },
+    { id: 'dextralAlchemy', en: 'Omen of Dextral Alchemy', hint: tr('Máximo de sufijos'), vs: 'sinistralAlchemy' },
   ] },
-  { cur: 'Regio', list: [
-    { id: 'sinistralCoronation', en: 'Omen of Sinistral Coronation', hint: 'Añade un prefijo', vs: 'dextralCoronation' },
-    { id: 'dextralCoronation', en: 'Omen of Dextral Coronation', hint: 'Añade un sufijo', vs: 'sinistralCoronation' },
+  { cur: 'Regal Orb', list: [
+    { id: 'sinistralCoronation', en: 'Omen of Sinistral Coronation', hint: tr('Añade un prefijo'), vs: 'dextralCoronation' },
+    { id: 'dextralCoronation', en: 'Omen of Dextral Coronation', hint: tr('Añade un sufijo'), vs: 'sinistralCoronation' },
   ] },
-  { cur: 'Exaltado', list: [
-    { id: 'greaterExaltation', en: 'Omen of Greater Exaltation', hint: 'Añade 2 mods' },
-    { id: 'sinistralExaltation', en: 'Omen of Sinistral Exaltation', hint: 'Solo prefijos', vs: 'dextralExaltation' },
-    { id: 'dextralExaltation', en: 'Omen of Dextral Exaltation', hint: 'Solo sufijos', vs: 'sinistralExaltation' },
+  { cur: 'Exalted Orb', list: [
+    { id: 'greaterExaltation', en: 'Omen of Greater Exaltation', hint: tr('Añade 2 mods') },
+    { id: 'sinistralExaltation', en: 'Omen of Sinistral Exaltation', hint: tr('Solo prefijos'), vs: 'dextralExaltation' },
+    { id: 'dextralExaltation', en: 'Omen of Dextral Exaltation', hint: tr('Solo sufijos'), vs: 'sinistralExaltation' },
   ] },
-  { cur: 'Anulación', list: [
-    { id: 'greaterAnnulment', en: 'Omen of Greater Annulment', hint: 'Quita 2 mods' },
-    { id: 'sinistralAnnulment', en: 'Omen of Sinistral Annulment', hint: 'Solo quita prefijos', vs: 'dextralAnnulment' },
-    { id: 'dextralAnnulment', en: 'Omen of Dextral Annulment', hint: 'Solo quita sufijos', vs: 'sinistralAnnulment' },
-    { id: 'light', en: 'Omen of Light', hint: 'Solo quita el mod profanado' },
+  { cur: 'Orb of Annulment', list: [
+    { id: 'greaterAnnulment', en: 'Omen of Greater Annulment', hint: tr('Quita 2 mods') },
+    { id: 'sinistralAnnulment', en: 'Omen of Sinistral Annulment', hint: tr('Solo quita prefijos'), vs: 'dextralAnnulment' },
+    { id: 'dextralAnnulment', en: 'Omen of Dextral Annulment', hint: tr('Solo quita sufijos'), vs: 'sinistralAnnulment' },
+    { id: 'light', en: 'Omen of Light', hint: tr('Solo quita el mod profanado') },
   ] },
-  { cur: 'Desecración', list: [
-    { id: 'sinistralNecromancy', en: 'Omen of Sinistral Necromancy', hint: 'El profanado será prefijo', vs: 'dextralNecromancy' },
-    { id: 'dextralNecromancy', en: 'Omen of Dextral Necromancy', hint: 'El profanado será sufijo', vs: 'sinistralNecromancy' },
-    { id: 'abyssalEchoes', en: 'Omen of Abyssal Echoes', hint: 'Puedes cambiar las 3 opciones una vez' },
-    { id: 'sovereign', en: 'Omen of the Sovereign', hint: 'Solo mods de Ulaman', vs: 'liege' },
-    { id: 'liege', en: 'Omen of the Liege', hint: 'Solo mods de Amanamu', vs: 'blackblooded' },
-    { id: 'blackblooded', en: 'Omen of the Blackblooded', hint: 'Solo mods de Kurgal', vs: 'sovereign' },
+  { cur: tr('Profanación'), list: [
+    { id: 'sinistralNecromancy', en: 'Omen of Sinistral Necromancy', hint: tr('El profanado será prefijo'), vs: 'dextralNecromancy' },
+    { id: 'dextralNecromancy', en: 'Omen of Dextral Necromancy', hint: tr('El profanado será sufijo'), vs: 'sinistralNecromancy' },
+    { id: 'abyssalEchoes', en: 'Omen of Abyssal Echoes', hint: tr('Puedes cambiar las 3 opciones una vez') },
+    { id: 'sovereign', en: 'Omen of the Sovereign', hint: tr('Solo mods de Ulaman'), vs: 'liege' },
+    { id: 'liege', en: 'Omen of the Liege', hint: tr('Solo mods de Amanamu'), vs: 'blackblooded' },
+    { id: 'blackblooded', en: 'Omen of the Blackblooded', hint: tr('Solo mods de Kurgal'), vs: 'sovereign' },
   ] },
-  { cur: 'Vaal', list: [{ id: 'corruption', en: 'Omen of Corruption', hint: 'El Vaal siempre cambia algo' }] },
+  { cur: 'Vaal', list: [{ id: 'corruption', en: 'Omen of Corruption', hint: tr('El Vaal siempre cambia algo') }] },
 ]
 const omens = reactive(new Set<OmenId>())
 function toggleOmen(o: OmenDef) {
@@ -211,7 +213,7 @@ function useEssence() {
 }
 function reveal(id: string) {
   run(() => {
-    s.history.push({ item: s.item!, label: 'Revelar' })
+    s.history.push({ item: s.item!, label: tr('Revelar') })
     s.item = chooseReveal(db.value!, s.item!, id)
   })
 }
@@ -229,11 +231,11 @@ function undo() {
 }
 
 // ---------------------------------------------------------------- vista del objeto
-const RARITY = { normal: { c: '#c8c8c8', es: 'Normal' }, magic: { c: '#8888ff', es: 'Mágico' }, rare: { c: '#ffff77', es: 'Raro' } }
+const RARITY = { normal: { c: '#c8c8c8', es: tr('Normal') }, magic: { c: '#8888ff', es: tr('Mágico') }, rare: { c: '#ffff77', es: tr('Raro') } }
 const base = computed(() => (s.item ? db.value?.bases.get(s.item.base) : null))
 function tierOf(m: ItemMod) {
   if (m.unrevealed) return '?'
-  if (m.essence) return 'Esencia'
+  if (m.essence) return tr('Esencia')
   const t = db.value?.tier(s.item!.base, m)
   return t ? `T${t}` : ''
 }
@@ -243,7 +245,7 @@ function rangeText(m: ItemMod) {
 const sides = computed(() => {
   if (!s.item) return []
   const max = s.item.rarity === 'rare' ? 3 : s.item.rarity === 'magic' ? 1 : 0
-  return (['P', 'S'] as const).map((t) => ({ t, label: t === 'P' ? 'Prefijos' : 'Sufijos', mods: s.item!.mods.filter((m) => m.t === t), free: Math.max(0, max - s.item!.mods.filter((m) => m.t === t).length) }))
+  return (['P', 'S'] as const).map((t) => ({ t, label: t === 'P' ? tr('Prefijos') : tr('Sufijos'), mods: s.item!.mods.filter((m) => m.t === t), free: Math.max(0, max - s.item!.mods.filter((m) => m.t === t).length) }))
 })
 const spentList = computed(() => Object.entries(s.spent).sort((a, b) => b[1] - a[1]))
 
@@ -257,7 +259,7 @@ const nextAdd = computed(() => {
   const fam = it.rarity === 'normal' ? 'transmute' : it.rarity === 'magic' ? (it.mods.length < 2 ? 'augment' : 'regal') : 'exalt'
   const cur = (fam + s.tier) as CurrencyId
   const asRarity = fam === 'transmute' ? 'magic' : fam === 'regal' ? 'rare' : it.rarity
-  const label = TIERED.find((t) => t.id === fam)!.es
+  const label = gn(tieredName(TIERED.find((t) => t.id === fam)!.en))
   return { cur, opts: { minLvl: MIN_MOD_LEVEL[cur], asRarity } as const, label }
 })
 interface GroupRow { key: string; t: 'P' | 'S'; group: string; best: CraftMod; tiers: { mod: CraftMod; tier: number; chance: number; ok: boolean }[]; chance: number; onItem: boolean }
@@ -279,7 +281,7 @@ const pool = computed<GroupRow[]>(() => {
   }
   const q = filter.value.trim().toLowerCase()
   return [...groups.values()]
-    .filter((g) => !q || g.best.lines.join(' ').toLowerCase().includes(q))
+    .filter((g) => !q || g.best.lines.map(gm).join(' ').toLowerCase().includes(q))
     .map((g) => ({ ...g, tiers: g.tiers.sort((a, b) => a.tier - b.tier) }))
     .sort((a, b) => a.t.localeCompare(b.t) || b.chance - a.chance || a.best.lines[0].localeCompare(b.best.lines[0]))
 })
@@ -325,8 +327,8 @@ function importText(text: string) {
     pasteOpen.value = false
     const n = item.mods.length
     importNote.value = `Importado: ${item.base}, nivel ${item.ilvl}, ${n} mod${n === 1 ? '' : 's'}.` +
-      (unknown.length ? ` No reconozco: ${unknown.join(' · ')} (no se simula).` : '') +
-      (text.includes('{ ') ? '' : ' Copia con Ctrl+Alt+C para que los tiers sean exactos.')
+      (unknown.length ? tr(' No reconozco: {v} (no se simula).', { v: unknown.join(' · ') }) : '') +
+      (text.includes('{ ') ? '' : tr(' Copia con Ctrl+Alt+C para que los tiers sean exactos.'))
   } catch (e) {
     if (e instanceof CraftError || e instanceof ItemParseError) error.value = e.message
     else throw e
@@ -357,7 +359,7 @@ const desPool = computed(() => {
     }
   }
   const q = filter.value.trim().toLowerCase()
-  return [...groups.values()].filter((g) => !q || g.best.lines.join(' ').toLowerCase().includes(q)).sort((a, b) => a.t.localeCompare(b.t) || a.best.lines[0].localeCompare(b.best.lines[0]))
+  return [...groups.values()].filter((g) => !q || g.best.lines.map(gm).join(' ').toLowerCase().includes(q)).sort((a, b) => a.t.localeCompare(b.t) || a.best.lines[0].localeCompare(b.best.lines[0]))
 })
 const goals = computed<CraftGoal[]>(() => {
   const d = db.value, it = s.item
@@ -365,23 +367,23 @@ const goals = computed<CraftGoal[]>(() => {
   const out: CraftGoal[] = []
   for (const m of it.mods) {
     if (m.unrevealed || keepOff.has(modKey(m))) continue
-    out.push({ group: m.group, t: m.t, des: m.des, maxTier: m.essence ? undefined : modTier(d, it.base, m), label: modText(m).join(' · ') })
+    out.push({ group: m.group, t: m.t, des: m.des, maxTier: m.essence ? undefined : modTier(d, it.base, m), label: modText(m).map(gm).join(' · ') })
   }
   for (const [key, maxTier] of Object.entries(targets)) {
     const des = key.startsWith('D|')
     const [group, t] = key.replace(/^D\|/, '').split('|') as [string, 'P' | 'S']
     if (out.some((g) => g.group === group && g.t === t && !!g.des === des)) continue
     const row = des ? desPool.value.find((x) => x.key === key) : pool.value.find((x) => x.key === key)
-    out.push({ group, t, des, maxTier: maxTier || undefined, label: (row?.best.lines.join(' · ') ?? group) + (maxTier ? ` (T${maxTier} o mejor)` : '') })
+    out.push({ group, t, des, maxTier: maxTier || undefined, label: (row?.best.lines.map(gm).join(' · ') ?? group) + (maxTier ? tr(' (T{maxTier} o mejor)', { maxTier }) : '') })
   }
   return out
 })
 const newGoals = computed(() => goals.value.filter((g) => !s.item?.mods.some((m) => !m.unrevealed && m.group === g.group && m.t === g.t && !!m.des === !!g.des && !keepOff.has(modKey(m)))))
 const sideCount = computed(() => ({ P: goals.value.filter((g) => g.t === 'P').length, S: goals.value.filter((g) => g.t === 'S').length }))
 const goalProblem = computed(() => {
-  if (s.item?.corrupted) return 'El objeto está corrupto: ya no se puede modificar.'
-  if (sideCount.value.P > 3 || sideCount.value.S > 3) return 'Un raro solo tiene 3 prefijos y 3 sufijos: sobran objetivos.'
-  if (goals.value.filter((g) => g.des).length > 1) return 'Solo puede haber un mod profanado.'
+  if (s.item?.corrupted) return tr('El objeto está corrupto: ya no se puede modificar.')
+  if (sideCount.value.P > 3 || sideCount.value.S > 3) return tr('Un raro solo tiene 3 prefijos y 3 sufijos: sobran objetivos.')
+  if (goals.value.filter((g) => g.des).length > 1) return tr('Solo puede haber un mod profanado.')
   return ''
 })
 
@@ -405,13 +407,13 @@ async function plan() {
     if (v.essences && !Object.keys(r.uses).some((k) => /Essence/.test(k))) continue
     out.push(r)
   }
-  planning.value = 'Buscando precios en poe.ninja…'
+  planning.value = tr('Buscando precios en poe.ninja…')
   priceError.value = ''
   try {
     prices.value = await exaltedPrices()
   } catch (e) {
     prices.value = {}
-    priceError.value = 'No se pudieron leer los precios de poe.ninja: se compara por número de orbes.'
+    priceError.value = tr('No se pudieron leer los precios de poe.ninja: se compara por número de orbes.')
   }
   planning.value = ''
   const rows = out.map((r) => {
@@ -487,14 +489,14 @@ async function tryInBuild() {
 <template>
   <div class="craft">
     <div class="head">
-      <h2>Simulador de crafteo</h2>
-      <span class="muted small">Reglas de PoE2 0.4 · datos de mods de Path of Building</span>
+      <h2>{{ $t('Simulador de crafteo') }}</h2>
+      <span class="muted small">{{ $t('Reglas de PoE2 0.4 · datos de mods de Path of Building') }}</span>
     </div>
 
     <div v-if="!engine?.root" class="card">
-      Usa los datos del motor de Path of Building. Descárgalo primero en <b>Builds</b> (una sola vez).
+      {{ $t('Usa los datos del motor de Path of Building. Descárgalo primero en') }} <b>{{ $t('Builds') }}</b> {{ $t('(una sola vez).') }}
     </div>
-    <div v-else-if="loading" class="card muted">Cargando mods, bases y esencias…</div>
+    <div v-else-if="loading" class="card muted">{{ $t('Cargando mods, bases y esencias…') }}</div>
     <p v-if="loadError" class="error">{{ loadError }}</p>
 
     <template v-if="db">
@@ -504,20 +506,20 @@ async function tryInBuild() {
           <option v-for="t in types" :key="t" :value="t">{{ TYPE_ES[t] ?? t }}</option>
         </select>
         <select v-model="s.base" class="basesel">
-          <option v-for="b in bases" :key="b.name" :value="b.name">{{ b.name }} (nv. {{ b.lvl }})</option>
+          <option v-for="b in bases" :key="b.name" :value="b.name">{{ $t('{name} (nv. {lvl})', { name: $gn(b.name), lvl: b.lvl }) }}</option>
         </select>
-        <label class="muted small">Nivel de objeto <input v-model.number="s.ilvl" type="number" min="1" max="100" class="ilvl" /></label>
-        <button class="btn primary" @click="start"><FlaskConical />Nuevo objeto</button>
-        <button class="btn" title="Copia el objeto en el juego (mejor con Ctrl+Alt+C) y pulsa aquí" @click="pasteItem"><ClipboardPaste />Pegar mi objeto</button>
-        <label class="chk muted small" title="Mods que solo salen con el Árbol Génesis (mecánica de liga de la 0.4)"><input v-model="s.genesis" type="checkbox" /> Incluir mods del Árbol Génesis</label>
+        <label class="muted small">{{ $t('Nivel de objeto') }} <input v-model.number="s.ilvl" type="number" min="1" max="100" class="ilvl" /></label>
+        <button class="btn primary" @click="start"><FlaskConical />{{ $t('Nuevo objeto') }}</button>
+        <button class="btn" :title="$t('Copia el objeto en el juego (mejor con Ctrl+Alt+C) y pulsa aquí')" @click="pasteItem"><ClipboardPaste />{{ $t('Pegar mi objeto') }}</button>
+        <label class="chk muted small" :title="$t('Mods que solo salen con el Árbol Génesis (mecánica de liga de la 0.4)')"><input v-model="s.genesis" type="checkbox" /> {{ $t('Incluir mods del Árbol Génesis') }}</label>
       </div>
 
       <div v-if="pasteOpen" class="card">
-        <p class="small muted">No hay un objeto en el portapapeles. Cópialo en el juego con Ctrl+Alt+C (o Ctrl+C) y pégalo aquí:</p>
-        <textarea v-model="pasteText" rows="8" class="paste" placeholder="Item Class: Rings&#10;Rarity: Rare&#10;…" />
+        <p class="small muted">{{ $t('No hay un objeto en el portapapeles. Cópialo en el juego con Ctrl+Alt+C (o Ctrl+C) y pégalo aquí:') }}</p>
+        <textarea v-model="pasteText" rows="8" class="paste" :placeholder="$t('Item Class: Rings Rarity: Rare …')" />
         <div class="row acts">
-          <button class="btn sm primary" :disabled="!pasteText.trim()" @click="importText(pasteText)">Importar</button>
-          <button class="btn sm" @click="pasteOpen = false">Cancelar</button>
+          <button class="btn sm primary" :disabled="!pasteText.trim()" @click="importText(pasteText)">{{ $t('Importar') }}</button>
+          <button class="btn sm" @click="pasteOpen = false">{{ $t('Cancelar') }}</button>
         </div>
       </div>
       <p v-if="importNote" class="muted small note">{{ importNote }}</p>
@@ -530,65 +532,64 @@ async function tryInBuild() {
             <div class="ihead">
               <img v-if="baseArt(s.item.base)" :src="baseArt(s.item.base)" class="iart" alt="" />
               <div>
-                <div class="iname">{{ s.item.base }}</div>
-                <div class="muted small">{{ RARITY[s.item.rarity].es }} · nivel de objeto {{ s.item.ilvl }}<template v-if="s.item.corrupted"> · <span class="bad">Corrupto</span></template></div>
-                <div v-if="base?.implicit" class="impl">{{ base.implicit }}</div>
+                <div class="iname">{{ $gn(s.item.base) }}</div>
+                <div class="muted small">{{ RARITY[s.item.rarity].es }} {{ $t('· nivel de objeto') }} {{ s.item.ilvl }}<template v-if="s.item.corrupted"> · <span class="bad">{{ $t('Corrupto') }}</span></template></div>
+                <div v-if="base?.implicit" class="impl">{{ $gm(base.implicit) }}</div>
               </div>
             </div>
             <div v-for="sd in sides" :key="sd.t" class="side">
               <div class="sideh">{{ sd.label }}</div>
-              <div v-for="(m, i) in sd.mods" :key="sd.t + i" :class="['imod', { fr: m.fractured, des: m.des, ess: m.essence, tgt: isTarget(m), unr: m.unrevealed }]" :title="rangeText(m) ? 'Rango: ' + rangeText(m) + ' · nivel ' + m.lvl : ''">
+              <div v-for="(m, i) in sd.mods" :key="sd.t + i" :class="['imod', { fr: m.fractured, des: m.des, ess: m.essence, tgt: isTarget(m), unr: m.unrevealed }]" :title="rangeText(m) ? $t('Rango: {r} · nivel {lvl}', { r: rangeText(m), lvl: m.lvl }) : ''">
                 <span class="tier">{{ tierOf(m) }}</span>
                 <span class="mtext">
-                  <span v-for="(l, j) in modText(m)" :key="j">{{ l }}</span>
+                  <span v-for="(l, j) in modText(m)" :key="j">{{ gm(l) }}</span>
                 </span>
-                <span v-if="m.fractured" class="tag">fracturado</span>
-                <span v-else-if="m.des && !m.unrevealed" class="tag">profanado</span>
+                <span v-if="m.fractured" class="tag">{{ $t('fracturado') }}</span>
+                <span v-else-if="m.des && !m.unrevealed" class="tag">{{ $t('profanado') }}</span>
               </div>
-              <div v-for="n in sd.free" :key="'f' + n" class="imod empty">— libre —</div>
+              <div v-for="n in sd.free" :key="'f' + n" class="imod empty">{{ $t('— libre —') }}</div>
             </div>
-            <p v-if="s.item.extraSockets" class="muted small">+{{ s.item.extraSockets }} engarce de runa (Vaal)</p>
-            <p v-if="s.item.corruptNote" class="bad small">{{ s.item.corruptNote }} (no simulado)</p>
+            <p v-if="s.item.extraSockets" class="muted small">{{ $t('+{extraSockets} engarce de runa (Vaal)', { extraSockets: s.item.extraSockets }) }}</p>
+            <p v-if="s.item.corruptNote" class="bad small">{{ $t('{corruptNote} (no simulado)', { corruptNote: s.item.corruptNote }) }}</p>
 
             <div v-if="s.item.reveal" class="reveal">
-              <b class="small">Revelar el mod profanado: elige uno</b>
+              <b class="small">{{ $t('Revelar el mod profanado: elige uno') }}</b>
               <button v-for="id in s.item.reveal.options" :key="id" class="opt" @click="reveal(id)">
                 <span class="tier">T{{ db.tier(s.item.base, db.mods.get(id)!) }}</span>
-                <span>{{ db.mods.get(id)!.lines.join(' · ') }}</span>
+                <span>{{ db.mods.get(id)!.lines.map(gm).join(' · ') }}</span>
               </button>
-              <p v-if="!s.item.reveal.options.length" class="muted small">No hay mods profanados posibles para esta base.</p>
-              <button v-if="s.item.reveal.rerolls > 0" class="btn sm" @click="reroll">Otras 3 opciones (Abyssal Echoes)</button>
+              <p v-if="!s.item.reveal.options.length" class="muted small">{{ $t('No hay mods profanados posibles para esta base.') }}</p>
+              <button v-if="s.item.reveal.rerolls > 0" class="btn sm" @click="reroll">{{ $t('Otras 3 opciones (Abyssal Echoes)') }}</button>
             </div>
 
             <div class="row acts">
-              <button class="btn sm" :disabled="!s.history.length" @click="undo"><Undo2 />Deshacer</button>
-              <button class="btn sm" @click="start"><RotateCcw />Empezar de nuevo</button>
-              <button class="btn sm" @click="copy"><Copy />{{ copied ? 'Copiado' : 'Copiar texto' }}</button>
-              <button class="btn sm" :disabled="!pob.current || testing" :title="pob.current ? 'Calcula con PoB qué cambia en tu personaje' : 'Importa tu personaje en Builds'" @click="tryInBuild">{{ testing ? 'Calculando…' : 'Probar en mi build' }}</button>
+              <button class="btn sm" :disabled="!s.history.length" @click="undo"><Undo2 />{{ $t('Deshacer') }}</button>
+              <button class="btn sm" @click="start"><RotateCcw />{{ $t('Empezar de nuevo') }}</button>
+              <button class="btn sm" @click="copy"><Copy />{{ copied ? $t('Copiado') : $t('Copiar texto') }}</button>
+              <button class="btn sm" :disabled="!pob.current || testing" :title="pob.current ? $t('Calcula con PoB qué cambia en tu personaje') : $t('Importa tu personaje en Builds')" @click="tryInBuild">{{ testing ? $t('Calculando…') : $t('Probar en mi build') }}</button>
             </div>
             <p v-if="error" class="error small">{{ error }}</p>
             <p v-else-if="flash" class="muted small">{{ flash }}</p>
           </div>
 
           <div class="card goal">
-            <b>Qué quieres conseguir</b>
+            <b>{{ $t('Qué quieres conseguir') }}</b>
             <p class="muted small">
-              Marca a la derecha, en <b>Mods posibles</b>, los mods que quieres añadir (con tier mínimo si quieres). Los que ya tiene se
-              conservan con su tier o mejor; desmarca los que te dan igual.
+              {{ $t('Marca a la derecha, en') }} <b>{{ $t('Mods posibles') }}</b>{{ $t(', los mods que quieres añadir (con tier mínimo si quieres). Los que ya tiene se conservan con su tier o mejor; desmarca los que te dan igual.') }}
             </p>
             <div v-for="m in s.item.mods.filter((x) => !x.unrevealed)" :key="modKey(m)" class="gk">
-              <label class="chk"><input type="checkbox" :checked="!keepOff.has(modKey(m))" :disabled="m.fractured" @change="keepOff.has(modKey(m)) ? keepOff.delete(modKey(m)) : keepOff.add(modKey(m))" /> Conservar</label>
+              <label class="chk"><input type="checkbox" :checked="!keepOff.has(modKey(m))" :disabled="m.fractured" @change="keepOff.has(modKey(m)) ? keepOff.delete(modKey(m)) : keepOff.add(modKey(m))" /> {{ $t('Conservar') }}</label>
               <span class="tier">{{ m.t === 'P' ? 'P' : 'S' }}</span>
-              <span class="gtext">{{ modText(m).join(' · ') }}</span>
+              <span class="gtext">{{ modText(m).map(gm).join(' · ') }}</span>
             </div>
             <div v-for="g in newGoals" :key="'n' + g.group + g.t + g.des" class="gk new">
-              <span class="plus">+ Añadir</span>
+              <span class="plus">{{ $t('+ Añadir') }}</span>
               <span class="tier">{{ g.t }}</span>
-              <span class="gtext">{{ g.label }}<template v-if="g.des"> (profanado)</template></span>
+              <span class="gtext">{{ g.label }}<template v-if="g.des"> {{ $t('(profanado)') }}</template></span>
             </div>
-            <p v-if="!newGoals.length" class="muted small">Aún no has elegido qué añadir.</p>
+            <p v-if="!newGoals.length" class="muted small">{{ $t('Aún no has elegido qué añadir.') }}</p>
             <p v-if="goalProblem" class="error small">{{ goalProblem }}</p>
-            <button class="btn primary" :disabled="!!goalProblem || !newGoals.length || !!planning" @click="plan"><Sparkles />Calcular la mejor forma</button>
+            <button class="btn primary" :disabled="!!goalProblem || !newGoals.length || !!planning" @click="plan"><Sparkles />{{ $t('Calcular la mejor forma') }}</button>
             <p v-if="planning" class="muted small">{{ planning }}</p>
           </div>
 
@@ -596,17 +597,17 @@ async function tryInBuild() {
             <div class="row between">
               <span>
                 <b>{{ p.r.variant.label }}</b>
-                <span v-if="p.cheap" class="badge" title="Menor coste por objeto conseguido">Más barato</span>
-                <span v-if="p.safe" class="badge safe" title="La que más veces lo consigue sin estropear tu objeto">Más seguro</span>
+                <span v-if="p.cheap" class="badge" :title="$t('Menor coste por objeto conseguido')">{{ $t('Más barato') }}</span>
+                <span v-if="p.safe" class="badge safe" :title="$t('La que más veces lo consigue sin estropear tu objeto')">{{ $t('Más seguro') }}</span>
               </span>
-              <span :class="['succ', p.r.success >= 0.9 ? 'up' : p.r.success >= 0.5 ? '' : 'bad']">{{ pct(p.r.success) }} de éxito</span>
+              <span :class="['succ', p.r.success >= 0.9 ? 'up' : p.r.success >= 0.5 ? '' : 'bad']">{{ $t('{v} de éxito', { v: pct(p.r.success) }) }}</span>
             </div>
             <p class="muted small">{{ p.r.variant.desc }}</p>
             <p v-if="p.r.stuck" class="error small">{{ p.r.stuck }}</p>
             <template v-else>
               <div class="cost">
-                <template v-if="p.perHit != null">Coste medio por objeto conseguido: <b>≈ {{ fmtEx(p.perHit) }}</b></template>
-                <template v-else-if="p.cost == null">Sin precio para alguna moneda: compara por el número de orbes.</template>
+                <template v-if="p.perHit != null">{{ $t('Coste medio por objeto conseguido:') }} <b>≈ {{ fmtEx(p.perHit) }}</b></template>
+                <template v-else-if="p.cost == null">{{ $t('Sin precio para alguna moneda: compara por el número de orbes.') }}</template>
               </div>
               <div class="uses">
                 <span v-for="[k, n] in usesOf(p.r)" :key="k" class="pill" :title="k + (prices[k] != null ? ' · ' + fmtEx(prices[k]) + ' c/u' : '')">
@@ -614,41 +615,38 @@ async function tryInBuild() {
                 </span>
               </div>
               <p v-if="p.r.ruined >= 0.01" class="muted small">
-                {{ pct(p.r.ruined) }} de las veces se pierde un mod que ya tenías (una anulación o un caos quita uno bueno) y el objeto queda
-                estropeado: el coste incluye esos intentos, como si volvieras a empezar con otro igual.
+                {{ $t('{v} de las veces se pierde un mod que ya tenías (una anulación o un caos quita uno bueno) y el objeto queda estropeado: el coste incluye esos intentos, como si volvieras a empezar con otro igual.', { v: pct(p.r.ruined) }) }}
               </p>
               <ol class="recipe">
-                <li v-for="x in p.r.recipe" :key="x.label"><b>{{ x.label }}</b> <span class="muted small">— {{ x.why }} (≈ {{ fmtN(x.avg) }} veces)</span></li>
+                <li v-for="x in p.r.recipe" :key="x.label"><b>{{ x.label }}</b> <span class="muted small">{{ $t('— {why} (≈ {v} veces)', { why: x.why, v: fmtN(x.avg) }) }}</span></li>
               </ol>
-              <button class="btn sm" @click="showStep(p.r.variant.id)">Ver el siguiente paso</button>
+              <button class="btn sm" @click="showStep(p.r.variant.id)">{{ $t('Ver el siguiente paso') }}</button>
               <div v-if="step && step.v === p.r.variant.id" class="next">
-                <template v-if="step.s.kind === 'done'">¡Ya lo tienes! 🎉</template>
+                <template v-if="step.s.kind === 'done'">{{ $t('¡Ya lo tienes! 🎉') }}</template>
                 <template v-else-if="step.s.kind === 'stuck'"><span class="bad">{{ step.s.why }}</span></template>
                 <template v-else>
                   <b>{{ step.label }}</b> <span class="muted small">— {{ step.s.why }}</span>
-                  <button class="btn sm primary" @click="doStep">Hacerlo en el simulador</button>
+                  <button class="btn sm primary" @click="doStep">{{ $t('Hacerlo en el simulador') }}</button>
                 </template>
               </div>
             </template>
           </div>
           <p v-if="priceError" class="error small">{{ priceError }}</p>
           <p v-if="plans.length" class="muted small">
-            Cada estrategia se simula 300 veces con las reglas del simulador; un intento acaba al conseguirlo, al perder un mod que ya tenías o a los 250 pasos. Coste por objeto conseguido = gasto medio por intento ÷ probabilidad de éxito;
-            precios de <a href="#" @click.prevent="api.openExternal('https://poe.ninja/poe2/economy')">poe.ninja</a> en exaltadas. Recuerda que los pesos son iguales
-            para todos los mods: en el juego los tiers altos cuestan más.
+            {{ $t('Cada estrategia se simula 300 veces con las reglas del simulador; un intento acaba al conseguirlo, al perder un mod que ya tenías o a los 250 pasos. Coste por objeto conseguido = gasto medio por intento ÷ probabilidad de éxito; precios de') }} <a href="#" @click.prevent="api.openExternal('https://poe.ninja/poe2/economy')">{{ $t('poe.ninja') }}</a> {{ $t('en exaltadas. Recuerda que los pesos son iguales para todos los mods: en el juego los tiers altos cuestan más.') }}
           </p>
 
           <div v-if="test" class="card">
-            <p v-if="!test.slots.length" class="muted small">No cabe en ningún hueco de tu build.</p>
+            <p v-if="!test.slots.length" class="muted small">{{ $t('No cabe en ningún hueco de tu build.') }}</p>
             <div v-for="sl in test.slots.filter((x) => x.changes.length)" :key="sl.slot">
               <b class="small gold">{{ slotLabel(sl.slot) }}</b>
-              <span class="muted small"> en lugar de {{ sl.current ? sl.current.title || sl.current.name.split(',')[0] : 'hueco vacío' }}</span>
+              <span class="muted small"> {{ $t('en lugar de {v}', { v: sl.current ? sl.current.title || sl.current.name.split(',')[0] : $t('hueco vacío') }) }}</span>
               <ChangeList :changes="sl.changes" :limit="10" />
             </div>
           </div>
 
           <div v-if="spentList.length" class="card">
-            <b class="small">Gastado</b>
+            <b class="small">{{ $t('Gastado') }}</b>
             <div class="spent">
               <span v-for="[k, n] in spentList" :key="k" class="pill" :title="k"><img v-if="icon(k)" :src="icon(k)" alt="" />{{ n }}</span>
             </div>
@@ -662,38 +660,38 @@ async function tryInBuild() {
         <div class="col">
           <div class="card">
             <div class="row between">
-              <b>Orbes</b>
+              <b>{{ $t('Orbes') }}</b>
               <div class="seg">
-                <button v-for="t in (['', '2', '3'] as const)" :key="t" :class="{ on: s.tier === t }" @click="s.tier = t">{{ t === '' ? 'Normal' : t === '2' ? 'Mayor' : 'Perfecto' }}</button>
+                <button v-for="t in (['', '2', '3'] as const)" :key="t" :class="{ on: s.tier === t }" @click="s.tier = t">{{ t === '' ? $t('Normal') : t === '2' ? $t('Superior') : $t('Perfecto') }}</button>
               </div>
             </div>
             <p v-if="s.tier" class="muted small">
-              Solo salen mods de nivel ≥ {{ s.tier === '2' ? 55 : 70 }} (transmutación y aumento) o ≥ {{ s.tier === '2' ? 35 : 50 }} (regio, exaltado y caos).
+              {{ $t('Solo salen mods de nivel ≥ {v} (transmutación y aumento) o ≥ {v2} (regio, exaltado y caos).', { v: s.tier === '2' ? 55 : 70, v2: s.tier === '2' ? 35 : 50 }) }}
             </p>
             <div class="curs">
-              <button v-for="c in TIERED" :key="c.id" class="cur" :title="tieredName(c.en) + ' — ' + c.hint" @click="useCurrency((c.id + s.tier) as CurrencyId, tieredName(c.en))">
-                <img :src="icon(tieredName(c.en))" alt="" /><span>{{ c.es }}</span>
+              <button v-for="c in TIERED" :key="c.id" class="cur" :title="gn(tieredName(c.en)) + ' — ' + c.hint" @click="useCurrency((c.id + s.tier) as CurrencyId, tieredName(c.en))">
+                <img :src="icon(tieredName(c.en))" alt="" /><span>{{ gn(tieredName(c.en)) }}</span>
               </button>
-              <button v-for="c in OTHERS" :key="c.id" class="cur" :title="c.en + ' — ' + c.hint" @click="useCurrency(c.id, c.en)">
-                <img :src="icon(c.en)" alt="" /><span>{{ c.es }}</span>
+              <button v-for="c in OTHERS" :key="c.id" class="cur" :title="gn(c.en) + ' — ' + c.hint" @click="useCurrency(c.id, c.en)">
+                <img :src="icon(c.en)" alt="" /><span>{{ gn(c.en) }}</span>
               </button>
             </div>
 
             <div class="ess">
               <img v-if="essence" :src="icon(essence.e.name)" alt="" />
               <select v-model="essenceId">
-                <option v-for="x in essences" :key="x.e.id" :value="x.e.id">{{ x.e.name }} — {{ x.mod!.lines.join(' · ') }}</option>
+                <option v-for="x in essences" :key="x.e.id" :value="x.e.id">{{ gn(x.e.name) }} — {{ x.mod!.lines.map(gm).join(' · ') }}</option>
               </select>
-              <button class="btn sm" :disabled="!essence" @click="useEssence">Usar</button>
+              <button class="btn sm" :disabled="!essence" @click="useEssence">{{ $t('Usar') }}</button>
             </div>
-            <p class="muted small">Esencias normales: mágico → raro con su mod. Perfectas y de corrupción: en un raro, quitan un mod y ponen el suyo.</p>
+            <p class="muted small">{{ $t('Esencias normales: mágico → raro con su mod. Perfectas y de corrupción: en un raro, quitan un mod y ponen el suyo.') }}</p>
           </div>
 
           <div class="card">
-            <b>Omens</b> <span class="muted small">se gastan con el orbe al que afectan</span>
+            <b>{{ $t('Augurios') }}</b> <span class="muted small">{{ $t('se gastan con el orbe al que afectan') }}</span>
             <div v-for="g in OMENS" :key="g.cur" class="og">
-              <span class="ocur muted small">{{ g.cur }}</span>
-              <button v-for="o in g.list" :key="o.id" :class="['omen', { on: omens.has(o.id) }]" :title="o.en + ' — ' + o.hint" @click="toggleOmen(o)">
+              <span class="ocur muted small">{{ gn(g.cur) }}</span>
+              <button v-for="o in g.list" :key="o.id" :class="['omen', { on: omens.has(o.id) }]" :title="gn(o.en) + ' — ' + o.hint" @click="toggleOmen(o)">
                 <img :src="icon(o.en)" alt="" />
               </button>
             </div>
@@ -702,40 +700,39 @@ async function tryInBuild() {
           <!-- Mods posibles -->
           <div class="card">
             <div class="row between">
-              <b>Mods posibles</b>
-              <input v-model="filter" placeholder="Filtrar…" class="filter" />
+              <b>{{ $t('Mods posibles') }}</b>
+              <input v-model="filter" :placeholder="$t('Filtrar…')" class="filter" />
             </div>
             <p class="muted small">
-              Probabilidad del próximo mod con <b>{{ nextAdd?.label }}</b><template v-if="s.tier"> ({{ s.tier === '2' ? 'mayor' : 'perfecto' }})</template>.
-              Marca los que buscas para ver la probabilidad de acertar.
+              {{ $t('Probabilidad del próximo mod con') }} <b>{{ nextAdd?.label }}</b><template v-if="s.tier"> ({{ s.tier === '2' ? $t('superior') : $t('perfecto') }})</template>{{ $t('. Marca los que buscas para ver la probabilidad de acertar.') }}
             </p>
             <div v-if="Object.keys(targets).length" class="hit">
-              Acierto con el próximo {{ nextAdd?.label.toLowerCase() }}: <b>{{ pct(hit) }}</b>
-              <span v-if="hit > 0" class="muted small"> · de media 1 de cada {{ Math.ceil(1 / hit) }}</span>
+              {{ $t('Acierto con el próximo') }} {{ nextAdd?.label.toLowerCase() }}: <b>{{ pct(hit) }}</b>
+              <span v-if="hit > 0" class="muted small"> {{ $t('· de media 1 de cada {v}', { v: Math.ceil(1 / hit) }) }}</span>
             </div>
             <div v-for="ps in poolSides" :key="ps.t" class="pside">
-              <div class="sideh">{{ ps.t === 'P' ? 'Prefijos' : 'Sufijos' }} <span class="muted small">({{ freeSlots({ ...s.item, rarity: nextAdd?.opts.asRarity ?? s.item.rarity }, ps.t) }} libres)</span></div>
+              <div class="sideh">{{ ps.t === 'P' ? $t('Prefijos') : $t('Sufijos') }} <span class="muted small">{{ $t('({v} libres)', { v: freeSlots({ ...s.item, rarity: nextAdd?.opts.asRarity ?? s.item.rarity }, ps.t) }) }}</span></div>
               <div v-for="g in ps.rows" :key="g.key" :class="['prow', { off: !g.chance, have: g.onItem }]">
                 <input type="checkbox" :checked="g.key in targets" @change="toggleTarget(g)" />
-                <button class="ptext" @click="expanded = expanded === g.key ? null : g.key">{{ g.best.lines.join(' · ') }}</button>
-                <select v-if="g.key in targets" v-model.number="targets[g.key]" class="tsel" title="Tier mínimo que cuenta como acierto">
-                  <option :value="0">cualquier tier</option>
-                  <option v-for="x in g.tiers" :key="x.tier" :value="x.tier">T{{ x.tier }} o mejor</option>
+                <button class="ptext" @click="expanded = expanded === g.key ? null : g.key">{{ g.best.lines.map(gm).join(' · ') }}</button>
+                <select v-if="g.key in targets" v-model.number="targets[g.key]" class="tsel" :title="$t('Tier mínimo que cuenta como acierto')">
+                  <option :value="0">{{ $t('cualquier tier') }}</option>
+                  <option v-for="x in g.tiers" :key="x.tier" :value="x.tier">{{ $t('T{tier} o mejor', { tier: x.tier }) }}</option>
                 </select>
-                <span class="pc">{{ g.onItem ? 'ya lo tiene' : g.chance ? pct(g.chance) : '—' }}</span>
+                <span class="pc">{{ g.onItem ? $t('ya lo tiene') : g.chance ? pct(g.chance) : '—' }}</span>
                 <div v-if="expanded === g.key" class="tiers">
                   <div v-for="x in g.tiers" :key="x.mod.id" :class="{ off: !x.ok }">
-                    <span class="tier">T{{ x.tier }}</span> <span class="muted">nv. {{ x.mod.lvl }}</span> {{ x.mod.affix }} — {{ x.mod.lines.join(' · ') }}
+                    <span class="tier">T{{ x.tier }}</span> <span class="muted">{{ $t('nv. {lvl}', { lvl: x.mod.lvl }) }}</span> {{ x.mod.affix }} — {{ x.mod.lines.map(gm).join(' · ') }}
                     <span class="pc">{{ x.ok ? pct(x.chance) : '—' }}</span>
                   </div>
                 </div>
               </div>
             </div>
             <div v-if="desPool.length" class="pside">
-              <div class="sideh">Profanados <span class="muted small">(solo con desecración; salen 3 opciones al revelar)</span></div>
+              <div class="sideh">{{ $t('Profanados') }} <span class="muted small">{{ $t('(solo con profanación; salen 3 opciones al revelar)') }}</span></div>
               <div v-for="g in desPool" :key="g.key" class="prow des">
                 <input type="checkbox" :checked="g.key in targets" @change="g.key in targets ? delete targets[g.key] : (targets[g.key] = 0)" />
-                <span class="ptext">{{ g.best.lines.join(' · ') }} <span class="muted small">{{ g.t === 'P' ? 'prefijo' : 'sufijo' }}</span></span>
+                <span class="ptext">{{ g.best.lines.map(gm).join(' · ') }} <span class="muted small">{{ g.t === 'P' ? $t('prefijo') : $t('sufijo') }}</span></span>
                 <span />
                 <span class="pc">—</span>
               </div>
@@ -745,10 +742,8 @@ async function tryInBuild() {
       </div>
 
       <p class="muted small foot">
-        Mods, tiers, esencias y mods profanados: datos de
-        <a href="#" @click.prevent="api.openExternal('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">Path of Building PoE2</a>.
-        GGG no publica los pesos de aparición de cada mod, así que aquí todos los mods posibles salen con la misma probabilidad:
-        los porcentajes son orientativos (en el juego los tiers altos suelen ser más raros). El Vaal está simplificado.
+        {{ $t('Mods, tiers, esencias y mods profanados: datos de') }}
+        <a href="#" @click.prevent="api.openExternal('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">{{ $t('Path of Building PoE2') }}</a>{{ $t('. GGG no publica los pesos de aparición de cada mod, así que aquí todos los mods posibles salen con la misma probabilidad: los porcentajes son orientativos (en el juego los tiers altos suelen ser más raros). El Vaal está simplificado.') }}
       </p>
     </template>
   </div>

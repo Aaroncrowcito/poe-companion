@@ -6,13 +6,14 @@ import { ref, watch } from 'vue'
 import { ImagePlus, Trash2 } from 'lucide-vue-next'
 import { api, state } from '../store'
 import { GAMES, type GameId } from '../../../shared/games'
+import { tr } from '../../../shared/i18n'
 
 defineProps<{ embedded?: boolean }>()
 const emit = defineEmits<{ picked: [] }>()
 
-const cards: { id: GameId; tagline: string; tools: string }[] = [
-  { id: 'poe1', tagline: 'Precios, regex, notas y buscador', tools: 'Guía de leveo próximamente' },
-  { id: 'poe2', tagline: 'Todas las herramientas', tools: 'Precios, leveo, layouts, regex…' },
+const cards: { id: GameId; tagline: string; tools: string; wip?: boolean }[] = [
+  { id: 'poe1', tagline: tr('Por ahora solo Regex'), tools: tr('El resto de herramientas, más adelante'), wip: true },
+  { id: 'poe2', tagline: tr('Todas las herramientas'), tools: tr('Precios, leveo, layouts, regex…') },
 ]
 const busy = ref<GameId | null>(null)
 
@@ -43,9 +44,9 @@ async function pick(id: GameId) {
     <header>
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 L29 16 L16 30 L3 16 Z" fill="none" stroke="currentColor" stroke-width="2" /><path d="M16 9 L23 16 L16 23 L9 16 Z" fill="currentColor" /></svg>
       <div>
-        <h1>Biblioteca</h1>
+        <h1>{{ $t('Biblioteca') }}</h1>
         <span class="flourish"></span>
-        <p class="muted">Elige el juego. Puedes cambiarlo cuando quieras desde la barra superior.</p>
+        <p class="muted">{{ $t('Elige el juego. Puedes cambiarlo cuando quieras desde la barra superior.') }}</p>
       </div>
     </header>
 
@@ -58,10 +59,11 @@ async function pick(id: GameId) {
       >
         <div class="cover">
           <span class="plat">{{ GAMES[c.id].short }}</span>
-          <span v-if="state.settings?.game === c.id" class="using">En uso</span>
+          <span v-if="state.settings?.game === c.id" class="using">{{ $t('En uso') }}</span>
+          <span v-if="c.wip" class="wip">{{ $t('Work in progress') }}</span>
           <span class="cover-tools" @click.stop>
-            <span class="tool" title="Cambiar la imagen de la portada" @click="api.pickCover(c.id)"><ImagePlus /></span>
-            <span v-if="covers[c.id]" class="tool" title="Quitar la imagen" @click="api.resetCover(c.id)"><Trash2 /></span>
+            <span class="tool" :title="$t('Cambiar la imagen de la portada')" @click="api.pickCover(c.id)"><ImagePlus /></span>
+            <span v-if="covers[c.id]" class="tool" :title="$t('Quitar la imagen')" @click="api.resetCover(c.id)"><Trash2 /></span>
           </span>
           <img
             v-if="covers[c.id]"
@@ -84,6 +86,7 @@ async function pick(id: GameId) {
 </template>
 
 <style scoped>
+.wip { position: absolute; left: 10px; bottom: 10px; z-index: 2; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; color: #1d1606; background: linear-gradient(180deg, #f0c060, #d08a2a); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
 .picker { height: 100%; overflow: auto; padding: 56px; display: flex; flex-direction: column; align-items: center; }
 .picker.embedded { height: auto; padding: 0; overflow: visible; }
 header { display: flex; align-items: center; gap: 16px; margin-bottom: 34px; }

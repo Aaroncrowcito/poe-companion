@@ -7,6 +7,7 @@
 import { app, Notification, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { isNewer, type UpdateStatus } from '../shared/update'
+import { tr } from '../shared/i18n'
 
 const REPO = 'Aaroncrowcito/poe-companion'
 const CHECK_EVERY = 4 * 60 * 60 * 1000
@@ -24,8 +25,8 @@ function set(patch: Partial<UpdateStatus>) {
     notified = status.version
     if (Notification.isSupported()) {
       const n = new Notification({
-        title: `PoE Companion ${status.version} disponible`,
-        body: status.state === 'ready' ? 'Ya está descargada: se instala al reiniciar la app.' : 'Abre la app para descargar la versión nueva.',
+        title: tr('PoE Companion {version} disponible', { version: status.version }),
+        body: status.state === 'ready' ? tr('Ya está descargada: se instala al reiniciar la app.') : tr('Abre la app para descargar la versión nueva.'),
       })
       n.on('click', onClick)
       n.show()

@@ -13,6 +13,7 @@ import {
   formatGain, KPI_OPTIONS, tradeItemToPob, type PobItem, type PobKpi, type PobRecommend, type PobRecoSlot, type PobSummary,
 } from '../../../../shared/pob'
 import ItemTooltip from './ItemTooltip.vue'
+import { tr } from '../../../../shared/i18n'
 
 const reco = ref<PobRecommend | null>(null)
 const mine = ref<PobSummary | null>(null)
@@ -51,13 +52,13 @@ watch(
 
 const kpi = computed(() => pob.kpi)
 const kpiLabel = computed(() => KPI_OPTIONS.find((k) => k.id === pob.kpi)?.label ?? '')
-const UNIT: Partial<Record<PobKpi, string>> = { dps: 'DPS', ehp: 'EHP', life: 'de vida', es: 'de ES', maxhit: 'de golpe máx.' }
+const UNIT: Partial<Record<PobKpi, string>> = { dps: 'DPS', ehp: 'EHP', life: tr('de vida'), es: 'de ES', maxhit: tr('de golpe máx.') }
 const nf = (v: number, d = 0) => v.toLocaleString('es-ES', { maximumFractionDigits: d })
 const gainText = (g: number) => formatGain(kpi.value, g)
 /** "Adds 65 to 65 Fire Damage" (valor medio que prueba PoB) -> "Adds # to # Fire Damage (≈65 de media)". */
 const modShow = (t: string) => {
   const m = /\b(\d+) to \1\b/.exec(t)
-  return m ? `${t.replace(m[0], '# to #')} (≈${m[1]} de media)` : t
+  return m ? tr('{v} (≈{v2} de media)', { v: t.replace(m[0], '# to #'), v2: m[1] }) : t
 }
 /** "≈ +52 DPS" para los KPI de un solo stat. */
 const absText = (g: number) => {
@@ -66,8 +67,8 @@ const absText = (g: number) => {
 }
 const currentText = computed(() => {
   if (!reco.value) return ''
-  if (kpi.value === 'res') return `${nf(reco.value.current)} % entre las cuatro resistencias`
-  if (kpi.value === 'balanced') return 'mitad DPS, mitad EHP'
+  if (kpi.value === 'res') return tr('{v} % entre las cuatro resistencias', { v: nf(reco.value.current) })
+  if (kpi.value === 'balanced') return tr('mitad DPS, mitad EHP')
   return `${nf(reco.value.current, 1)} ${UNIT[kpi.value] ?? ''}`
 })
 
@@ -91,10 +92,10 @@ const pctBar = (v: number) => Math.max(0, Math.min(100, (v / maxRoom.value) * 10
 // te aportan, dentro de tu presupuesto; PoB mide cada resultado y se ordenan por mejora.
 const TOP_MODS = 8
 const CURRENCIES = [
-  { id: '', label: 'ex (equivalente)' },
-  { id: 'exalted', label: 'solo exaltadas' },
-  { id: 'divine', label: 'solo divinas' },
-  { id: 'chaos', label: 'solo chaos' },
+  { id: '', label: tr('ex (equivalente)') },
+  { id: 'exalted', label: tr('solo exaltadas') },
+  { id: 'divine', label: tr('solo divinas') },
+  { id: 'chaos', label: tr('solo caos') },
 ] as const
 const budgetSet = computed(() => !!pob.budget?.amount && pob.budget.amount > 0)
 
@@ -165,7 +166,7 @@ async function searchTrade(s: PobRecoSlot) {
 }
 const open = (url: string) => api.openExternal(url)
 /** Mejora frente a tu objeto actual (los resultados se miden contra tu build tal cual). */
-const upText = (g: number | false) => (g === false ? 'PoB no lo pudo leer' : gainText(g))
+const upText = (g: number | false) => (g === false ? tr('PoB no lo pudo leer') : gainText(g))
 
 // Tooltip de objetos.
 const hover = ref<{ item: PobItem; x: number; y: number } | null>(null)
@@ -175,47 +176,47 @@ const hoverAt = (item: PobItem | null | undefined, e: MouseEvent) => (hover.valu
 <template>
   <div class="reco">
     <div v-if="!pob.current" class="card muted">
-      Importa la build de tu personaje en la pestaña <b>Importar</b> para saber qué te conviene comprar.
+      {{ $t('Importa la build de tu personaje en la pestaña') }} <b>{{ $t('Importar') }}</b> {{ $t('para saber qué te conviene comprar.') }}
     </div>
     <template v-else>
       <div class="card kpis">
-        <span class="muted small">Quiero mejorar</span>
+        <span class="muted small">{{ $t('Quiero mejorar') }}</span>
         <div class="seg">
           <button v-for="k in KPI_OPTIONS" :key="k.id" :class="{ on: pob.kpi === k.id }" :title="k.hint" @click="pob.kpi = k.id">{{ k.label }}</button>
         </div>
       </div>
       <div class="card kpis">
-        <span class="muted small">Quiero gastar como mucho</span>
+        <span class="muted small">{{ $t('Quiero gastar como mucho') }}</span>
         <input
-          class="budget" type="number" min="0" step="any" placeholder="sin límite"
+          class="budget" type="number" min="0" step="any" :placeholder="$t('sin límite')"
           :value="pob.budget.amount ?? ''"
           @change="pob.budget.amount = ($event.target as HTMLInputElement).value === '' ? null : Math.max(0, Number(($event.target as HTMLInputElement).value))"
         />
-        <select v-model="pob.budget.currency" title="Moneda del precio">
+        <select v-model="pob.budget.currency" :title="$t('Moneda del precio')">
           <option v-for="c in CURRENCIES" :key="c.id" :value="c.id">{{ c.label }}</option>
         </select>
-        <span class="muted small hint">por objeto · "equivalente" incluye los anuncios en otras monedas al cambio del trade</span>
+        <span class="muted small hint">{{ $t('por objeto · "equivalente" incluye los anuncios en otras monedas al cambio del trade') }}</span>
         <span class="grow" />
         <label class="chk small" :title="mine ? `Nivel ${mine.level}` : ''">
-          <input v-model="pob.onlyEquippable" type="checkbox" /> Solo objetos que puedo equipar
+          <input v-model="pob.onlyEquippable" type="checkbox" /> {{ $t('Solo objetos que puedo equipar') }}
         </label>
       </div>
       <p v-if="reco" class="muted small">
-        Tu personaje ahora: <b class="gold">{{ currentText }}</b>. Las cifras son lo que sube <b>{{ kpiLabel }}</b> según Path of Building.
+        {{ $t('Tu personaje ahora:') }} <b class="gold">{{ currentText }}</b>{{ $t('. Las cifras son lo que sube') }} <b>{{ kpiLabel }}</b> {{ $t('según Path of Building.') }}
       </p>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-else-if="busy" class="muted">Probando cada mod en cada hueco de tu build… (unos segundos)</p>
+      <p v-else-if="busy" class="muted">{{ $t('Probando cada mod en cada hueco de tu build… (unos segundos)') }}</p>
 
       <template v-else-if="reco">
         <!-- Objetos de la guía -->
         <div v-if="pob.guide" class="card">
-          <h3>Objetos de la guía que te suben {{ kpiLabel }}</h3>
-          <p v-if="!guideList.length" class="muted small">Ninguno de los objetos de la guía mejora esto en tu build.</p>
+          <h3>{{ $t('Objetos de la guía que te suben {kpiLabel}', { kpiLabel }) }}</h3>
+          <p v-if="!guideList.length" class="muted small">{{ $t('Ninguno de los objetos de la guía mejora esto en tu build.') }}</p>
           <div v-for="g in guideList" :key="g.slot + g.item.name" class="grow-row" @mousemove="hoverAt(g.item, $event)" @mouseleave="hover = null">
             <img v-if="itemArt(g.item)" :src="itemArt(g.item)!" class="thumb" alt="" />
             <div class="grow">
-              <span :style="{ color: RARITY_COLOR[g.item.rarity] }">{{ g.item.title || g.item.name.split(',')[0] }}</span>
+              <span :style="{ color: RARITY_COLOR[g.item.rarity] }">{{ $gn(g.item.title || g.item.name.split(',')[0]) }}</span>
               <span class="muted small"> · {{ slotLabel(g.slot) }}</span>
             </div>
             <b class="up">{{ gainText(g.gain) }}</b>
@@ -224,74 +225,70 @@ const hoverAt = (item: PobItem | null | undefined, e: MouseEvent) => (hover.valu
         </div>
 
         <!-- Huecos -->
-        <h3 class="sec-t">Dónde invertir</h3>
+        <h3 class="sec-t">{{ $t('Dónde invertir') }}</h3>
         <p class="muted small">
-          Huecos ordenados por margen de mejora: lo que aporta tu objeto frente a lo que daría uno bueno con los 6 mods que más te
-          suben {{ kpiLabel }} (estimación de PoB con valores medios de cada mod).
+          {{ $t('Huecos ordenados por margen de mejora: lo que aporta tu objeto frente a lo que daría uno bueno con los 6 mods que más te suben {kpiLabel} (estimación de PoB con valores medios de cada mod).', { kpiLabel }) }}
         </p>
-        <p v-if="!slots.length" class="muted">Ningún mod de equipo cambia este valor en tu build.</p>
+        <p v-if="!slots.length" class="muted">{{ $t('Ningún mod de equipo cambia este valor en tu build.') }}</p>
         <div class="slots">
           <div v-for="s in slots" :key="s.slot" class="card slot">
             <div class="slot-head">
               <b class="sname">{{ slotLabel(s.slot) }}</b>
               <span class="grow" />
-              <span v-if="s.room > 0.0005" class="room">margen {{ gainText(s.room) }}</span>
+              <span v-if="s.room > 0.0005" class="room">{{ $t('margen {v}', { v: gainText(s.room) }) }}</span>
             </div>
             <div class="cur" @mousemove="hoverAt(s.current, $event)" @mouseleave="hover = null">
               <img v-if="itemArt(s.current)" :src="itemArt(s.current)!" class="thumb" alt="" />
-              <span v-if="s.current" :style="{ color: RARITY_COLOR[s.current.rarity] }">{{ s.current.title || s.current.name.split(',')[0] }}</span>
-              <span v-else class="muted">Hueco vacío</span>
+              <span v-if="s.current" :style="{ color: RARITY_COLOR[s.current.rarity] }">{{ $gn(s.current.title || s.current.name.split(',')[0]) }}</span>
+              <span v-else class="muted">{{ $t('Hueco vacío') }}</span>
             </div>
             <div class="bars">
-              <div class="bar"><i :style="{ width: pctBar(s.currentGain) }" /><span>Tu objeto: {{ gainText(s.currentGain) }}</span></div>
-              <div class="bar ideal"><i :style="{ width: pctBar(s.idealGain) }" /><span>Uno bueno: {{ gainText(s.idealGain) }}</span></div>
+              <div class="bar"><i :style="{ width: pctBar(s.currentGain) }" /><span>{{ $t('Tu objeto: {v}', { v: gainText(s.currentGain) }) }}</span></div>
+              <div class="bar ideal"><i :style="{ width: pctBar(s.idealGain) }" /><span>{{ $t('Uno bueno: {v}', { v: gainText(s.idealGain) }) }}</span></div>
             </div>
             <div class="mods">
-              <span class="muted small">Mods que más te aportan · marca los que quieras exigir en la búsqueda:</span>
+              <span class="muted small">{{ $t('Mods que más te aportan · marca los que quieras exigir en la búsqueda:') }}</span>
               <div v-for="m in expanded[s.slot] ? s.mods : s.mods.slice(0, 6)" :key="m.id" :class="['mod', { req: isReq(s.slot, m.id) }]">
-                <label class="grow mchk" :title="isReq(s.slot, m.id) ? 'Obligatorio en la búsqueda' : 'Marcar como obligatorio'">
+                <label class="grow mchk" :title="isReq(s.slot, m.id) ? $t('Obligatorio en la búsqueda') : 'Marcar como obligatorio'">
                   <input type="checkbox" :checked="isReq(s.slot, m.id)" @change="toggleReq(s.slot, m.id)" />
-                  <span>{{ modShow(m.text) }}</span>
+                  <span>{{ $gm(modShow(m.text)) }}</span>
                 </label>
                 <input
-                  v-if="isReq(s.slot, m.id)" class="minv" type="text" inputmode="decimal" placeholder="mín."
-                  :title="'Valor mínimo del mod (vacío = cualquiera)'" :value="required[s.slot]?.[m.id] ?? ''"
+                  v-if="isReq(s.slot, m.id)" class="minv" type="text" inputmode="decimal" :placeholder="$t('mín.')"
+                  :title="$t('Valor mínimo del mod (vacío = cualquiera)')" :value="required[s.slot]?.[m.id] ?? ''"
                   @change="setMin(s.slot, m.id, ($event.target as HTMLInputElement).value)"
                 />
                 <b class="up">{{ gainText(m.gain) }}</b>
               </div>
               <button v-if="s.mods.length > 6" class="link small" @click="expanded = { ...expanded, [s.slot]: !expanded[s.slot] }">
-                {{ expanded[s.slot] ? 'Ver menos' : `Ver los ${s.mods.length} mods` }}
+                {{ expanded[s.slot] ? $t('Ver menos') : $t('Ver los {length} mods', { length: s.mods.length }) }}
               </button>
             </div>
             <div class="row actions">
               <button class="btn sm" :disabled="trade[s.slot]?.busy" @click="searchTrade(s)">
-                <Search />{{ trade[s.slot]?.busy ? 'Buscando…' : 'Buscar en el trade' }}
+                <Search />{{ trade[s.slot]?.busy ? $t('Buscando…') : $t('Buscar en el trade') }}
               </button>
-              <button v-if="trade[s.slot]?.url" class="btn sm ghost" @click="open(trade[s.slot]!.url!)"><ExternalLink />Abrir en la web</button>
+              <button v-if="trade[s.slot]?.url" class="btn sm ghost" @click="open(trade[s.slot]!.url!)"><ExternalLink />{{ $t('Abrir en la web') }}</button>
             </div>
             <template v-if="trade[s.slot] && !trade[s.slot].busy">
               <p v-if="trade[s.slot].error" class="error small">{{ trade[s.slot].error }}</p>
-              <p v-else-if="!trade[s.slot].results?.length" class="muted small">No hay objetos a la venta que cumplan la búsqueda{{ budgetSet ? ' con ese presupuesto' : '' }}.</p>
+              <p v-else-if="!trade[s.slot].results?.length" class="muted small">{{ $t('No hay objetos a la venta que cumplan la búsqueda{v}.', { v: budgetSet ? $t(' con ese presupuesto') : '' }) }}</p>
               <div v-else class="results">
                 <p class="muted small">
-                  {{ trade[s.slot].total }} a la venta{{ budgetSet ? ` por ${pob.budget.amount} ${pob.budget.currency || 'ex'} o menos` : '' }}.
-                  De los 20 {{ budgetSet ? 'que más se acercan a tu presupuesto' : 'más baratos' }}, ordenados por lo que te suben {{ kpiLabel }} según PoB:
+                  {{ $t('{v} a la venta{v2}. De los 20 {v3}, ordenados por lo que te suben {kpiLabel} según PoB:', { v: trade[s.slot].total, v2: budgetSet ? $t(' por {amount} {v} o menos', { amount: pob.budget.amount, v: pob.budget.currency || 'ex' }) : '', v3: budgetSet ? $t('que más se acercan a tu presupuesto') : $t('más baratos'), kpiLabel }) }}
                 </p>
                 <div v-for="(r, i) in trade[s.slot].results" :key="i" class="res" @mousemove="hoverAt(r.item, $event)" @mouseleave="hover = null">
                   <img v-if="itemArt(r.item)" :src="itemArt(r.item)!" class="thumb sm" alt="" />
-                  <span class="grow name" :style="{ color: RARITY_COLOR[r.item.rarity] }">{{ r.item.title || r.item.base }}</span>
+                  <span class="grow name" :style="{ color: RARITY_COLOR[r.item.rarity] }">{{ $gn(r.item.title || r.item.base) }}</span>
                   <b :class="r.gain === false ? 'muted' : r.gain > 0 ? 'up' : 'down'">{{ upText(r.gain) }}</b>
-                  <span class="price">{{ r.price ? `${r.price.amount} ${r.price.currency}` : 'sin precio' }}</span>
+                  <span class="price">{{ r.price ? `${r.price.amount} ${r.price.currency}` : $t('sin precio') }}</span>
                 </div>
               </div>
             </template>
           </div>
         </div>
         <p class="muted small">
-          La búsqueda pide los objetos con los mods que marques y al menos 2 de los que más te aportan (o los que falten hasta 2).
-          Usa la API oficial de trade respetando su límite de peticiones. Cada resultado se mide con PoB contra
-          tu objeto actual en ese hueco; "Abrir en la web" abre la misma búsqueda en pathofexile.com.
+          {{ $t('La búsqueda pide los objetos con los mods que marques y al menos 2 de los que más te aportan (o los que falten hasta 2). Usa la API oficial de trade respetando su límite de peticiones. Cada resultado se mide con PoB contra tu objeto actual en ese hueco; "Abrir en la web" abre la misma búsqueda en pathofexile.com.') }}
         </p>
       </template>
     </template>

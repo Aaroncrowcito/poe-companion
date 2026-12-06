@@ -20,6 +20,8 @@ import {
   visiblePosition,
   zoneHasLayouts,
 } from '../guideView'
+import { tr } from '../../../shared/i18n'
+import { gn } from '../i18n'
 
 const props = defineProps<{ embedded?: boolean }>()
 
@@ -94,10 +96,10 @@ watch(style, () => nextTick(reportRegion))
 
 const showGems = computed(() => game.value.features.pob && gems.show && nextGems.value.length > 0)
 const gemTitle = (x: (typeof nextGems.value)[number]) =>
-  `Con la próxima ${KIND_LABEL[x.kind].uncut} (nivel ${x.gem!.tier} o más) talla ${x.gem!.name}` +
-  (x.gem!.group ? ` (grupo: ${x.gem!.group})` : '') +
-  (x.after.length ? `.\nDespués: ${x.after.map((g) => `${g.name} (T${g.tier})`).join(', ')}` : '') +
-  '.\nClic: ya la tengo, pasa a la siguiente.'
+  tr('Con la próxima {uncut} (nivel {tier} o más) talla {gem}', { uncut: KIND_LABEL[x.kind].uncut, tier: x.gem!.tier, gem: gn(x.gem!.name) }) +
+  (x.gem!.group ? tr(' (grupo: {group})', { group: x.gem!.group }) : '') +
+  (x.after.length ? tr('.\nDespués: {list}', { list: x.after.map((g) => `${gn(g.name)} (T${g.tier})`).join(', ') }) : '') +
+  tr('.\nClic: ya la tengo, pasa a la siguiente.')
 
 const openPanel = () => api.openPanel('leveling')
 const openLayouts = () => api.openPanel('layouts')
@@ -105,16 +107,16 @@ const openLayouts = () => api.openPanel('layouts')
 
 <template>
   <div ref="boxEl" :class="['gbox', { embedded }]" :style="style">
-    <div class="head" :title="embedded ? '' : 'Arrastra para mover'" @mousedown.prevent="startDrag">
-      <span class="act">{{ actName || 'Campaña' }}</span>
+    <div class="head" :title="embedded ? '' : $t('Arrastra para mover')" @mousedown.prevent="startDrag">
+      <span class="act">{{ actName || $t('Campaña') }}</span>
       <span v-if="areaName" class="zone">{{ areaName }}</span>
-      <span v-if="lv.areaLevel" class="lvl">nv {{ lv.areaLevel }}</span>
+      <span v-if="lv.areaLevel" class="lvl">{{ $t('nv {areaLevel}', { areaLevel: lv.areaLevel }) }}</span>
       <span
         v-if="levelStatus"
         class="rec"
         :style="{ color: levelStatus.color }"
-        :title="`Nivel recomendado ${levelStatus.text} · tu personaje: ${levelStatus.lvl}`"
-        >rec {{ levelStatus.text }} · tú {{ levelStatus.lvl }}</span
+        :title="$t('Nivel recomendado {text} · tu personaje: {lvl}', { text: levelStatus.text, lvl: levelStatus.lvl })"
+        >{{ $t('rec {text} · tú {lvl}', { text: levelStatus.text, lvl: levelStatus.lvl }) }}</span
       >
       <span class="grow"></span>
       <span v-if="lv.actStartedAt !== undefined" class="time">{{ formatDuration(actTime) }}</span>
@@ -122,23 +124,23 @@ const openLayouts = () => api.openPanel('layouts')
 
     <div class="lines">
       <GuideLineView v-for="(l, i) in currentLines" :key="`${lv.page}-${i}`" :line="l" :bullets="bullets" />
-      <div v-if="isLastPage && !currentLines.length" class="done">¡Campaña completada!</div>
+      <div v-if="isLastPage && !currentLines.length" class="done">{{ $t('¡Campaña completada!') }}</div>
     </div>
 
     <div v-if="showGems" class="gems">
-      <span class="gl" title="Qué tallar con la próxima Uncut Gem de cada tipo, según tu build">Uncut</span>
+      <span class="gl" :title="$t('Qué tallar con la próxima Uncut Gem de cada tipo, según tu build')">{{ $t('Uncut') }}</span>
       <button v-for="x in nextGems" :key="x.kind" class="gem" :title="gemTitle(x)" @click="toggleTaken(x.gem!.name)">
         <span class="gk">{{ KIND_LABEL[x.kind].es }}</span>
-        <b :style="{ color: ATTR_COLOR[x.gem!.attr ?? ''] ?? '#d9d0c1' }">{{ x.gem!.name }}</b>
+        <b :style="{ color: ATTR_COLOR[x.gem!.attr ?? ''] ?? '#d9d0c1' }">{{ $gn(x.gem!.name) }}</b>
         <span class="gt">T{{ x.gem!.tier }}</span>
       </button>
     </div>
 
     <div class="nav">
-      <button title="Página anterior" @click="api.stepGuide(-1)">‹</button>
-      <button title="Abrir la guía completa (F2)" @click="openPanel">?</button>
-      <button title="Página siguiente" @click="api.stepGuide(1)">›</button>
-      <button v-if="zoneHasLayouts" class="lay" title="Layouts de esta zona (F3)" @click="openLayouts">▦</button>
+      <button :title="$t('Página anterior')" @click="api.stepGuide(-1)">‹</button>
+      <button :title="$t('Abrir la guía completa (F2)')" @click="openPanel">?</button>
+      <button :title="$t('Página siguiente')" @click="api.stepGuide(1)">›</button>
+      <button v-if="zoneHasLayouts" class="lay" :title="$t('Layouts de esta zona (F3)')" @click="openLayouts">▦</button>
       <span class="grow"></span>
       <span class="pg">{{ visiblePosition }}/{{ visibleCount }}</span>
     </div>

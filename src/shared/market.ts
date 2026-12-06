@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Economía: categorías y filas de precios de poe.ninja (PoE2), compartidas por el proceso principal y la ventana.
 
 export type MarketSource = 'exchange' | 'stash'
@@ -13,29 +14,29 @@ export interface MarketCategory {
 }
 
 export const MARKET_CATEGORIES: MarketCategory[] = [
-  { type: 'Currency', label: 'Moneda', group: 'General', source: 'exchange', slug: 'currency' },
-  { type: 'Fragments', label: 'Fragmentos', group: 'General', source: 'exchange', slug: 'fragments' },
-  { type: 'Abyss', label: 'Huesos abisales', group: 'General', source: 'exchange', slug: 'abyssal-bones' },
-  { type: 'UncutGems', label: 'Gemas sin tallar', group: 'General', source: 'exchange', slug: 'uncut-gems' },
-  { type: 'LineageSupportGems', label: 'Gemas de linaje', group: 'General', source: 'exchange', slug: 'lineage-support-gems' },
-  { type: 'Essences', label: 'Esencias', group: 'General', source: 'exchange', slug: 'essences' },
-  { type: 'SoulCores', label: 'Núcleos de alma', group: 'General', source: 'exchange', slug: 'soul-cores' },
-  { type: 'Idols', label: 'Ídolos', group: 'General', source: 'exchange', slug: 'idols' },
-  { type: 'Runes', label: 'Runas', group: 'General', source: 'exchange', slug: 'runes' },
-  { type: 'Ritual', label: 'Omens', group: 'General', source: 'exchange', slug: 'omens' },
-  { type: 'Expedition', label: 'Expedición', group: 'General', source: 'exchange', slug: 'expedition' },
-  { type: 'Delirium', label: 'Emociones líquidas', group: 'General', source: 'exchange', slug: 'liquid-emotions' },
-  { type: 'Breach', label: 'Catalizadores', group: 'General', source: 'exchange', slug: 'catalysts' },
+  { type: 'Currency', label: tr('Moneda'), group: 'General', source: 'exchange', slug: 'currency' },
+  { type: 'Fragments', label: tr('Fragmentos'), group: 'General', source: 'exchange', slug: 'fragments' },
+  { type: 'Abyss', label: tr('Huesos abisales'), group: 'General', source: 'exchange', slug: 'abyssal-bones' },
+  { type: 'UncutGems', label: tr('Gemas sin tallar'), group: 'General', source: 'exchange', slug: 'uncut-gems' },
+  { type: 'LineageSupportGems', label: tr('Gemas de linaje'), group: 'General', source: 'exchange', slug: 'lineage-support-gems' },
+  { type: 'Essences', label: tr('Esencias'), group: 'General', source: 'exchange', slug: 'essences' },
+  { type: 'SoulCores', label: tr('Núcleos de alma'), group: 'General', source: 'exchange', slug: 'soul-cores' },
+  { type: 'Idols', label: tr('Ídolos'), group: 'General', source: 'exchange', slug: 'idols' },
+  { type: 'Runes', label: tr('Runas'), group: 'General', source: 'exchange', slug: 'runes' },
+  { type: 'Ritual', label: tr('Augurios'), group: 'General', source: 'exchange', slug: 'omens' },
+  { type: 'Expedition', label: tr('Expedición'), group: 'General', source: 'exchange', slug: 'expedition' },
+  { type: 'Delirium', label: tr('Emociones líquidas'), group: 'General', source: 'exchange', slug: 'liquid-emotions' },
+  { type: 'Breach', label: tr('Catalizadores'), group: 'General', source: 'exchange', slug: 'catalysts' },
   { type: 'Verisium', label: 'Verisium', group: 'General', source: 'exchange', slug: 'verisium' },
-  { type: 'UniqueWeapons', label: 'Armas únicas', group: 'Equipo', source: 'stash', slug: 'unique-weapons' },
-  { type: 'UniqueArmours', label: 'Armaduras únicas', group: 'Equipo', source: 'stash', slug: 'unique-armours' },
-  { type: 'UniqueAccessories', label: 'Accesorios únicos', group: 'Equipo', source: 'stash', slug: 'unique-accessories' },
-  { type: 'UniqueFlasks', label: 'Frascos únicos', group: 'Equipo', source: 'stash', slug: 'unique-flasks' },
-  { type: 'UniqueCharms', label: 'Amuletos de carga únicos', group: 'Equipo', source: 'stash', slug: 'unique-charms' },
-  { type: 'UniqueJewels', label: 'Joyas únicas', group: 'Equipo', source: 'stash', slug: 'unique-jewels' },
-  { type: 'UniqueRelics', label: 'Reliquias únicas', group: 'Equipo', source: 'stash', slug: 'unique-relics' },
-  { type: 'UniqueTablets', label: 'Tablillas únicas', group: 'Atlas', source: 'stash', slug: 'unique-tablets' },
-  { type: 'PrecursorTablets', label: 'Tablillas precursoras', group: 'Atlas', source: 'stash', slug: 'precursor-tablets' },
+  { type: 'UniqueWeapons', label: tr('Armas únicas'), group: 'Equipo', source: 'stash', slug: 'unique-weapons' },
+  { type: 'UniqueArmours', label: tr('Armaduras únicas'), group: 'Equipo', source: 'stash', slug: 'unique-armours' },
+  { type: 'UniqueAccessories', label: tr('Accesorios únicos'), group: 'Equipo', source: 'stash', slug: 'unique-accessories' },
+  { type: 'UniqueFlasks', label: tr('Frascos únicos'), group: 'Equipo', source: 'stash', slug: 'unique-flasks' },
+  { type: 'UniqueCharms', label: tr('Fetiches únicos'), group: 'Equipo', source: 'stash', slug: 'unique-charms' },
+  { type: 'UniqueJewels', label: tr('Joyas únicas'), group: 'Equipo', source: 'stash', slug: 'unique-jewels' },
+  { type: 'UniqueRelics', label: tr('Reliquias únicas'), group: 'Equipo', source: 'stash', slug: 'unique-relics' },
+  { type: 'UniqueTablets', label: tr('Tablillas únicas'), group: 'Atlas', source: 'stash', slug: 'unique-tablets' },
+  { type: 'PrecursorTablets', label: tr('Tablillas precursoras'), group: 'Atlas', source: 'stash', slug: 'precursor-tablets' },
 ]
 
 export interface MarketRow {

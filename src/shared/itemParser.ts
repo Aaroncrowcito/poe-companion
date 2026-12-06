@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Parser del texto que PoE2 copia al portapapeles con Ctrl+C / Ctrl+Alt+C.
 // Puro y sin dependencias para poder testearlo con muestras reales.
 
@@ -106,7 +107,7 @@ function parseRarity(value: string): Rarity {
 
 export function parseItem(rawText: string): ParsedItem {
   const raw = rawText.replace(/\r\n/g, '\n').trim()
-  if (!looksLikeItem(raw)) throw new ItemParseError('El portapapeles no contiene un objeto de PoE2')
+  if (!looksLikeItem(raw)) throw new ItemParseError(tr('El portapapeles no contiene un objeto de PoE2'))
 
   const sections = raw
     .split(new RegExp(`^${SEPARATOR}$`, 'm'))

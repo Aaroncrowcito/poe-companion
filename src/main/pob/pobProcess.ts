@@ -1,6 +1,7 @@
 // Proceso aparte (utilityProcess) donde corre el motor de Path of Building. Así un cálculo
 // largo o un fallo del motor nunca bloquea ni tumba la app.
 import { LuaHost } from './luaHost'
+import { tr } from '../../shared/i18n'
 
 interface Req {
   id: number
@@ -38,7 +39,7 @@ port.on('message', (e) => {
       host.boot(m.bridge!)
       port.postMessage({ id: m.id, ok: true })
     } else {
-      if (!host) throw new Error('El motor no está arrancado')
+      if (!host) throw new Error(tr('El motor no está arrancado'))
       port.postMessage({ id: m.id, ok: true, result: host.call(m.fn!, m.args) })
       if (HEAVY.has(m.fn!)) collectSoon()
     }

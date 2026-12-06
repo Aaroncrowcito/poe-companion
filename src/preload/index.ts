@@ -69,6 +69,8 @@ const api = {
   },
 
   /** Precios de poe.ninja de una categoría de Economía (en divinas). */
+  /** Categoría de poe.ninja de cada objeto de intercambio (para saber de qué tipo es cada pestaña). */
+  marketCategories: (league: string): Promise<Record<string, string>> => ipcRenderer.invoke('ninja:categories', league),
   market: (league: string, type: string, force = false): Promise<MarketOverview> => ipcRenderer.invoke('ninja:overview', league, type, force),
 
   hideOverlay: () => ipcRenderer.invoke('overlay:hide'),

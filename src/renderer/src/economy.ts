@@ -16,6 +16,7 @@ import {
   type Valuation,
   type ValuedItem,
 } from '../../shared/economy'
+import { tr } from '../../shared/i18n'
 
 const KEY = {
   account: 'economy.account',
@@ -61,12 +62,12 @@ export async function scanAccount(account: string, league: string, progress: Pro
     return r as { total: number; result: string[] }
   }
 
-  progress('Buscando tus objetos en trade…')
+  progress(tr('Buscando tus objetos en trade…'))
   const all = await search()
   if (all.total > all.result.length) {
     // Trade enseña 100 por búsqueda: se parte por categorías (y subcategorías si hace falta).
     for (const b of CATEGORY_BUCKETS) {
-      progress(`Hay ${all.total} objetos: buscando por categorías (${b.id})…`)
+      progress(tr('Hay {total} objetos: buscando por categorías ({id})…', { total: all.total, id: b.id }))
       const r = await search(b.id)
       if (r.total <= r.result.length) continue
       for (const sub of b.sub ?? []) {
@@ -90,7 +91,7 @@ export async function scanAccount(account: string, league: string, progress: Pro
   let done = 0
   for (const [q, ids] of byQuery) {
     for (let i = 0; i < ids.length; i += 10) {
-      progress(`Leyendo objetos ${done + 1}–${Math.min(done + 10, found.size)} de ${found.size}…`)
+      progress(tr('Leyendo objetos {v}–{v2} de {size}…', { v: done + 1, v2: Math.min(done + 10, found.size), size: found.size }))
       const r = await api.trade.fetch(ids.slice(i, i + 10), q)
       for (const x of r.result ?? []) {
         const it = fromTrade(x)

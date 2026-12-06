@@ -7,6 +7,7 @@ import { api } from '../../store'
 import { pob, type BuildSlot } from '../../pob/state'
 import { applyEdit, editBusy } from '../../pob/edit'
 import type { PobConfigOption, PobConfigSection, PobSummary } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 
@@ -28,65 +29,65 @@ watch(
 )
 
 const SECTION_ES: Record<string, string> = {
-  General: 'General', 'Skill Options': 'Opciones de habilidades', 'When In Combat': 'En combate',
-  'For Effective DPS': 'Para el DPS efectivo', 'Enemy Stats': 'Enemigo', 'Quest Rewards': 'Recompensas de misiones',
-  'Custom Modifiers': 'Modificadores propios', 'Map Modifiers and Player Debuffs': 'Mods de mapa y penalizaciones',
+  General: 'General', 'Skill Options': tr('Opciones de habilidades'), 'When In Combat': tr('En combate'),
+  'For Effective DPS': tr('Para el DPS efectivo'), 'Enemy Stats': tr('Enemigo'), 'Quest Rewards': tr('Recompensas de misiones'),
+  'Custom Modifiers': tr('Modificadores propios'), 'Map Modifiers and Player Debuffs': tr('Mods de mapa y penalizaciones'),
 }
 const LABEL_ES: Record<string, string> = {
-  'Elemental Resistance penalty': 'Penalización de resistencias',
-  'Ailment calculation mode': 'Cálculo de estados alterados',
-  'Cooldown calculation mode': 'Cálculo de recargas',
-  'EHP calc unlucky': 'EHP con mala suerte',
-  'Boosted calc mode': 'Cálculo con potenciadores',
-  'Ignore Jewel Limits': 'Ignorar límites de joyas',
-  'Are you Sprinting?': '¿Vas corriendo (sprint)?',
-  'Enemy Physical Damage Reduction': 'Reducción de daño físico del enemigo',
-  'Enemy Armour': 'Armadura del enemigo',
-  'Enemy Evasion': 'Evasión del enemigo',
-  'Enemy Fire Resistance': 'Resistencia al fuego del enemigo',
-  'Enemy Cold Resistance': 'Resistencia al frío del enemigo',
-  'Enemy Lightning Resistance': 'Resistencia al rayo del enemigo',
-  'Enemy Chaos Resistance': 'Resistencia al caos del enemigo',
-  'Enemy Block Chance': 'Prob. de bloqueo del enemigo',
-  'Is the enemy a Boss?': '¿El enemigo es un jefe?',
-  'Enemy Level': 'Nivel del enemigo',
-  'Are you always on Full Life?': '¿Siempre con la vida llena?',
-  'Are you always on Low Life?': '¿Siempre con poca vida?',
-  'Is the enemy Shocked?': '¿Enemigo electrocutado?',
-  'Is the enemy Ignited?': '¿Enemigo ardiendo?',
-  'Is the enemy Chilled?': '¿Enemigo helado?',
-  'Is the enemy Frozen?': '¿Enemigo congelado?',
-  'Is the enemy Poisoned?': '¿Enemigo envenenado?',
-  'Is the enemy Bleeding?': '¿Enemigo sangrando?',
-  'Is the enemy Blinded?': '¿Enemigo cegado?',
-  'Is the enemy Intimidated?': '¿Enemigo intimidado?',
-  'Is the enemy Unnerved?': '¿Enemigo acobardado?',
-  'Is the enemy Rare or Unique?': '¿Enemigo raro o único?',
-  'Have you Killed Recently?': '¿Has matado hace poco?',
-  'Have you been Hit Recently?': '¿Te han golpeado hace poco?',
-  'Are you Leeching?': '¿Estás robando vida/maná?',
-  'Are you Stationary?': '¿Estás quieto?',
-  'Are you Moving?': '¿Te estás moviendo?',
-  'Use Power Charges?': '¿Usar cargas de poder?',
-  'Use Frenzy Charges?': '¿Usar cargas de frenesí?',
-  'Use Endurance Charges?': '¿Usar cargas de aguante?',
+  'Elemental Resistance penalty': tr('Penalización de resistencias'),
+  'Ailment calculation mode': tr('Cálculo de estados alterados'),
+  'Cooldown calculation mode': tr('Cálculo de recargas'),
+  'EHP calc unlucky': tr('EHP con mala suerte'),
+  'Boosted calc mode': tr('Cálculo con potenciadores'),
+  'Ignore Jewel Limits': tr('Ignorar límites de joyas'),
+  'Are you Sprinting?': tr('¿Vas corriendo (sprint)?'),
+  'Enemy Physical Damage Reduction': tr('Reducción de daño físico del enemigo'),
+  'Enemy Armour': tr('Armadura del enemigo'),
+  'Enemy Evasion': tr('Evasión del enemigo'),
+  'Enemy Fire Resistance': tr('Resistencia al fuego del enemigo'),
+  'Enemy Cold Resistance': tr('Resistencia al hielo del enemigo'),
+  'Enemy Lightning Resistance': tr('Resistencia al rayo del enemigo'),
+  'Enemy Chaos Resistance': tr('Resistencia al caos del enemigo'),
+  'Enemy Block Chance': tr('Prob. de bloqueo del enemigo'),
+  'Is the enemy a Boss?': tr('¿El enemigo es un jefe?'),
+  'Enemy Level': tr('Nivel del enemigo'),
+  'Are you always on Full Life?': tr('¿Siempre con la vida llena?'),
+  'Are you always on Low Life?': tr('¿Siempre con poca vida?'),
+  'Is the enemy Shocked?': tr('¿Enemigo electrocutado?'),
+  'Is the enemy Ignited?': tr('¿Enemigo ardiendo?'),
+  'Is the enemy Chilled?': tr('¿Enemigo helado?'),
+  'Is the enemy Frozen?': tr('¿Enemigo congelado?'),
+  'Is the enemy Poisoned?': tr('¿Enemigo envenenado?'),
+  'Is the enemy Bleeding?': tr('¿Enemigo sangrando?'),
+  'Is the enemy Blinded?': tr('¿Enemigo cegado?'),
+  'Is the enemy Intimidated?': tr('¿Enemigo intimidado?'),
+  'Is the enemy Unnerved?': tr('¿Enemigo acobardado?'),
+  'Is the enemy Rare or Unique?': tr('¿Enemigo raro o único?'),
+  'Have you Killed Recently?': tr('¿Has matado hace poco?'),
+  'Have you been Hit Recently?': tr('¿Te han golpeado hace poco?'),
+  'Are you Leeching?': tr('¿Estás robando vida/maná?'),
+  'Are you Stationary?': tr('¿Estás quieto?'),
+  'Are you Moving?': tr('¿Te estás moviendo?'),
+  'Use Power Charges?': tr('¿Usar cargas de poder?'),
+  'Use Frenzy Charges?': tr('¿Usar cargas de frenesí?'),
+  'Use Endurance Charges?': tr('¿Usar cargas de aguante?'),
 }
-const CHARGE_ES: Record<string, string> = { Power: 'poder', Frenzy: 'frenesí', Endurance: 'aguante' }
+const CHARGE_ES: Record<string, string> = { Power: tr('poder'), Frenzy: tr('frenesí'), Endurance: tr('aguante') }
 function label(o: PobConfigOption): string {
   const l = o.label
   if (LABEL_ES[l]) return LABEL_ES[l]
   let m = /^Do you use (Power|Frenzy|Endurance) Charges\?$/.exec(l)
-  if (m) return `¿Usas cargas de ${CHARGE_ES[m[1]]}?`
+  if (m) return tr('¿Usas cargas de {v}?', { v: CHARGE_ES[m[1]] })
   m = /^# of (Power|Frenzy|Endurance) Charges \(if not maximum\)$/.exec(l)
-  if (m) return `Cargas de ${CHARGE_ES[m[1]]} (si no son el máximo)`
+  if (m) return tr('Cargas de {v} (si no son el máximo)', { v: CHARGE_ES[m[1]] })
   m = /^Do you have (.+)\?$/.exec(l)
-  if (m) return `¿Tienes ${m[1]}?`
+  if (m) return tr('¿Tienes {v}?', { v: m[1] })
   m = /^Are you (.+)\?$/.exec(l)
-  if (m) return `¿Estás ${m[1]}?`
+  if (m) return tr('¿Estás {v}?', { v: m[1] })
   m = /^Is the enemy (.+)\?$/.exec(l)
-  if (m) return `¿El enemigo está ${m[1]}?`
+  if (m) return tr('¿El enemigo está {v}?', { v: m[1] })
   m = /^Have you (.+) Recently\?$/.exec(l)
-  if (m) return `¿Has ${m[1]} hace poco?`
+  if (m) return tr('¿Has {v} hace poco?', { v: m[1] })
   return l
 }
 
@@ -123,11 +124,11 @@ function onNum(o: PobConfigOption, e: Event) {
     <div class="top">
       <div class="search">
         <Search />
-        <input v-model="q" placeholder="Buscar opción…" />
+        <input v-model="q" :placeholder="$t('Buscar opción…')" />
       </div>
-      <span class="muted small">Solo salen las opciones que cambian algo en esta build. Los nombres vienen de Path of Building.</span>
+      <span class="muted small">{{ $t('Solo salen las opciones que cambian algo en esta build. Los nombres vienen de Path of Building.') }}</span>
       <span class="grow" />
-      <span v-if="editBusy" class="muted small">Calculando…</span>
+      <span v-if="editBusy" class="muted small">{{ $t('Calculando…') }}</span>
     </div>
     <p v-if="error" class="error small">{{ error }}</p>
     <div class="secs">
@@ -143,7 +144,7 @@ function onNum(o: PobConfigOption, e: Event) {
         </div>
       </section>
     </div>
-    <p v-if="!shown.length && !error" class="muted">Cargando opciones…</p>
+    <p v-if="!shown.length && !error" class="muted">{{ $t('Cargando opciones…') }}</p>
   </div>
 </template>
 

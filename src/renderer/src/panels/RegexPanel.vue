@@ -12,6 +12,8 @@ import {
 import type { RegexPreset } from '../../../shared/settings'
 import ModList from '../components/regex/ModList.vue'
 import { DATA, resetTab, rx, type RegexTab } from '../regex/state'
+import { tr } from '../../../shared/i18n'
+import { locale } from '../i18n'
 
 const TABS: { id: RegexTab; label: string; en: string }[] = [
   { id: 'vendor', label: 'Vendedor', en: 'Vendor' },
@@ -23,7 +25,8 @@ const TABS: { id: RegexTab; label: string; en: string }[] = [
 ]
 const d = computed(() => DATA[rx.lang])
 /** Texto de la interfaz en el idioma elegido (el mismo que el del juego). */
-const L = (es: string, en: string) => (rx.lang === 'en' ? en : es)
+// Textos de la pantalla en el idioma de la app (las búsquedas, en el del juego: rx.lang).
+const L = (es: string, en: string) => (locale.value === 'en' ? en : es)
 const tabLabel = (t: { label: string; en: string }) => L(t.label, t.en)
 
 // --- búsqueda manual (pestaña Guardados) ---
@@ -92,7 +95,7 @@ const relicSuffixes = computed(() => d.value.relic.filter((m) => m.gen === 'suff
 const TABLET_LABEL: Record<string, [string, string]> = {
   irradiated: ['Irradiada', 'Irradiated'], ritual: ['Ritual', 'Ritual'], delirium: ['Delirio', 'Delirium'],
   breach: ['Brecha', 'Breach'], abyss: ['Abismo', 'Abyss'], temple: ['Templo', 'Temple'],
-  overseer: ['Supervisor', 'Overseer'], expedition: ['Expedición', 'Expedition'],
+  overseer: ['Supervisor', 'Overseer'], expedition: [tr('Expedición'), 'Expedition'],
 }
 const tabletLabel = (id: string, name: string) => (TABLET_LABEL[id] ? L(...TABLET_LABEL[id]) : name)
 
@@ -110,7 +113,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
 <template>
   <div class="regex">
     <div class="head">
-      <h2>Regex</h2>
+      <h2>{{ $t('Regex') }}</h2>
       <div class="tabs">
         <button v-for="t in TABS" :key="t.id" :class="{ on: rx.tab === t.id }" @click="rx.tab = t.id">{{ tabLabel(t) }}</button>
       </div>
@@ -118,8 +121,8 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
       <label class="lang" :title="L('Idioma en el que juegas: la búsqueda tiene que coincidir con el texto del juego', 'Your game language: the search must match the game text')">
         {{ L('Idioma del juego', 'Game language') }}
         <select v-model="rx.lang">
-          <option value="en">English</option>
-          <option value="es">Español</option>
+          <option value="en">{{ $t('English') }}</option>
+          <option value="es">{{ $t('Español') }}</option>
         </select>
       </label>
     </div>
@@ -129,7 +132,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
       <input class="out" :value="result" readonly :placeholder="L('Elige opciones abajo para generar la búsqueda', 'Pick options below to build the search')" @focus="($event.target as HTMLInputElement).select()" />
       <span :class="['len', { bad: tooLong }]">{{ result.length }} / {{ REGEX_LIMIT }}</span>
       <button class="btn primary" :disabled="!result" @click="copy(result)"><Copy />{{ copied ? L('¡Copiado!', 'Copied!') : L('Copiar', 'Copy') }}</button>
-      <button v-if="mode === 'overlay'" class="btn" :disabled="!result" @click="api.pasteRegex(result)">{{ L('Pegar en el stash', 'Paste in stash') }}</button>
+      <button v-if="mode === 'overlay'" class="btn" :disabled="!result" @click="api.pasteRegex(result)">{{ L('Pegar en el alijo', 'Paste in stash') }}</button>
       <template v-if="rx.tab !== 'saved'">
         <template v-if="naming">
           <input v-model="newName" class="name" :placeholder="L('Nombre', 'Name')" @keydown.enter="save" />
@@ -141,7 +144,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
     </div>
     <div class="row opts">
       <label class="row"><input v-model="rx.autoCopy" type="checkbox" /> {{ L('Copiar automáticamente', 'Copy automatically') }}</label>
-      <span v-if="tooLong" class="error small">{{ L(`Pasa del límite del juego (${REGEX_LIMIT} caracteres): quita opciones o activa el redondeo.`, `Over the game limit (${REGEX_LIMIT} characters): remove options or turn on rounding.`) }}</span>
+      <span v-if="tooLong" class="error small">{{ L($t('Pasa del límite del juego ({REGEX_LIMIT} caracteres): quita opciones o activa el redondeo.', { REGEX_LIMIT }), `Over the game limit (${REGEX_LIMIT} characters): remove options or turn on rounding.`) }}</span>
     </div>
 
     <!-- ===== Vendedor ===== -->
@@ -214,7 +217,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
         </div>
       </div>
       <div class="row modes">
-        <h3 class="grow">Mods <span class="muted small">{{ L('✓ los quiero · ✕ los evito', '✓ want · ✕ avoid') }}</span></h3>
+        <h3 class="grow">{{ $t('Mods') }} <span class="muted small">{{ L('✓ los quiero · ✕ los evito', '✓ want · ✕ avoid') }}</span></h3>
         <span class="muted small">{{ L('Si quiero varios:', 'If I want several:') }}</span>
         <div class="seg">
           <button :class="{ on: rx.waystone.wantMode === 'any' }" @click="rx.waystone.wantMode = 'any'">{{ L('Cualquiera', 'Any') }}</button>
@@ -228,7 +231,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
     <section v-else-if="rx.tab === 'tablet'">
       <div class="cols">
         <div class="box wide">
-          <h3>{{ L('Tipo de tablet', 'Tablet type') }}</h3>
+          <h3>{{ L('Tipo de tablilla', 'Tablet type') }}</h3>
           <div class="chips">
             <button
               v-for="(name, id) in d.tabletTypes"
@@ -249,7 +252,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
         </div>
       </div>
       <div class="row modes">
-        <h3 class="grow">Mods</h3>
+        <h3 class="grow">{{ $t('Mods') }}</h3>
         <span class="muted small">{{ L('Si eliges varios:', 'If you pick several:') }}</span>
         <div class="seg">
           <button :class="{ on: rx.tablet.wantMode === 'any' }" @click="rx.tablet.wantMode = 'any'">{{ L('Cualquiera', 'Any') }}</button>
@@ -291,7 +294,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
       <p class="muted small">{{ L('Busca objetos de una base concreta (p. ej. para craftear o vender).', 'Finds items of a specific base (e.g. to craft or sell).') }}</p>
       <div class="cols">
         <div class="box wide">
-          <h3>Bases</h3>
+          <h3>{{ $t('Bases') }}</h3>
           <input v-model="baseQuery" :placeholder="L('Escribe una base…', 'Type a base: Stellar Amulet, Expert Leather Vest…')" />
           <div v-if="baseMatches.length" class="suggest">
             <button v-for="b in baseMatches" :key="b.name" @click="rx.item.bases = [...rx.item.bases, b.name]; baseQuery = ''">
@@ -320,15 +323,13 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
     <section v-else>
       <h3>{{ L('Búsquedas guardadas', 'Saved searches') }}</h3>
       <p v-if="!presets.length" class="muted small">
-        <template v-if="rx.lang === 'en'">None yet. Build one in another tab and press <Save class="inline" /> to save it; here you can give it a hotkey
-        that pastes it into the stash search.</template>
-        <template v-else>Aún no hay ninguna. Genera una en otra pestaña y pulsa <Save class="inline" /> para guardarla; aquí puedes darle un atajo
-        que la pega en la búsqueda del stash.</template>
+        <template v-if="locale === 'en'">None yet. Build one in another tab and press <Save class="inline" /> to save it; here you can give it a hotkey that pastes it into the stash search.</template>
+        <template v-else>{{ $t('Aún no hay ninguna. Genera una en otra pestaña y pulsa') }} <Save class="inline" /> {{ $t('para guardarla; aquí puedes darle un atajo que la pega en la búsqueda del alijo.') }}</template>
       </p>
       <div v-for="p in presets" :key="p.id" class="card preset">
         <div class="row">
           <b class="grow">{{ p.name }}</b>
-          <input :value="p.hotkey ?? ''" style="width: 130px" :placeholder="L('Atajo (Shift+1)', 'Hotkey (Shift+1)')" :title="L('Atajo que pega este regex en la búsqueda del stash', 'Hotkey that pastes this regex into the stash search')" @change="setHotkey(p, ($event.target as HTMLInputElement).value)" />
+          <input :value="p.hotkey ?? ''" style="width: 130px" :placeholder="L('Atajo (Shift+1)', 'Hotkey (Shift+1)')" :title="L('Atajo que pega este regex en la búsqueda del alijo', 'Hotkey that pastes this regex into the stash search')" @change="setHotkey(p, ($event.target as HTMLInputElement).value)" />
           <button class="btn sm" @click="copy(p.regex)">{{ L('Copiar', 'Copy') }}</button>
           <button v-if="mode === 'overlay'" class="btn sm" @click="api.pasteRegex(p.regex)">{{ L('Pegar', 'Paste') }}</button>
           <button class="btn sm ghost" @click="removePreset(p.id)">✕</button>
@@ -347,7 +348,7 @@ const similarCount = computed(() => similarBases(d.value, rx.item.bases).length)
     </section>
 
     <p class="muted small credits">
-      {{ L('Inspirado en', 'Inspired by') }} <a href="#" @click.prevent="api.openExternal('https://poe2.re')">poe2.re</a>.
+      {{ L('Inspirado en', 'Inspired by') }} <a href="#" @click.prevent="api.openExternal('https://poe2.re')">{{ $t('poe2.re') }}</a>.
       {{ L('Los mods salen de los archivos del juego (inglés y español).', 'Mods come from the game files (English and Spanish).') }}
     </p>
   </div>

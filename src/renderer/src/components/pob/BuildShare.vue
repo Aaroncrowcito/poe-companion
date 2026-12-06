@@ -8,6 +8,7 @@ import { pob, type BuildSlot } from '../../pob/state'
 import { classArt } from '../../pob/itemArt'
 import { slotLabel } from '../../pob/labels'
 import type { PobSummary } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 const emit = defineEmits<{ close: [] }>()
@@ -19,16 +20,16 @@ const nf = (v: number, d = 0) => v.toLocaleString('es-ES', { minimumFractionDigi
 const who = computed(() => (s.value.ascendancy && s.value.ascendancy !== 'None' ? s.value.ascendancy : s.value.className))
 const dps = computed(() => n('FullDPS') || n('CombinedDPS') || n('TotalDPS') || n('TotalDot'))
 const RES = [
-  { k: 'Fire', l: 'Fuego', c: '#e0703f' }, { k: 'Cold', l: 'Frío', c: '#5fa8e0' }, { k: 'Lightning', l: 'Rayo', c: '#e8d34f' }, { k: 'Chaos', l: 'Caos', c: '#b061c9' },
+  { k: 'Fire', l: tr('Fuego'), c: '#e0703f' }, { k: 'Cold', l: tr('Hielo'), c: '#5fa8e0' }, { k: 'Lightning', l: tr('Rayo'), c: '#e8d34f' }, { k: 'Chaos', l: tr('Caos'), c: '#b061c9' },
 ]
 const kpis = computed(() =>
   [
     { l: 'DPS', v: dps.value, gold: true },
-    { l: 'Vida', v: n('Life') },
-    { l: 'Escudo', v: n('EnergyShield') },
-    { l: 'Maná', v: n('Mana') },
+    { l: tr('Vida'), v: n('Life') },
+    { l: tr('Escudo'), v: n('EnergyShield') },
+    { l: tr('Maná'), v: n('Mana') },
     { l: 'EHP', v: n('TotalEHP') },
-    { l: 'Espíritu', v: n('Spirit') },
+    { l: tr('Espíritu'), v: n('Spirit') },
   ].filter((k) => k.v > 1),
 )
 const mainGems = computed(() => {
@@ -45,16 +46,16 @@ const markdown = computed(() => {
   L.push(`## ${who.value} · nivel ${s.value.level}${s.value.mainSkill ? ` · ${s.value.mainSkill}` : ''}`)
   L.push('')
   L.push(kpis.value.map((k) => `**${k.l}** ${nf(k.v)}`).join(' · '))
-  L.push(`Resistencias: ${RES.map((r) => `${r.l} ${r.k === 'Chaos' && raw.value.ChaosInoculation ? 'inmune' : nf(n(r.k + 'Resist')) + ' %'}`).join(' / ')}`)
+  L.push(`${tr('Resistencias')}: ${RES.map((r) => `${r.l} ${r.k === 'Chaos' && raw.value.ChaosInoculation ? tr('inmune') : nf(n(r.k + 'Resist')) + ' %'}`).join(' / ')}`)
   if (mainGems.value.length) {
-    L.push('', '**Habilidad principal**', mainGems.value.map((g) => `${g.name}${g.support ? '' : ` (${g.level}/${g.quality})`}`).join(' + '))
+    L.push('', `**${tr('Habilidad principal')}**`, mainGems.value.map((g) => `${g.name}${g.support ? '' : ` (${g.level}/${g.quality})`}`).join(' + '))
   }
   if (keystones.value.length) L.push('', `**Piedras angulares:** ${keystones.value.join(', ')}`)
   if (items.value.length) {
-    L.push('', '**Equipo**')
+    L.push('', `**${tr('Equipo')}**`)
     for (const it of items.value) L.push(`- ${slotLabel(it.slot ?? '')}: ${it.title || it.name}${it.title && it.base ? ` (${it.base})` : ''}`)
   }
-  L.push('', '_Hecho con PoE Companion · cálculos de Path of Building_')
+  L.push('', tr('_Hecho con PoE Companion · cálculos de Path of Building_'))
   return L.join('\n')
 })
 
@@ -73,18 +74,18 @@ async function image(mode: 'copy' | 'save') {
   if (typeof res === 'string') {
     const bytes = Uint8Array.from(atob(res), (c) => c.charCodeAt(0))
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })])
-    flash('Imagen copiada')
-  } else if (res) flash('Imagen guardada')
+    flash(tr('Imagen copiada'))
+  } else if (res) flash(tr('Imagen guardada'))
 }
 async function copyMd() {
   await navigator.clipboard.writeText(markdown.value)
-  flash('Markdown copiado')
+  flash(tr('Markdown copiado'))
 }
 async function copyCode() {
   const b = pob[props.slot]
   if (!b) return
   await navigator.clipboard.writeText(await api.pob.encode(b.xml))
-  flash('Código copiado')
+  flash(tr('Código copiado'))
 }
 </script>
 
@@ -92,10 +93,10 @@ async function copyCode() {
   <div class="back" @click.self="emit('close')">
     <div class="modal">
       <div class="mh">
-        <b>Compartir la build</b>
+        <b>{{ $t('Compartir la build') }}</b>
         <span class="grow" />
         <span v-if="msg" class="ok small">{{ msg }}</span>
-        <button class="x" title="Cerrar" @click="emit('close')"><X /></button>
+        <button class="x" :title="$t('Cerrar')" @click="emit('close')"><X /></button>
       </div>
 
       <div ref="card" class="card-x">
@@ -103,41 +104,41 @@ async function copyCode() {
           <img v-if="classArt(s.className, s.ascendancy)" :src="classArt(s.className, s.ascendancy)!" class="pt" alt="" />
           <div>
             <div class="nm">{{ who }}</div>
-            <div class="sub">{{ s.className }} · nivel {{ s.level }}<template v-if="s.mainSkill"> · {{ s.mainSkill }}</template></div>
+            <div class="sub">{{ $gn(s.className) }} {{ $t('· nivel') }} {{ s.level }}<template v-if="s.mainSkill"> · {{ $gn(s.mainSkill) }}</template></div>
           </div>
         </div>
         <div class="kp">
           <div v-for="k in kpis" :key="k.l" :class="{ gold: k.gold }"><span>{{ k.l }}</span><b>{{ nf(k.v) }}</b></div>
         </div>
         <div class="rs">
-          <div v-for="r in RES" :key="r.k" :style="{ '--c': r.c }"><span>{{ r.l }}</span><b>{{ r.k === 'Chaos' && raw.ChaosInoculation ? 'Inmune' : nf(n(r.k + 'Resist')) + ' %' }}</b></div>
+          <div v-for="r in RES" :key="r.k" :style="{ '--c': r.c }"><span>{{ r.l }}</span><b>{{ r.k === 'Chaos' && raw.ChaosInoculation ? $t('Inmune') : nf(n(r.k + 'Resist')) + ' %' }}</b></div>
         </div>
         <div class="cols">
           <div v-if="mainGems.length">
-            <h5>Habilidad principal</h5>
-            <div v-for="(g, i) in mainGems" :key="i" :class="['gm', { sup: g.support }]">{{ g.name }}<span v-if="!g.support"> {{ g.level }}/{{ g.quality }}</span></div>
+            <h5>{{ $t('Habilidad principal') }}</h5>
+            <div v-for="(g, i) in mainGems" :key="i" :class="['gm', { sup: g.support }]">{{ $gn(g.name) }}<span v-if="!g.support"> {{ g.level }}/{{ g.quality }}</span></div>
           </div>
           <div v-if="keystones.length">
-            <h5>Piedras angulares</h5>
+            <h5>{{ $t('Piedras angulares') }}</h5>
             <div v-for="k in keystones" :key="k" class="gm">{{ k }}</div>
           </div>
         </div>
         <div v-if="items.length" class="its">
-          <h5>Equipo</h5>
+          <h5>{{ $t('Equipo') }}</h5>
           <div class="ig">
             <div v-for="it in items" :key="it.slot" :class="['it', (it.rarity || '').toLowerCase()]">
-              <span class="sl">{{ slotLabel(it.slot ?? '') }}</span>{{ it.title || it.name }}
+              <span class="sl">{{ slotLabel(it.slot ?? '') }}</span>{{ $gn(it.title || it.name) }}
             </div>
           </div>
         </div>
-        <div class="ft">PoE Companion · cálculos de Path of Building</div>
+        <div class="ft">{{ $t('PoE Companion · cálculos de Path of Building') }}</div>
       </div>
 
       <div class="acts">
-        <button class="btn primary" @click="image('copy')"><Copy />Copiar imagen</button>
-        <button class="btn" @click="image('save')"><ImageDown />Guardar PNG</button>
-        <button class="btn" @click="copyMd"><FileText />Copiar Markdown</button>
-        <button class="btn ghost" @click="copyCode"><Copy />Copiar código de PoB</button>
+        <button class="btn primary" @click="image('copy')"><Copy />{{ $t('Copiar imagen') }}</button>
+        <button class="btn" @click="image('save')"><ImageDown />{{ $t('Guardar PNG') }}</button>
+        <button class="btn" @click="copyMd"><FileText />{{ $t('Copiar Markdown') }}</button>
+        <button class="btn ghost" @click="copyCode"><Copy />{{ $t('Copiar código de PoB') }}</button>
       </div>
     </div>
   </div>

@@ -23,12 +23,12 @@ const actions = (d: Diagnostic) => d.actions.filter((a) => a.kind !== 'reco' || 
       <ShieldCheck v-if="!list.length" class="hico good" />
       <OctagonAlert v-else-if="counts.critical" class="hico crit" />
       <AlertTriangle v-else class="hico warn" />
-      <b>Diagnóstico de la build</b>
-      <span v-if="!list.length" class="muted small">sin problemas a la vista</span>
+      <b>{{ $t('Diagnóstico de la build') }}</b>
+      <span v-if="!list.length" class="muted small">{{ $t('sin problemas a la vista') }}</span>
       <span v-else class="counts">
-        <span v-if="counts.critical" class="cnt critical">{{ counts.critical }} crítico{{ counts.critical > 1 ? 's' : '' }}</span>
-        <span v-if="counts.warning" class="cnt warning">{{ counts.warning }} aviso{{ counts.warning > 1 ? 's' : '' }}</span>
-        <span v-if="counts.tip" class="cnt tip">{{ counts.tip }} consejo{{ counts.tip > 1 ? 's' : '' }}</span>
+        <span v-if="counts.critical" class="cnt critical">{{ $t('{critical} crítico{v}', { critical: counts.critical, v: counts.critical > 1 ? 's' : '' }) }}</span>
+        <span v-if="counts.warning" class="cnt warning">{{ $t('{warning} aviso{v}', { warning: counts.warning, v: counts.warning > 1 ? 's' : '' }) }}</span>
+        <span v-if="counts.tip" class="cnt tip">{{ $t('{tip} consejo{v}', { tip: counts.tip, v: counts.tip > 1 ? 's' : '' }) }}</span>
       </span>
       <span class="grow" />
       <ChevronDown v-if="list.length" :class="['chev', { up: open }]" />

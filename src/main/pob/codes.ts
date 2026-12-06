@@ -2,6 +2,7 @@
 // También enlaces de webs que guardan códigos (la misma lista que usa PoB-PoE2 en
 // Modules/BuildSiteTools.lua): pobb.in, poe.ninja, maxroll, poe2db, pastebin, rentry.
 import { deflateSync, inflateSync } from 'node:zlib'
+import { tr } from '../../shared/i18n'
 
 export const BUILD_SITES: { label: string; match: RegExp; download: (id: string) => string }[] = [
   { label: 'Maxroll', match: /maxroll\.gg\/poe2\/pob\/([^\s?#]+)/i, download: (id) => `https://maxroll.gg/poe2/api/pob/${id}` },
@@ -27,14 +28,14 @@ export function siteDownload(input: string): { label: string; url: string } | nu
 /** Código de PoB -> XML. Lanza un error legible si no lo es. */
 export function decodeBuildCode(code: string): string {
   const clean = code.trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
-  if (!clean || !/^[A-Za-z0-9+/=]+$/.test(clean)) throw new Error('No parece un código de Path of Building.')
+  if (!clean || !/^[A-Za-z0-9+/=]+$/.test(clean)) throw new Error(tr('No parece un código de Path of Building.'))
   let xml: string
   try {
     xml = inflateSync(Buffer.from(clean, 'base64')).toString('utf8')
   } catch {
-    throw new Error('El código de Path of Building está incompleto o dañado.')
+    throw new Error(tr('El código de Path of Building está incompleto o dañado.'))
   }
-  if (!/<PathOfBuilding/i.test(xml)) throw new Error('El código no contiene una build de Path of Building.')
+  if (!/<PathOfBuilding/i.test(xml)) throw new Error(tr('El código no contiene una build de Path of Building.'))
   return xml
 }
 
@@ -50,5 +51,5 @@ export function describeXml(xml: string): string {
   const asc = at('ascendClassName')
   const cls = asc && asc !== 'None' ? asc : at('className')
   const lvl = at('level')
-  return [cls, lvl ? `nv ${lvl}` : ''].filter(Boolean).join(' · ') || 'Build'
+  return [cls, lvl ? tr('nv {lvl}', { lvl }) : ''].filter(Boolean).join(' · ') || 'Build'
 }

@@ -3,6 +3,7 @@ import {
   allOf, anyOf, atLeast, between, escapeRe, join, bestToken, labelSuffix, modKey, numericTerm, tokensFor, uniqueRegex,
   type ModEntry, type RegexData,
 } from './regexGen'
+import { tr } from './i18n'
 
 export type Rarity = 'normal' | 'magic' | 'rare'
 export type Tri = 'any' | 'yes' | 'no'
@@ -154,8 +155,8 @@ export const VENDOR_GROUPS: { title: string; en: string; items: { id: string; la
     items: [
       { id: 'quality', label: 'Calidad', en: 'Quality', prop: 'quality' },
       { id: 'sockets', label: 'Engarces', en: 'Sockets', prop: 'sockets' },
-      { id: 'attackSpeed', label: 'Velocidad de ataque', en: 'Attack speed', stat: 'local_attack_speed_+%' },
-      { id: 'castSpeed', label: 'Velocidad de lanzamiento', en: 'Cast speed', stat: 'base_cast_speed_+%' },
+      { id: 'attackSpeed', label: tr('Velocidad de ataque'), en: 'Attack speed', stat: 'local_attack_speed_+%' },
+      { id: 'castSpeed', label: tr('Velocidad de lanzamiento'), en: 'Cast speed', stat: 'base_cast_speed_+%' },
     ],
   },
   {
@@ -168,34 +169,34 @@ export const VENDOR_GROUPS: { title: string; en: string; items: { id: string; la
     ],
   },
   {
-    title: 'Daño y defensa', en: 'Damage and defence',
+    title: tr('Daño y defensa'), en: 'Damage and defence',
     items: [
-      { id: 'phys', label: 'Daño físico', en: 'Physical damage', stat: 'local_physical_damage_+%' },
-      { id: 'spell', label: 'Daño de hechizos', en: 'Spell damage', stat: 'spell_damage_+%' },
-      { id: 'ele', label: 'Daño elemental con ataques', en: 'Elemental attack damage', stat: 'elemental_damage_with_attack_skills_+%' },
-      { id: 'fire', label: 'Daño de fuego', en: 'Fire damage', stat: 'fire_damage_+%' },
-      { id: 'cold', label: 'Daño de hielo', en: 'Cold damage', stat: 'cold_damage_+%' },
-      { id: 'light', label: 'Daño de rayo', en: 'Lightning damage', stat: 'lightning_damage_+%' },
-      { id: 'chaos', label: 'Daño de caos', en: 'Chaos damage', stat: 'chaos_damage_+%' },
-      { id: 'spirit', label: 'Espíritu', en: 'Spirit', stat: 'base_spirit_from_equipment' },
-      { id: 'rarity', label: 'Rareza de objetos', en: 'Item rarity', stat: 'base_item_found_rarity_+%' },
-      { id: 'life', label: 'Vida máxima', en: 'Maximum life', stat: 'base_maximum_life' },
-      { id: 'mana', label: 'Maná máximo', en: 'Maximum mana', stat: 'base_maximum_mana' },
+      { id: 'phys', label: tr('Daño físico'), en: 'Physical damage', stat: 'local_physical_damage_+%' },
+      { id: 'spell', label: tr('Daño de hechizos'), en: 'Spell damage', stat: 'spell_damage_+%' },
+      { id: 'ele', label: tr('Daño elemental con ataques'), en: 'Elemental attack damage', stat: 'elemental_damage_with_attack_skills_+%' },
+      { id: 'fire', label: tr('Daño de fuego'), en: 'Fire damage', stat: 'fire_damage_+%' },
+      { id: 'cold', label: tr('Daño de hielo'), en: 'Cold damage', stat: 'cold_damage_+%' },
+      { id: 'light', label: tr('Daño de rayo'), en: 'Lightning damage', stat: 'lightning_damage_+%' },
+      { id: 'chaos', label: tr('Daño de caos'), en: 'Chaos damage', stat: 'chaos_damage_+%' },
+      { id: 'spirit', label: tr('Espíritu'), en: 'Spirit', stat: 'base_spirit_from_equipment' },
+      { id: 'rarity', label: tr('Rareza de objetos'), en: 'Item rarity', stat: 'base_item_found_rarity_+%' },
+      { id: 'life', label: tr('Vida máxima'), en: 'Maximum life', stat: 'base_maximum_life' },
+      { id: 'mana', label: tr('Maná máximo'), en: 'Maximum mana', stat: 'base_maximum_mana' },
     ],
   },
   {
-    title: 'Niveles de habilidades', en: 'Skill levels',
+    title: tr('Niveles de habilidades'), en: 'Skill levels',
     items: [
       { id: 'lvlSpell', label: 'Hechizos', en: 'Spells', stat: 'spell_skill_gem_level_+' },
       { id: 'lvlMinion', label: 'Esbirros', en: 'Minions', stat: 'minion_skill_gem_level_+' },
       { id: 'lvlMelee', label: 'Cuerpo a cuerpo', en: 'Melee', stat: 'melee_skill_gem_level_+' },
       { id: 'lvlProj', label: 'Proyectiles', en: 'Projectiles', stat: 'projectile_skill_gem_level_+' },
       { id: 'lvlAttack', label: 'Ataque', en: 'Attack', stat: 'attack_skill_gem_level_+' },
-      { id: 'lvlFire', label: 'Hechizos de fuego', en: 'Fire spells', stat: 'fire_spell_skill_gem_level_+' },
-      { id: 'lvlCold', label: 'Hechizos de hielo', en: 'Cold spells', stat: 'cold_spell_skill_gem_level_+' },
-      { id: 'lvlLight', label: 'Hechizos de rayo', en: 'Lightning spells', stat: 'lightning_spell_skill_gem_level_+' },
-      { id: 'lvlChaos', label: 'Hechizos de caos', en: 'Chaos spells', stat: 'chaos_spell_skill_gem_level_+' },
-      { id: 'lvlPhys', label: 'Hechizos físicos', en: 'Physical spells', stat: 'physical_spell_skill_gem_level_+' },
+      { id: 'lvlFire', label: tr('Hechizos de fuego'), en: 'Fire spells', stat: 'fire_spell_skill_gem_level_+' },
+      { id: 'lvlCold', label: tr('Hechizos de hielo'), en: 'Cold spells', stat: 'cold_spell_skill_gem_level_+' },
+      { id: 'lvlLight', label: tr('Hechizos de rayo'), en: 'Lightning spells', stat: 'lightning_spell_skill_gem_level_+' },
+      { id: 'lvlChaos', label: tr('Hechizos de caos'), en: 'Chaos spells', stat: 'chaos_spell_skill_gem_level_+' },
+      { id: 'lvlPhys', label: tr('Hechizos físicos'), en: 'Physical spells', stat: 'physical_spell_skill_gem_level_+' },
     ],
   },
   {

@@ -9,6 +9,7 @@ import { pob, treeOf, type BuildSlot } from '../../pob/state'
 import { applyEdit, editBusy } from '../../pob/edit'
 import type { PobNodePreview, PobSummary, PobTreeGeometry } from '../../../../shared/pob'
 import PassiveTreeView, { type TreeViewState } from './PassiveTreeView.vue'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 
@@ -88,7 +89,7 @@ async function onContext(id: number) {
 }
 
 async function resetTree() {
-  if (!confirm('¿Quitar todos los nodos del árbol (también los de ascendencia)?')) return
+  if (!confirm(tr('¿Quitar todos los nodos del árbol (también los de ascendencia)?'))) return
   await applyEdit(props.slot, [{ op: 'resetTree' }])
 }
 
@@ -97,7 +98,7 @@ const query = ref('')
 // Filtros: resaltan tipos de nodo (y, con «Solo asignados», solo los que tienes).
 type Filter = 'Keystone' | 'Notable' | 'asc' | 'Socket'
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'Keystone', label: 'Piedras angulares' }, { id: 'Notable', label: 'Notables' }, { id: 'asc', label: 'Ascendencia' }, { id: 'Socket', label: 'Engarces' },
+  { id: 'Keystone', label: tr('Piedras angulares') }, { id: 'Notable', label: tr('Notables') }, { id: 'asc', label: tr('Ascendencia') }, { id: 'Socket', label: tr('Engarces') },
 ]
 const filters = ref<Set<Filter>>(new Set())
 const onlyAlloc = ref(false)
@@ -149,24 +150,24 @@ const pts = computed(() => props.summary.points)
     <div class="bar">
       <div class="search">
         <Search />
-        <input v-model="query" placeholder="Buscar nodo (nombre o stat)…" @keydown.enter="nextMatch" />
-        <span v-if="showCount" class="muted small">{{ matches.length }} {{ matches.length === 1 ? 'nodo' : 'nodos' }}</span>
+        <input v-model="query" :placeholder="$t('Buscar nodo (nombre o stat)…')" @keydown.enter="nextMatch" />
+        <span v-if="showCount" class="muted small">{{ matches.length }} {{ matches.length === 1 ? $t('nodo') : $t('nodos') }}</span>
       </div>
-      <div class="chips" title="Resalta tipos de nodo; Intro en el buscador va de uno en uno">
+      <div class="chips" :title="$t('Resalta tipos de nodo; Intro en el buscador va de uno en uno')">
         <button v-for="f in FILTERS" :key="f.id" :class="['chip-f', { on: filters.has(f.id) }]" @click="toggleFilter(f.id)">{{ f.label }}</button>
-        <button :class="['chip-f', { on: onlyAlloc }]" @click="onlyAlloc = !onlyAlloc">Solo asignados</button>
+        <button :class="['chip-f', { on: onlyAlloc }]" @click="onlyAlloc = !onlyAlloc">{{ $t('Solo asignados') }}</button>
       </div>
-      <span v-if="pts" :class="['pts', { bad: pts.used > pts.available }]" title="Puntos de pasiva usados / disponibles a este nivel">
-        {{ pts.used }} / {{ pts.available }} puntos · asc. {{ pts.asc }}/{{ pts.ascMax }}
+      <span v-if="pts" :class="['pts', { bad: pts.used > pts.available }]" :title="$t('Puntos de pasiva usados / disponibles a este nivel')">
+        {{ $t('{used} / {available} puntos · asc. {asc}/{ascMax}', { used: pts.used, available: pts.available, asc: pts.asc, ascMax: pts.ascMax }) }}
       </span>
-      <div class="seg" title="Dónde se asignan los nodos nuevos">
-        <button :class="{ on: mode === 0 }" @click="mode = 0">Normal</button>
-        <button :class="{ on: mode === 1 }" class="w1" @click="mode = 1">Set de armas 1</button>
-        <button :class="{ on: mode === 2 }" class="w2" @click="mode = 2">Set de armas 2</button>
+      <div class="seg" :title="$t('Dónde se asignan los nodos nuevos')">
+        <button :class="{ on: mode === 0 }" @click="mode = 0">{{ $t('Normal') }}</button>
+        <button :class="{ on: mode === 1 }" class="w1" @click="mode = 1">{{ $t('Set de armas 1') }}</button>
+        <button :class="{ on: mode === 2 }" class="w2" @click="mode = 2">{{ $t('Set de armas 2') }}</button>
       </div>
       <span class="grow" />
-      <span v-if="editBusy" class="muted small">Calculando…</span>
-      <button class="btn sm ghost" title="Quitar todos los nodos" @click="resetTree"><RotateCcw />Reiniciar</button>
+      <span v-if="editBusy" class="muted small">{{ $t('Calculando…') }}</span>
+      <button class="btn sm ghost" :title="$t('Quitar todos los nodos')" @click="resetTree"><RotateCcw />{{ $t('Reiniciar') }}</button>
     </div>
     <p v-if="error" class="error small">{{ error }}</p>
     <PassiveTreeView
@@ -188,10 +189,9 @@ const pts = computed(() => props.summary.points)
       @node-click="onClick"
       @node-context="onContext"
     />
-    <p v-else class="muted small">Cargando el árbol…</p>
+    <p v-else class="muted small">{{ $t('Cargando el árbol…') }}</p>
     <p class="muted small help">
-      Pasa el ratón por un nodo para ver lo que te da (verde: asignar el camino, rojo: quitarlo). Clic para asignar o quitar;
-      clic derecho en un nodo de atributo para cambiar entre Fuerza, Destreza e Inteligencia.
+      {{ $t('Pasa el ratón por un nodo para ver lo que te da (verde: asignar el camino, rojo: quitarlo). Clic para asignar o quitar; clic derecho en un nodo de atributo para cambiar entre Fuerza, Destreza e Inteligencia.') }}
     </p>
   </div>
 </template>

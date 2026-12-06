@@ -28,58 +28,56 @@ const done = computed(() => gemQueues.value.queue.filter((g) => gems.taken.inclu
 <template>
   <div class="card gp">
     <div class="row between">
-      <b>Gemas de la build</b>
-      <label class="chk small"><input v-model="gems.show" type="checkbox" /> Mostrar la próxima en la caja del juego</label>
+      <b>{{ $t('Gemas de la build') }}</b>
+      <label class="chk small"><input v-model="gems.show" type="checkbox" /> {{ $t('Mostrar la próxima en la caja del juego') }}</label>
     </div>
 
     <div class="row wrap src">
-      <span class="muted small">Build:</span>
+      <span class="muted small">{{ $t('Build:') }}</span>
       <div class="seg">
-        <button :class="{ on: gems.source === 'guide' }" :disabled="!pob.guide" @click="gems.source = 'guide'">Guía</button>
-        <button :class="{ on: gems.source === 'current' }" :disabled="!pob.current" @click="gems.source = 'current'">Tu personaje</button>
+        <button :class="{ on: gems.source === 'guide' }" :disabled="!pob.guide" @click="gems.source = 'guide'">{{ $t('Guía') }}</button>
+        <button :class="{ on: gems.source === 'current' }" :disabled="!pob.current" @click="gems.source = 'current'">{{ $t('Tu personaje') }}</button>
       </div>
       <span v-if="gemBuild" class="muted small">{{ gemBuild.label }}</span>
     </div>
 
     <p v-if="!gemBuild" class="muted small">
-      Importa la build de la guía en <a href="#" @click.prevent="api.openPanel('pob')">Builds</a> y aquí verás qué gema tallar con cada
-      Uncut Gem que te caiga.
+      {{ $t('Importa la build de la guía en') }} <a href="#" @click.prevent="api.openPanel('pob')">{{ $t('Builds') }}</a> {{ $t('y aquí verás qué gema tallar con cada Uncut Gem que te caiga.') }}
     </p>
-    <p v-else-if="gemLoading" class="muted small">Leyendo las gemas de la build…</p>
+    <p v-else-if="gemLoading" class="muted small">{{ $t('Leyendo las gemas de la build…') }}</p>
     <p v-if="gemError" class="error small">{{ gemError }}</p>
 
     <template v-if="gemPlan && gemBuild">
       <div v-if="sets.length > 1" class="row wrap sets">
-        <span class="muted small">Skill sets:</span>
-        <button :class="['pill', { on: !gems.sets.length }]" @click="gems.sets = []">Todos, en orden</button>
+        <span class="muted small">{{ $t('Skill sets:') }}</span>
+        <button :class="['pill', { on: !gems.sets.length }]" @click="gems.sets = []">{{ $t('Todos, en orden') }}</button>
         <button v-for="s in sets" :key="s.id" :class="['pill', { on: gems.sets.includes(s.id) }]" @click="toggleSet(s.id)">{{ s.title }}</button>
       </div>
       <p class="muted small">
-        Una gema de tier T se talla con una Uncut Gem de nivel T o más. Marca las que ya tienes; si te cae una Uncut de nivel bajo,
-        escribe su nivel y te digo cuál tallar con ella.
-        <span v-if="gemQueues.queue.length">Llevas {{ done }}/{{ gemQueues.queue.length }}.</span>
-        <a v-if="gems.taken.length" href="#" @click.prevent="gems.taken = []">Empezar de cero</a>
+        {{ $t('Una gema de tier T se talla con una Uncut Gem de nivel T o más. Marca las que ya tienes; si te cae una Uncut de nivel bajo, escribe su nivel y te digo cuál tallar con ella.') }}
+        <span v-if="gemQueues.queue.length">{{ $t('Llevas {done}/{length}.', { done, length: gemQueues.queue.length }) }}</span>
+        <a v-if="gems.taken.length" href="#" @click.prevent="gems.taken = []">{{ $t('Empezar de cero') }}</a>
       </p>
 
       <div class="cols">
         <div v-for="c in columns" :key="c.kind" class="col">
           <div class="ch">
             <b>{{ KIND_LABEL[c.kind].uncut }}</b>
-            <label class="muted small">nivel <input v-model.number="uncut[c.kind]" type="number" min="1" max="20" placeholder="—" class="lv" /></label>
+            <label class="muted small">{{ $t('nivel') }} <input v-model.number="uncut[c.kind]" type="number" min="1" max="20" placeholder="—" class="lv" /></label>
           </div>
           <div v-if="c.pick" class="pick">
-            Talla <b :style="{ color: ATTR_COLOR[c.pick.attr ?? ''] }">{{ c.pick.name }}</b>
+            {{ $t('Talla') }} <b :style="{ color: ATTR_COLOR[c.pick.attr ?? ''] }">{{ $gn(c.pick.name) }}</b>
           </div>
-          <div v-else-if="c.lvl" class="muted small">Con nivel {{ c.lvl }} no hay ninguna pendiente: guárdala.</div>
+          <div v-else-if="c.lvl" class="muted small">{{ $t('Con nivel {lvl} no hay ninguna pendiente: guárdala.', { lvl: c.lvl }) }}</div>
           <label v-for="g in c.list" :key="g.name" :class="['gem', { taken: gems.taken.includes(g.name), next: c.pick?.name === g.name }]" :title="`${g.set}${g.group ? ' · ' + g.group : ''}`">
             <input type="checkbox" :checked="gems.taken.includes(g.name)" @change="toggleTaken(g.name)" />
             <span class="t">T{{ g.tier }}</span>
-            <span :style="{ color: ATTR_COLOR[g.attr ?? ''] }">{{ g.name }}</span>
+            <span :style="{ color: ATTR_COLOR[g.attr ?? ''] }">{{ $gn(g.name) }}</span>
           </label>
         </div>
       </div>
       <p v-if="gemQueues.notCut.length" class="muted small">
-        No salen de Uncut Gems (linaje, de objetos…): {{ gemQueues.notCut.map((g) => g.name).join(', ') }}.
+        {{ $t('No salen de Uncut Gems (linaje, de objetos…): {v}.', { v: gemQueues.notCut.map((g) => g.name).join(', ') }) }}
       </p>
     </template>
   </div>

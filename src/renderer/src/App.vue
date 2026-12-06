@@ -4,7 +4,10 @@ import { ChevronDown, X } from 'lucide-vue-next'
 import { api, game, initStore, mode, state } from './store'
 import { FONTS } from '../../shared/settings'
 import { themeFor } from '../../shared/themes'
-import { activePanel, modules, prettyKey, type ModuleDef } from './modules'
+import { activePanel, modules, prettyKey, tutorialOpen, type ModuleDef } from './modules'
+import Tutorial from './components/Tutorial.vue'
+import LangSwitch from './components/LangSwitch.vue'
+import { syncLocale } from './i18n'
 import GuideBox from './components/GuideBox.vue'
 import OverlayTimer from './components/OverlayTimer.vue'
 import UpdateChip from './components/UpdateChip.vue'
@@ -69,7 +72,10 @@ function onKey(e: KeyboardEvent) {
 const offs: (() => void)[] = []
 onMounted(async () => {
   await initStore()
+  syncLocale(() => state.settings?.locale)
   ready.value = true
+  // La primera vez (con el juego ya elegido) se enseña el tutorial.
+  if (mode === 'window' && !state.settings?.tutorialDone) tutorialOpen.value = true
   offs.push(
     api.onPanelShow(({ panel, payload: p }) => {
       activePanel.value = panel
@@ -115,7 +121,7 @@ onUnmounted(() => {
               <span>{{ m.label }}</span>
             </button>
             <span class="sep"></span>
-            <button class="rail-btn" title="Cerrar (Esc)" @click="close"><X /><span>Cerrar</span></button>
+            <button class="rail-btn" :title="$t('Cerrar (Esc)')" @click="close"><X /><span>{{ $t('Cerrar') }}</span></button>
           </nav>
           <main class="content">
             <component :is="current.component" :payload="payload" :open-count="openCount" />
@@ -130,10 +136,10 @@ onUnmounted(() => {
       <header class="titlebar">
         <div class="logo">
           <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 L29 16 L16 30 L3 16 Z" fill="none" stroke="currentColor" stroke-width="2.2" /><path d="M16 9 L23 16 L16 23 L9 16 Z" fill="currentColor" /></svg>
-          PoE Companion
+          {{ $t('PoE Companion') }}
         </div>
         <template v-if="state.settings?.game">
-          <button class="chip game" title="Cambiar de juego" @click="pickingGame = !pickingGame">
+          <button class="chip game" :title="$t('Cambiar de juego')" @click="pickingGame = !pickingGame">
             {{ game.short }} <ChevronDown />
           </button>
           <UpdateChip />
@@ -145,8 +151,9 @@ onUnmounted(() => {
       <div v-else class="body">
         <nav class="rail">
           <template v-for="m in menu" :key="m.id">
-            <span v-if="m.id === 'settings'" class="sep"></span>
+            <template v-if="m.id === 'help'"><span class="sep"></span><LangSwitch /></template>
             <button
+              :data-panel="m.id"
               :class="['rail-btn', { on: isOn(m) }]"
               :title="m.hotkey ? `${m.label} (${prettyKey(state.settings?.hotkeys[m.hotkey])})` : m.label"
               @click="select(m.id)"
@@ -161,6 +168,7 @@ onUnmounted(() => {
             <component :is="current.component" :payload="payload" :open-count="openCount" />
           </div>
         </main>
+        <Tutorial v-if="tutorialOpen" @close="tutorialOpen = false" />
       </div>
     </div>
   </div>

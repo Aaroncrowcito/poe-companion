@@ -11,7 +11,7 @@ const pct = (c: PobChange) => (c.before !== 0 && c.after !== 0 && !c.fmt.include
 
 <template>
   <div class="changes">
-    <p v-if="!changes.length" class="muted small">No cambia nada que PoB muestre.</p>
+    <p v-if="!changes.length" class="muted small">{{ $t('No cambia nada que PoB muestre.') }}</p>
     <div v-for="c in shown" :key="c.stat" :class="['ch', c.better ? 'up' : 'down']">
       <span class="lbl">{{ statLabel(c.label) }}</span>
       <span class="vals muted small">{{ formatPob(c.before, c.fmt, c.pc) }} → {{ formatPob(c.after, c.fmt, c.pc) }}</span>

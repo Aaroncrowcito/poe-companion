@@ -10,6 +10,7 @@ import ChangeList from './ChangeList.vue'
 import Paperdoll from './Paperdoll.vue'
 import ItemTooltip from './ItemTooltip.vue'
 import PassiveTreeView, { type TreeViewState } from './PassiveTreeView.vue'
+import { tr } from '../../../../shared/i18n'
 
 const guide = ref<PobSummary | null>(null)
 const mine = ref<PobSummary | null>(null)
@@ -69,10 +70,10 @@ const slots = computed(() => {
 })
 const tried = ref<Record<string, PobSlotCompare | string>>({})
 async function tryGuideItem(slot: string, item: PobItem) {
-  tried.value = { ...tried.value, [slot]: 'Calculando…' }
+  tried.value = { ...tried.value, [slot]: tr('Calculando…') }
   try {
     const r = await api.pob.compareItem(pob.current!.xml, item.raw)
-    tried.value = { ...tried.value, [slot]: r.slots.find((s) => s.slot === slot) ?? r.slots[0] ?? 'No cabe en ningún hueco de tu build.' }
+    tried.value = { ...tried.value, [slot]: r.slots.find((s) => s.slot === slot) ?? r.slots[0] ?? tr('No cabe en ningún hueco de tu build.') }
   } catch (e) {
     tried.value = { ...tried.value, [slot]: String(e instanceof Error ? e.message : e) }
   }
@@ -144,30 +145,30 @@ const who = (s: PobSummary) => `${s.ascendancy && s.ascendancy !== 'None' ? s.as
 <template>
   <div>
     <div v-if="!pob.guide || !pob.current" class="card muted">
-      Importa la build de la guía y la de tu personaje en la pestaña <b>Importar</b> para compararlas.
+      {{ $t('Importa la build de la guía y la de tu personaje en la pestaña') }} <b>{{ $t('Importar') }}</b> {{ $t('para compararlas.') }}
     </div>
     <p v-else-if="error" class="error">{{ error }}</p>
-    <p v-else-if="!guide || !mine" class="muted">Calculando las dos builds…</p>
+    <p v-else-if="!guide || !mine" class="muted">{{ $t('Calculando las dos builds…') }}</p>
     <template v-else>
       <div class="vs">
-        <div><img v-if="classArt(guide.className, guide.ascendancy)" :src="classArt(guide.className, guide.ascendancy)!" class="pt" alt="" /><span class="col"><span class="muted small">Guía</span><b>{{ who(guide) }}</b><span class="muted small">{{ guide.mainSkill }}</span></span></div>
-        <span class="muted">vs</span>
-        <div><img v-if="classArt(mine.className, mine.ascendancy)" :src="classArt(mine.className, mine.ascendancy)!" class="pt" alt="" /><span class="col"><span class="muted small">Tu personaje</span><b>{{ who(mine) }}</b><span class="muted small">{{ mine.mainSkill }}</span></span></div>
+        <div><img v-if="classArt(guide.className, guide.ascendancy)" :src="classArt(guide.className, guide.ascendancy)!" class="pt" alt="" /><span class="col"><span class="muted small">{{ $t('Guía') }}</span><b>{{ $gn(who(guide)) }}</b><span class="muted small">{{ $gn(guide.mainSkill) }}</span></span></div>
+        <span class="muted">{{ $t('vs') }}</span>
+        <div><img v-if="classArt(mine.className, mine.ascendancy)" :src="classArt(mine.className, mine.ascendancy)!" class="pt" alt="" /><span class="col"><span class="muted small">{{ $t('Tu personaje') }}</span><b>{{ $gn(who(mine)) }}</b><span class="muted small">{{ $gn(mine.mainSkill) }}</span></span></div>
       </div>
       <p v-if="guide.mainSkill !== mine.mainSkill" class="muted small">
-        Ojo: la habilidad principal no es la misma; el daño compara habilidades distintas.
+        {{ $t('Ojo: la habilidad principal no es la misma; el daño compara habilidades distintas.') }}
       </p>
 
       <div class="seg sections">
-        <button :class="{ on: section === 'stats' }" @click="section = 'stats'">Stats</button>
-        <button :class="{ on: section === 'gear' }" @click="section = 'gear'">Equipo</button>
-        <button :class="{ on: section === 'gems' }" @click="section = 'gems'">Gemas</button>
-        <button :class="{ on: section === 'tree' }" @click="section = 'tree'">Árbol</button>
+        <button :class="{ on: section === 'stats' }" @click="section = 'stats'">{{ $t('Stats') }}</button>
+        <button :class="{ on: section === 'gear' }" @click="section = 'gear'">{{ $t('Equipo') }}</button>
+        <button :class="{ on: section === 'gems' }" @click="section = 'gems'">{{ $t('Gemas') }}</button>
+        <button :class="{ on: section === 'tree' }" @click="section = 'tree'">{{ $t('Árbol') }}</button>
       </div>
 
       <!-- Stats -->
       <div v-if="section === 'stats'" class="card table">
-        <div class="tr th"><span>Stat</span><span>Guía</span><span>Tú</span><span>Diferencia</span></div>
+        <div class="tr th"><span>{{ $t('Stat') }}</span><span>{{ $t('Guía') }}</span><span>{{ $t('Tú') }}</span><span>{{ $t('Diferencia') }}</span></div>
         <div v-for="r in keyRows" :key="r.stat" class="tr key">
           <span>{{ statLabel(r.label) }}</span><span>{{ fmtStat(r.g) }}</span><span>{{ fmtStat(r.m) }}</span>
           <b :class="diffOf(r).cls">{{ diffOf(r).text }}</b>
@@ -181,23 +182,23 @@ const who = (s: PobSummary) => `${s.ascendancy && s.ascendancy !== 'None' ? s.as
       <!-- Equipo -->
       <template v-else-if="section === 'gear'">
         <div class="dolls card">
-          <Paperdoll :items="guide.items" title="Guía" :selected="selSlot" @select="pickSlot" />
-          <Paperdoll :items="mine.items" title="Tu personaje" :selected="selSlot" @select="pickSlot" />
+          <Paperdoll :items="guide.items" :title="$t('Guía')" :selected="selSlot" @select="pickSlot" />
+          <Paperdoll :items="mine.items" :title="$t('Tu personaje')" :selected="selSlot" @select="pickSlot" />
         </div>
-        <p class="muted small">Pasa el ratón por un objeto para ver sus modificadores; haz clic para ir a ese hueco y probar el de la guía en tu build.</p>
+        <p class="muted small">{{ $t('Pasa el ratón por un objeto para ver sus modificadores; haz clic para ir a ese hueco y probar el de la guía en tu build.') }}</p>
         <div class="gear">
           <div v-for="s in slots" :id="'slot-' + s.slot.replace(/\s/g, '-')" :key="s.slot" :class="['card', 'slot', { sel: selSlot === s.slot }]">
             <div class="slot-head">
               <b>{{ slotLabel(s.slot) }}</b>
-              <button v-if="s.g" class="btn sm" title="Calcula cómo cambiaría tu build con el objeto de la guía" @click="tryGuideItem(s.slot, s.g)">Probar el de la guía en mi build</button>
+              <button v-if="s.g" class="btn sm" :title="$t('Calcula cómo cambiaría tu build con el objeto de la guía')" @click="tryGuideItem(s.slot, s.g)">{{ $t('Probar el de la guía en mi build') }}</button>
             </div>
             <div class="pair">
               <div v-for="(it, k) in [s.g, s.m]" :key="k" class="it" @mousemove="hoverAt(it, $event)" @mouseleave="hoverItem = null">
                 <img v-if="itemArt(it)" :src="itemArt(it)!" alt="" class="thumb" />
                 <div>
-                  <span class="muted small">{{ k ? 'Tú' : 'Guía' }}</span>
+                  <span class="muted small">{{ k ? $t('Tú') : $t('Guía') }}</span>
                   <span :style="{ color: RARITY_COLOR[it?.rarity ?? ''] }">{{ itemName(it) || '—' }}</span>
-                  <span class="muted small">{{ it?.base }}</span>
+                  <span class="muted small">{{ $gn(it?.base) }}</span>
                 </div>
               </div>
             </div>
@@ -213,60 +214,60 @@ const who = (s: PobSummary) => `${s.ascendancy && s.ascendancy !== 'None' ? s.as
       <!-- Gemas -->
       <div v-else-if="section === 'gems' && gemSets" class="gems">
         <div v-for="(g, i) in gemSets.groups" :key="i" class="card">
-          <b>{{ g.label || 'Grupo' }}</b><span v-if="g.main" class="pill on tiny">principal</span>
+          <b>{{ g.label || $t('Grupo') }}</b><span v-if="g.main" class="pill on tiny">{{ $t('principal') }}</span>
           <div class="gemlist">
             <span v-for="gem in g.gems" :key="gem.name" :class="['gem', { sup: gem.support, miss: !gemSets.have.has(gem.name) }]"
-              :title="gemSets.have.has(gem.name) ? `Tú: nivel ${gemSets.have.get(gem.name)}` : 'No la tienes'">
-              {{ gem.name }} <span class="muted small">{{ gem.level }}<template v-if="gemSets.have.has(gem.name)">/{{ gemSets.have.get(gem.name) }}</template></span>
+              :title="gemSets.have.has(gem.name) ? $t('Tú: nivel {v}', { v: gemSets.have.get(gem.name) }) : $t('No la tienes')">
+              {{ $gn(gem.name) }} <span class="muted small">{{ gem.level }}<template v-if="gemSets.have.has(gem.name)">/{{ gemSets.have.get(gem.name) }}</template></span>
             </span>
           </div>
         </div>
         <div v-if="gemSets.extra.length" class="card">
-          <b>Tienes y la guía no usa</b>
+          <b>{{ $t('Tienes y la guía no usa') }}</b>
           <div class="gemlist"><span v-for="n in gemSets.extra" :key="n" class="gem extra">{{ n }}</span></div>
         </div>
-        <p class="muted small">Tachadas: gemas de la guía que no tienes. "nivel guía/tuyo".</p>
+        <p class="muted small">{{ $t('Tachadas: gemas de la guía que no tienes. "nivel guía/tuyo".') }}</p>
       </div>
 
       <!-- Árbol -->
       <div v-else-if="section === 'tree' && tree" class="tree">
         <div class="tree-bar">
           <div class="seg">
-            <button :class="{ on: treeMode === 'overlay' }" @click="treeMode = 'overlay'">Superpuestos</button>
-            <button :class="{ on: treeMode === 'side' }" @click="treeMode = 'side'">Lado a lado</button>
+            <button :class="{ on: treeMode === 'overlay' }" @click="treeMode = 'overlay'">{{ $t('Superpuestos') }}</button>
+            <button :class="{ on: treeMode === 'side' }" @click="treeMode = 'side'">{{ $t('Lado a lado') }}</button>
           </div>
           <div v-if="treeMode === 'overlay'" class="legend small">
-            <span><i class="lg on" />En las dos</span><span><i class="lg g" />Te falta (guía)</span><span><i class="lg m" />Solo tú</span>
+            <span><i class="lg on" />{{ $t('En las dos') }}</span><span><i class="lg g" />{{ $t('Te falta (guía)') }}</span><span><i class="lg m" />{{ $t('Solo tú') }}</span>
           </div>
-          <span v-else class="muted small">Los dos árboles se mueven a la vez.</span>
+          <span v-else class="muted small">{{ $t('Los dos árboles se mueven a la vez.') }}</span>
         </div>
         <p v-if="geomError" class="error">{{ geomError }}</p>
-        <p v-else-if="!geoms" class="muted">Cargando el árbol de pasivas…</p>
+        <p v-else-if="!geoms" class="muted">{{ $t('Cargando el árbol de pasivas…') }}</p>
         <PassiveTreeView
           v-else-if="treeMode === 'overlay'"
           :geom="geoms[0]" :ascendancy="guide.ascendancy" :alloc="guide.tree.alloc" :other="mine.tree.alloc"
           :overrides="[guide.tree.overrides, mine.tree.overrides]" :view="treeView" :focus="focusIds" :height="560"
         />
         <div v-else class="cols">
-          <PassiveTreeView :geom="geoms[0]" :ascendancy="guide.ascendancy" :alloc="guide.tree.alloc" :overrides="[guide.tree.overrides]" :view="treeView" :focus="focusIds" title="Guía" :height="500" />
-          <PassiveTreeView :geom="geoms[1]" :ascendancy="mine.ascendancy" :alloc="mine.tree.alloc" :overrides="[mine.tree.overrides]" :view="treeView" :focus="focusIds" title="Tu personaje" :height="500" />
+          <PassiveTreeView :geom="geoms[0]" :ascendancy="guide.ascendancy" :alloc="guide.tree.alloc" :overrides="[guide.tree.overrides]" :view="treeView" :focus="focusIds" :title="$t('Guía')" :height="500" />
+          <PassiveTreeView :geom="geoms[1]" :ascendancy="mine.ascendancy" :alloc="mine.tree.alloc" :overrides="[mine.tree.overrides]" :view="treeView" :focus="focusIds" :title="$t('Tu personaje')" :height="500" />
         </div>
-        <p class="muted small">Rueda: zoom · arrastrar: mover · pasa el ratón por un nodo para ver qué da.</p>
+        <p class="muted small">{{ $t('Rueda: zoom · arrastrar: mover · pasa el ratón por un nodo para ver qué da.') }}</p>
         <div class="card">
-          <div class="row"><span class="grow">Puntos de pasiva</span><b>{{ tree.points[0] }}</b><span class="muted">guía ·</span><b>{{ tree.points[1] }}</b><span class="muted">tú</span></div>
-          <div class="row"><span class="grow">Nodos de la guía que ya tienes</span><b>{{ tree.shared }} / {{ tree.total }}</b></div>
+          <div class="row"><span class="grow">{{ $t('Puntos de pasiva') }}</span><b>{{ tree.points[0] }}</b><span class="muted">{{ $t('guía ·') }}</span><b>{{ tree.points[1] }}</b><span class="muted">{{ $t('tú') }}</span></div>
+          <div class="row"><span class="grow">{{ $t('Nodos de la guía que ya tienes') }}</span><b>{{ tree.shared }} / {{ tree.total }}</b></div>
         </div>
         <div class="cols">
           <div class="card">
-            <b class="miss-t">Te faltan</b>
-            <p v-if="tree.ascMissing.length"><span class="muted small">Ascendencia:</span> {{ tree.ascMissing.join(' · ') }}</p>
-            <p v-if="tree.keyMissing.length"><span class="muted small">Keystones:</span> {{ tree.keyMissing.join(' · ') }}</p>
-            <p><span class="muted small">Notables:</span> {{ tree.notMissing.join(' · ') || 'ninguno' }}</p>
+            <b class="miss-t">{{ $t('Te faltan') }}</b>
+            <p v-if="tree.ascMissing.length"><span class="muted small">{{ $t('Ascendencia:') }}</span> {{ tree.ascMissing.join(' · ') }}</p>
+            <p v-if="tree.keyMissing.length"><span class="muted small">{{ $t('Piedras angulares:') }}</span> {{ tree.keyMissing.join(' · ') }}</p>
+            <p><span class="muted small">{{ $t('Notables:') }}</span> {{ tree.notMissing.map($gn).join(' · ') || $t('ninguno') }}</p>
           </div>
           <div class="card">
-            <b class="extra-t">Tienes y la guía no</b>
-            <p v-if="tree.keyExtra.length"><span class="muted small">Keystones:</span> {{ tree.keyExtra.join(' · ') }}</p>
-            <p><span class="muted small">Notables:</span> {{ tree.notExtra.join(' · ') || 'ninguno' }}</p>
+            <b class="extra-t">{{ $t('Tienes y la guía no') }}</b>
+            <p v-if="tree.keyExtra.length"><span class="muted small">{{ $t('Piedras angulares:') }}</span> {{ tree.keyExtra.join(' · ') }}</p>
+            <p><span class="muted small">{{ $t('Notables:') }}</span> {{ tree.notExtra.join(' · ') || 'ninguno' }}</p>
           </div>
         </div>
       </div>

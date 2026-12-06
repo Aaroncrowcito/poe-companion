@@ -15,6 +15,7 @@ import ChangeList from './ChangeList.vue'
 import CraftBench from './CraftBench.vue'
 import UniqueAdvisor from './UniqueAdvisor.vue'
 import RuneSockets from './RuneSockets.vue'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 const emit = defineEmits<{ reco: [] }>()
@@ -46,7 +47,7 @@ const current = computed<PobItem | null>(() =>
   nodeId.value != null ? sockets.value.find((s) => s.id === nodeId.value)?.item ?? null : items.value.find((i) => i.slot === sel.value) ?? null,
 )
 const canRune = computed(() => nodeId.value == null && !/^(Ring|Amulet|Belt|Flask|Charm)/.test(sel.value))
-const selLabel = computed(() => (nodeId.value != null ? 'Engarce de joya' : slotLabel(sel.value)))
+const selLabel = computed(() => (nodeId.value != null ? tr('Engarce de joya') : slotLabel(sel.value)))
 
 // ---------- pegar / editar ----------
 const text = ref('')
@@ -96,7 +97,7 @@ async function test() {
       const slots = Array.isArray(r.slots) ? r.slots : (Object.values(r.slots ?? {}) as typeof r.slots)
       const hit = slots.find((s) => s.slot === sel.value)
       if (id !== run) return
-      if (!hit) localErr.value = `Ese objeto no cabe en ${selLabel.value.toLowerCase()}.`
+      if (!hit) localErr.value = tr('Ese objeto no cabe en {v}.', { v: selLabel.value.toLowerCase() })
       else changes.value = Array.isArray(hit.changes) ? hit.changes : (Object.values(hit.changes ?? {}) as PobChange[])
     }
   } catch (e) {
@@ -126,7 +127,7 @@ async function equip() {
   }
 }
 async function remove() {
-  if (!confirm(`¿Quitar el objeto de ${selLabel.value.toLowerCase()}?`)) return
+  if (!confirm(tr('¿Quitar el objeto de {v}?', { v: selLabel.value.toLowerCase() }))) return
   await applyEdit(props.slot, [nodeId.value != null ? { op: 'removeItem', node: nodeId.value } : { op: 'removeItem', slot: sel.value }])
 }
 </script>
@@ -134,11 +135,11 @@ async function remove() {
 <template>
   <div class="ie">
     <div class="left">
-      <Paperdoll :items="items" title="Equipo" :selected="nodeId == null ? sel : null" @select="(s) => (sel = s)" />
+      <Paperdoll :items="items" :title="$t('Equipo')" :selected="nodeId == null ? sel : null" @select="(s) => (sel = s)" />
       <div v-if="sockets.length" class="jewels">
-        <div class="jt">Joyas del árbol</div>
+        <div class="jt">{{ $t('Joyas del árbol') }}</div>
         <button v-for="(s, i) in sockets" :key="s.id" :class="['jw', { sel: sel === 'node:' + s.id, empty: !s.item }]" @click="sel = 'node:' + s.id">
-          <span class="dot" />{{ s.item ? s.item.title || s.item.name : `Engarce ${i + 1} vacío` }}
+          <span class="dot" />{{ s.item ? $gn(s.item.title || s.item.name) : $t('Engarce {v} vacío', { v: i + 1 }) }}
         </button>
       </div>
     </div>
@@ -147,47 +148,47 @@ async function remove() {
       <div class="rh">
         <h3>{{ selLabel }}</h3>
         <span class="grow" />
-        <span v-if="editBusy" class="muted small">Calculando…</span>
+        <span v-if="editBusy" class="muted small">{{ $t('Calculando…') }}</span>
       </div>
 
       <template v-if="mode === 'view'">
         <ItemTooltip v-if="current" :item="current" inline />
         <RuneSockets v-if="current && canRune" :slot="slot" :slot-name="sel" :item="current" />
-        <p v-else class="muted">Hueco vacío.</p>
+        <p v-else class="muted">{{ $t('Hueco vacío.') }}</p>
         <div class="acts">
-          <button class="btn primary" @click="fromClipboard"><ClipboardPaste />Pegar objeto del juego</button>
-          <button v-if="nodeId == null" class="btn" @click="mode = 'craft'; changes = null"><Hammer />Craftear un raro</button>
-          <button v-if="nodeId == null" class="btn" @click="mode = 'uniques'"><Gem />Mejores únicos</button>
-          <button v-if="current" class="btn" @click="startEdit"><Pencil />Editar texto</button>
-          <button v-if="current" class="btn ghost" @click="remove"><Trash2 />Quitar</button>
-          <button v-if="slot === 'current' && nodeId == null" class="btn ghost" @click="emit('reco')"><Search />Buscar mejora en el trade</button>
+          <button class="btn primary" @click="fromClipboard"><ClipboardPaste />{{ $t('Pegar objeto del juego') }}</button>
+          <button v-if="nodeId == null" class="btn" @click="mode = 'craft'; changes = null"><Hammer />{{ $t('Craftear un raro') }}</button>
+          <button v-if="nodeId == null" class="btn" @click="mode = 'uniques'"><Gem />{{ $t('Mejores únicos') }}</button>
+          <button v-if="current" class="btn" @click="startEdit"><Pencil />{{ $t('Editar texto') }}</button>
+          <button v-if="current" class="btn ghost" @click="remove"><Trash2 />{{ $t('Quitar') }}</button>
+          <button v-if="slot === 'current' && nodeId == null" class="btn ghost" @click="emit('reco')"><Search />{{ $t('Buscar mejora en el trade') }}</button>
         </div>
         <p class="muted small help">
-          En el juego pon el ratón encima de un objeto y pulsa Ctrl+C; luego «Pegar objeto del juego». Verás lo que cambia antes de equiparlo.
+          {{ $t('En el juego pon el ratón encima de un objeto y pulsa Ctrl+C; luego «Pegar objeto del juego». Verás lo que cambia antes de equiparlo.') }}
         </p>
       </template>
 
       <template v-else-if="mode === 'uniques'">
         <UniqueAdvisor :slot="slot" :slot-name="sel" @test="tryUnique" />
-        <div class="acts"><button class="btn ghost" @click="mode = 'view'">Volver</button></div>
+        <div class="acts"><button class="btn ghost" @click="mode = 'view'">{{ $t('Volver') }}</button></div>
       </template>
 
       <template v-else>
         <template v-if="mode === 'craft'">
           <CraftBench :slot-name="sel" :current="current" @text="(t) => (text = t)" />
-          <button class="link small" @click="showText = !showText">{{ showText ? 'Ocultar' : 'Ver' }} el texto del objeto</button>
+          <button class="link small" @click="showText = !showText">{{ $t('{v} el texto del objeto', { v: showText ? $t('Ocultar') : $t('Ver') }) }}</button>
           <pre v-if="showText" class="raw">{{ text }}</pre>
         </template>
-        <textarea v-else v-model="text" rows="14" spellcheck="false" :placeholder="mode === 'paste' ? 'Pega aquí el texto del objeto (Ctrl+C en el juego)…' : ''" />
-        <div v-if="testing" class="muted small">Probando en la build…</div>
+        <textarea v-else v-model="text" rows="14" spellcheck="false" :placeholder="mode === 'paste' ? $t('Pega aquí el texto del objeto (Ctrl+C en el juego)…') : ''" />
+        <div v-if="testing" class="muted small">{{ $t('Probando en la build…') }}</div>
         <p v-if="localErr" class="error small">{{ localErr }}</p>
         <div v-if="changes" class="chg">
-          <div class="muted small">Si lo equipas en lugar de lo que tienes:</div>
+          <div class="muted small">{{ $t('Si lo equipas en lugar de lo que tienes:') }}</div>
           <ChangeList :changes="changes" :limit="14" />
         </div>
         <div class="acts">
-          <button class="btn primary" :disabled="!text.trim() || editBusy || !!localErr" @click="equip">Equipar</button>
-          <button class="btn ghost" @click="mode = 'view'">Cancelar</button>
+          <button class="btn primary" :disabled="!text.trim() || editBusy || !!localErr" @click="equip">{{ $t('Equipar') }}</button>
+          <button class="btn ghost" @click="mode = 'view'">{{ $t('Cancelar') }}</button>
         </div>
       </template>
       <p v-if="editError" class="error small">{{ editError }}</p>

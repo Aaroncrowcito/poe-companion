@@ -2,9 +2,10 @@ import type { RawGuide } from './guide'
 import { initialState, type LevelingState } from './leveling'
 import { defaultSpeedrun } from './speedrun'
 import { GAMES, type GameId } from './games'
+import { tr } from './i18n'
 
 /** Identificadores de los módulos/paneles del overlay. */
-export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'regex' | 'pob' | 'craft' | 'economy' | 'market' | 'settings'
+export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'regex' | 'pob' | 'craft' | 'economy' | 'market' | 'help' | 'settings'
 
 export interface RegexPreset {
   id: string
@@ -54,11 +55,17 @@ export interface Settings {
   themes: Partial<Record<GameId, string>>
   /** Cuánto se oscurece el fondo (0 = nada, 1 = negro). */
   bgDim: number
+  /** Ya se vio (o se saltó) el tutorial de la primera vez. */
+  tutorialDone: boolean
+  /** Idioma de la app (y del contenido del juego, con los textos oficiales del juego). */
+  locale: Locale
 }
+
+export type Locale = 'en' | 'es'
 
 export type FontId = 'fontin' | 'fontin-sc' | 'alegreya-sans' | 'crimson' | 'system'
 export const FONTS: Record<FontId, { label: string; css: string }> = {
-  fontin: { label: 'Fontin (oficial de Path of Exile)', css: "'Fontin', 'Alegreya Sans', 'Segoe UI', sans-serif" },
+  fontin: { label: tr('Fontin (oficial de Path of Exile)'), css: "'Fontin', 'Alegreya Sans', 'Segoe UI', sans-serif" },
   'fontin-sc': { label: 'Fontin SmallCaps (oficial, versalitas)', css: "'Fontin SmallCaps', 'Fontin', sans-serif" },
   'alegreya-sans': { label: 'Alegreya Sans', css: "'Alegreya Sans', 'Segoe UI', sans-serif" },
   crimson: { label: 'Crimson Pro (serif)', css: "'Crimson Pro', Georgia, serif" },
@@ -98,6 +105,8 @@ export const DEFAULT_SETTINGS: Settings = {
   covers: {},
   themes: {},
   bgDim: 0.55,
+  tutorialDone: false,
+  locale: 'en',
 }
 
 export function mergeSettings(saved: Partial<Settings> & Record<string, any> | undefined): Settings {
@@ -119,6 +128,7 @@ export function mergeSettings(saved: Partial<Settings> & Record<string, any> | u
   for (const g of Object.values(s.byGame ?? {})) delete (g as any)?.notes
   // 'alegreya' y 'fontin' eran las opciones anteriores: pasan a la fuente oficial.
   if (!(s.font in FONTS)) s.font = 'fontin-sc'
+  if (s.locale !== 'en' && s.locale !== 'es') s.locale = 'en'
   return s
 }
 

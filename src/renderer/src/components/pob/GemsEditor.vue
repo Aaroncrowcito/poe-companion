@@ -8,6 +8,7 @@ import { pob, type BuildSlot } from '../../pob/state'
 import { applyEdit, editBusy } from '../../pob/edit'
 import { slotLabel } from '../../pob/labels'
 import type { PobEditOp, PobGemInfo, PobGemInsights, PobSummary } from '../../../../shared/pob'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 const edit = (ops: PobEditOp[]) => applyEdit(props.slot, ops)
@@ -61,7 +62,7 @@ const groups = computed(() =>
       ...g,
       index: i + 1,
       main: props.summary.mainGroup ? props.summary.mainGroup === i + 1 : g.main,
-      title: g.label || g.gems.find((x) => !x.support)?.name || `Grupo ${i + 1}`,
+      title: g.label || g.gems.find((x) => !x.support)?.name || tr('Grupo {n}', { n: i + 1 }),
       dps: groupDps(i + 1),
       gems: list,
     }
@@ -110,7 +111,7 @@ async function setQuality(g: number, gem: number, e: Event) {
   if (v != null) await edit([{ op: 'gem', group: g, gem, quality: v }])
 }
 async function removeGroup(g: number, title: string) {
-  if (confirm(`¿Quitar el grupo «${title}»?`)) await edit([{ op: 'removeGroup', group: g }])
+  if (confirm(tr('¿Quitar el grupo «{title}»?', { title }))) await edit([{ op: 'removeGroup', group: g }])
 }
 const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' }
 </script>
@@ -118,19 +119,19 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
 <template>
   <div class="ge">
     <div class="top">
-      <span class="muted small">La habilidad marcada con ★ es la principal: con ella calcula PoB el daño.</span>
+      <span class="muted small">{{ $t('La habilidad marcada con ★ es la principal: con ella calcula PoB el daño.') }}</span>
       <span class="grow" />
-      <span v-if="editBusy || insightsBusy" class="muted small">Calculando…</span>
-      <button v-if="best && !groups.find((g) => g.index === best!.group)?.main" class="btn sm" :title="`Pasa a principal la habilidad con más DPS (${nf(best.dps)})`" @click="edit([{ op: 'mainGroup', group: best.group }])"><Trophy />Usar la de más DPS</button>
-      <button :class="['btn', 'sm', sortSupports ? 'primary' : 'ghost']" title="Ordena los soportes de cada grupo por lo que aportan" @click="sortSupports = !sortSupports"><ArrowDownWideNarrow />Soportes por DPS</button>
-      <button class="btn sm" @click="openAdd('new')"><Plus />Nuevo grupo</button>
+      <span v-if="editBusy || insightsBusy" class="muted small">{{ $t('Calculando…') }}</span>
+      <button v-if="best && !groups.find((g) => g.index === best!.group)?.main" class="btn sm" :title="$t('Pasa a principal la habilidad con más DPS ({v})', { v: nf(best.dps) })" @click="edit([{ op: 'mainGroup', group: best.group }])"><Trophy />{{ $t('Usar la de más DPS') }}</button>
+      <button :class="['btn', 'sm', sortSupports ? 'primary' : 'ghost']" :title="$t('Ordena las gemas de asistencia de cada grupo por lo que aportan')" @click="sortSupports = !sortSupports"><ArrowDownWideNarrow />{{ $t('Asistencias por DPS') }}</button>
+      <button class="btn sm" @click="openAdd('new')"><Plus />{{ $t('Nuevo grupo') }}</button>
     </div>
 
     <div v-if="adding === 'new'" class="adder card">
-      <input v-model="q" autofocus placeholder="Busca la gema de habilidad (p. ej. Lightning Arrow)…" @keydown.esc="adding = null" />
+      <input v-model="q" autofocus :placeholder="$t('Busca la gema de habilidad (p. ej. Lightning Arrow)…')" @keydown.esc="adding = null" />
       <div class="res">
         <button v-for="g in results" :key="g.id" :class="['gem-opt', ATTR_CLASS[g.attr ?? '']]" @click="pick(g)">
-          {{ g.name }}<span class="muted small">{{ g.support ? ' · soporte' : g.spirit ? ' · espíritu' : '' }}</span>
+          {{ $gn(g.name) }}<span class="muted small">{{ g.support ? $t(' · asistencia') : g.spirit ? $t(' · espíritu') : '' }}</span>
         </button>
       </div>
     </div>
@@ -139,43 +140,43 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
       <div v-for="g in groups" :key="g.index" :class="['grp', { off: !g.enabled, main: g.main }]">
         <div class="gh">
           <button :class="['star', { on: g.main }]" :title="g.main ? 'Habilidad principal' : 'Usar como habilidad principal'" @click="!g.main && edit([{ op: 'mainGroup', group: g.index }])"><Star /></button>
-          <b class="gt">{{ g.title }}</b>
+          <b class="gt">{{ $gn(g.title) }}</b>
           <span v-if="g.slot" class="muted small">{{ slotLabel(g.slot) }}</span>
           <span class="grow" />
-          <span v-if="g.dps" :class="['gdps', { best: best?.group === g.index }]" title="DPS si fuera la habilidad principal">{{ nf(g.dps) }} DPS</span>
-          <label class="tog" :title="g.enabled ? 'Desactivar el grupo' : 'Activar el grupo'">
+          <span v-if="g.dps" :class="['gdps', { best: best?.group === g.index }]" :title="$t('DPS si fuera la habilidad principal')">{{ $t('{v} DPS', { v: nf(g.dps) }) }}</span>
+          <label class="tog" :title="g.enabled ? $t('Desactivar el grupo') : $t('Activar el grupo')">
             <input type="checkbox" :checked="g.enabled" @change="edit([{ op: 'groupEnabled', group: g.index, enabled: !g.enabled }])" />
           </label>
-          <button class="icon" title="Quitar el grupo" @click="removeGroup(g.index, g.title)"><Trash2 /></button>
+          <button class="icon" :title="$t('Quitar el grupo')" @click="removeGroup(g.index, g.title)"><Trash2 /></button>
         </div>
         <div class="gems">
           <div v-for="x in g.gems" :key="x.index" :class="['gem', { sup: x.support, off: !x.enabled }]">
             <input type="checkbox" :checked="x.enabled" :title="x.enabled ? 'Desactivar' : 'Activar'" @change="edit([{ op: 'gem', group: g.index, gem: x.index, enabled: !x.enabled }])" />
-            <span v-if="x.pct != null" :class="['pct', x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : 'same']" :title="'DPS que pierdes si quitas este soporte'">{{ Math.abs(x.pct) < 0.05 ? '=' : (x.pct > 0 ? '+' : '') + nf(x.pct, 1) + ' %' }}</span>
-            <span :class="['gn', ATTR_CLASS[x.info?.attr ?? ''], { unk: x.unknown }]" :title="x.unknown ? 'Path of Building no reconoce esta gema: no cuenta en los cálculos' : ''">{{ x.name }}<template v-if="x.unknown"> ?</template></span>
-            <label class="nv" title="Nivel">nv <input type="number" :value="x.level" min="1" max="40" @change="setLevel(g.index, x.index, $event)" /></label>
-            <label class="nv" title="Calidad">cal <input type="number" :value="x.quality" min="0" max="23" @change="setQuality(g.index, x.index, $event)" /></label>
-            <button class="icon" title="Quitar la gema" @click="edit([{ op: 'removeGem', group: g.index, gem: x.index }])"><X /></button>
+            <span v-if="x.pct != null" :class="['pct', x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : 'same']" :title="$t('DPS que pierdes si quitas esta gema de asistencia')">{{ Math.abs(x.pct) < 0.05 ? '=' : (x.pct > 0 ? '+' : '') + nf(x.pct, 1) + ' %' }}</span>
+            <span :class="['gn', ATTR_CLASS[x.info?.attr ?? ''], { unk: x.unknown }]" :title="x.unknown ? $t('Path of Building no reconoce esta gema: no cuenta en los cálculos') : ''">{{ $gn(x.name) }}<template v-if="x.unknown"> ?</template></span>
+            <label class="nv" :title="$t('Nivel')">{{ $t('nv') }} <input type="number" :value="x.level" min="1" max="40" @change="setLevel(g.index, x.index, $event)" /></label>
+            <label class="nv" :title="$t('Calidad')">{{ $t('cal') }} <input type="number" :value="x.quality" min="0" max="23" @change="setQuality(g.index, x.index, $event)" /></label>
+            <button class="icon" :title="$t('Quitar la gema')" @click="edit([{ op: 'removeGem', group: g.index, gem: x.index }])"><X /></button>
           </div>
           <div v-if="adding === g.index" class="adder">
-            <input v-model="q" autofocus placeholder="Busca una gema…" @keydown.esc="adding = null" />
+            <input v-model="q" autofocus :placeholder="$t('Busca una gema…')" @keydown.esc="adding = null" />
             <div class="res">
               <button v-for="r in results" :key="r.id" :class="['gem-opt', ATTR_CLASS[r.attr ?? '']]" @click="pick(r)">
-                {{ r.name }}<span class="muted small">{{ r.support ? ' · soporte' : '' }}</span>
+                {{ $gn(r.name) }}<span class="muted small">{{ r.support ? $t(' · asistencia') : '' }}</span>
               </button>
             </div>
           </div>
           <div v-else class="foot">
-            <button class="add" @click="openAdd(g.index)"><Plus />Añadir gema</button>
+            <button class="add" @click="openAdd(g.index)"><Plus />{{ $t('Añadir gema') }}</button>
             <span class="grow" />
-            <button class="pre" title="Gemas de habilidad a nivel 20 y calidad 20" @click="preset(g, 20, 20)">20/20</button>
-            <button class="pre" title="Nivel 21 (corrupta) y calidad 20" @click="preset(g, 21, 20)">21/20</button>
-            <button class="pre" title="Calidad 0" @click="preset(g, null, 0)">Cal. 0</button>
+            <button class="pre" :title="$t('Gemas de habilidad a nivel 20 y calidad 20')" @click="preset(g, 20, 20)">20/20</button>
+            <button class="pre" :title="$t('Nivel 21 (corrupta) y calidad 20')" @click="preset(g, 21, 20)">21/20</button>
+            <button class="pre" :title="$t('Calidad 0')" @click="preset(g, null, 0)">{{ $t('Cal. 0') }}</button>
           </div>
         </div>
       </div>
     </div>
-    <p v-if="!groups.length" class="muted">Esta build no tiene gemas. Empieza con «Nuevo grupo».</p>
+    <p v-if="!groups.length" class="muted">{{ $t('Esta build no tiene gemas. Empieza con «Nuevo grupo».') }}</p>
   </div>
 </template>
 

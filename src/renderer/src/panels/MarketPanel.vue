@@ -6,14 +6,15 @@ import { ExternalLink, RefreshCw, Search, TriangleAlert } from 'lucide-vue-next'
 import { api } from '../store'
 import { currentLeague, getLeagues } from '../tradeData'
 import { MARKET_CATEGORIES, type MarketCategory, type MarketOverview, type MarketRow } from '../../../shared/market'
+import { tr } from '../../../shared/i18n'
 
 const LS = { cat: 'market.category', unit: 'market.unit', thin: 'market.hideThin' }
 type Unit = 'auto' | 'divine' | 'exalted' | 'chaos'
 const UNITS: { id: Unit; label: string }[] = [
   { id: 'auto', label: 'Auto' },
-  { id: 'divine', label: 'Divinas' },
-  { id: 'exalted', label: 'Exaltadas' },
-  { id: 'chaos', label: 'Caos' },
+  { id: 'divine', label: tr('Divinas') },
+  { id: 'exalted', label: tr('Exaltadas') },
+  { id: 'chaos', label: tr('Caos') },
 ]
 /** Con menos anuncios que esto, el precio de un único no es fiable. */
 const THIN = 5
@@ -59,7 +60,7 @@ async function load(force = false) {
   } catch (e) {
     if (my === seq) {
       data.value = null
-      error.value = `No se pudo leer poe.ninja: ${e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : e}`
+      error.value = tr('No se pudo leer poe.ninja: {v}', { v: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e) })
     }
   } finally {
     if (my === seq) loading.value = false
@@ -91,7 +92,7 @@ function nf(v: number) {
   return v.toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: a >= 100 ? 0 : Math.min(d, 1) })
 }
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toLocaleString('es-ES', { maximumFractionDigits: Math.abs(v) >= 10 ? 0 : 1 })} %`
-const UNIT_NAME: Record<string, string> = { divine: 'divinas', exalted: 'exaltadas', chaos: 'caos' }
+const UNIT_NAME: Record<string, string> = { divine: tr('divinas'), exalted: tr('exaltadas'), chaos: tr('caos') }
 
 /** "Más popular": cuántas unidades del objeto se dan por una de la moneda con más volumen (o al revés si vale más). */
 function popular(r: MarketRow) {
@@ -138,7 +139,7 @@ function sparkPath(data: (number | null)[], w: number, h: number, pad = 2) {
 }
 const tone = (c: number) => (c > 0.5 ? 'up' : c < -0.5 ? 'down' : 'flat')
 
-const DAYS = ['hace 6 d', 'hace 5 d', 'hace 4 d', 'hace 3 d', 'anteayer', 'ayer', 'hoy']
+const DAYS = [tr('hace 6 d'), tr('hace 5 d'), tr('hace 4 d'), tr('hace 3 d'), tr('anteayer'), tr('ayer'), tr('hoy')]
 /** Precio de cada día a partir de la variación acumulada (poe.ninja da el % respecto al primer día). */
 function dailyPrices(r: MarketRow) {
   const last = r.spark[r.spark.length - 1]
@@ -160,8 +161,8 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
   <div class="market">
     <div class="head">
       <div>
-        <h2>Economía</h2>
-        <p class="muted small">Precios de <a href="#" @click.prevent="api.openExternal(ninjaUrl())">poe.ninja</a> en la liga elegida: lo que se cambia en el mercado de intercambio y los únicos anunciados en trade.</p>
+        <h2>{{ $t('Economía') }}</h2>
+        <p class="muted small">{{ $t('Precios de') }} <a href="#" @click.prevent="api.openExternal(ninjaUrl())">{{ $t('poe.ninja') }}</a> {{ $t('en la liga elegida: lo que se cambia en el mercado de intercambio y los únicos anunciados en trade.') }}</p>
       </div>
       <span class="grow" />
       <div v-if="data && rates.exalted" class="rate card">
@@ -176,14 +177,14 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
     <div class="layout">
       <nav class="cats">
         <label class="lg">
-          <span class="small muted">Liga</span>
+          <span class="small muted">{{ $t('Liga') }}</span>
           <select v-model="league">
             <option v-if="league && !leagues.some((l) => l.id === league)" :value="league">{{ league }}</option>
-            <option v-for="l in leagues" :key="l.id" :value="l.id">{{ l.text }}</option>
+            <option v-for="l in leagues" :key="l.id" :value="l.id">{{ $gm(l.text) }}</option>
           </select>
         </label>
         <template v-for="g in groups" :key="g.name">
-          <div class="gname">{{ g.name }}</div>
+          <div class="gname">{{ $t(g.name) }}</div>
           <button v-for="c in g.cats" :key="c.type" :class="['cat', { on: c.type === catType }]" @click="catType = c.type">{{ c.label }}</button>
         </template>
       </nav>
@@ -192,36 +193,36 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
         <div class="tools">
           <div class="search">
             <Search />
-            <input v-model="query" :placeholder="`Buscar en ${cat.label.toLowerCase()}…`" spellcheck="false" />
+            <input v-model="query" :placeholder="$t('Buscar en {v}…', { v: cat.label.toLowerCase() })" spellcheck="false" />
           </div>
-          <div class="seg" title="Moneda en la que se muestran los precios">
+          <div class="seg" :title="$t('Moneda en la que se muestran los precios')">
             <button v-for="u in UNITS" :key="u.id" :class="{ on: unit === u.id }" @click="unit = u.id">
               <img v-if="u.id !== 'auto' && icons[u.id]" :src="icons[u.id]" alt="" />{{ u.label }}
             </button>
           </div>
-          <label v-if="isStash" class="thin small" :title="`Oculta los únicos con menos de ${THIN} anuncios: su precio no es fiable`">
-            <input v-model="hideThin" type="checkbox" />Ocultar poco fiables<span v-if="thinCount" class="badge">{{ thinCount }}</span>
+          <label v-if="isStash" class="thin small" :title="$t('Oculta los únicos con menos de {THIN} anuncios: su precio no es fiable', { THIN })">
+            <input v-model="hideThin" type="checkbox" />{{ $t('Ocultar poco fiables') }}<span v-if="thinCount" class="badge">{{ thinCount }}</span>
           </label>
           <span class="grow" />
           <span v-if="updated" class="small muted">{{ updated }}</span>
-          <button class="btn sm ghost" :disabled="loading" title="Volver a pedir los precios" @click="load(true)"><RefreshCw :class="{ spin: loading }" /></button>
+          <button class="btn sm ghost" :disabled="loading" :title="$t('Volver a pedir los precios')" @click="load(true)"><RefreshCw :class="{ spin: loading }" /></button>
         </div>
 
         <p v-if="error" class="error">{{ error }}</p>
 
         <div class="tbl card">
           <div class="tr th">
-            <button class="c-name" @click="sortBy('name')">Nombre {{ arrow('name') }}</button>
-            <button class="c-val" @click="sortBy('value')">Valor {{ arrow('value') }}</button>
-            <button class="c-spark" @click="sortBy('change')">Últimos 7 días {{ arrow('change') }}</button>
-            <button class="c-vol" @click="sortBy('volume')">{{ isStash ? 'Anuncios' : 'Volumen/h' }} {{ arrow('volume') }}</button>
-            <span v-if="!isStash" class="c-pop">Más popular</span>
-            <span v-else class="c-pop">Tipo</span>
+            <button class="c-name" @click="sortBy('name')">{{ $t('Nombre {v}', { v: arrow('name') }) }}</button>
+            <button class="c-val" @click="sortBy('value')">{{ $t('Valor {v}', { v: arrow('value') }) }}</button>
+            <button class="c-spark" @click="sortBy('change')">{{ $t('Últimos 7 días {v}', { v: arrow('change') }) }}</button>
+            <button class="c-vol" @click="sortBy('volume')">{{ isStash ? $t('Anuncios') : $t('Volumen/h') }} {{ arrow('volume') }}</button>
+            <span v-if="!isStash" class="c-pop">{{ $t('Más popular') }}</span>
+            <span v-else class="c-pop">{{ $t('Tipo') }}</span>
           </div>
 
-          <div v-if="loading && !rows.length" class="empty muted">Cargando precios…</div>
+          <div v-if="loading && !rows.length" class="empty muted">{{ $t('Cargando precios…') }}</div>
           <div v-else-if="!rows.length && !error" class="empty muted">
-            {{ query ? 'Nada coincide con la búsqueda.' : data?.rows.length ? 'Todos tienen muy pocos anuncios: quita el filtro para verlos.' : 'poe.ninja no tiene datos de esta categoría en esta liga.' }}
+            {{ query ? $t('Nada coincide con la búsqueda.') : data?.rows.length ? $t('Todos tienen muy pocos anuncios: quita el filtro para verlos.') : $t('poe.ninja no tiene datos de esta categoría en esta liga.') }}
           </div>
 
           <template v-for="r in rows" :key="r.id">
@@ -229,8 +230,8 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
               <div class="c-name">
                 <img :src="r.icon" class="ic" alt="" loading="lazy" />
                 <div class="nm">
-                  <span :class="{ uniq: isStash }">{{ r.name }}</span>
-                  <span v-if="r.base" class="base">{{ r.base }}<template v-if="r.corrupted"> · <i class="cor">corrupto</i></template></span>
+                  <span :class="{ uniq: isStash }">{{ $gn(r.name) }}</span>
+                  <span v-if="r.base" class="base">{{ $gn(r.base) }}<template v-if="r.corrupted"> · <i class="cor">{{ $t('corrupto') }}</i></template></span>
                 </div>
               </div>
               <div class="c-val">
@@ -256,7 +257,7 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
                 <template v-if="!isStash && popular(r)">
                   {{ popular(r)!.left }} <span class="muted">⇄</span> {{ popular(r)!.right }}<img v-if="popular(r)!.icon" :src="popular(r)!.icon" class="cur" alt="" />
                 </template>
-                <span v-else-if="isStash" class="muted small">{{ r.category }}<template v-if="r.level"> · nv {{ r.level }}</template></span>
+                <span v-else-if="isStash" class="muted small">{{ r.category }}<template v-if="r.level"> {{ $t('· nv {level}', { level: r.level }) }}</template></span>
               </div>
             </div>
 
@@ -277,21 +278,21 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
               </div>
               <div class="info">
                 <div class="vals small">
-                  <span><b>{{ nf(r.value) }}</b> divinas</span>
-                  <span v-if="rates.exalted"><b>{{ nf(r.value * rates.exalted) }}</b> exaltadas</span>
-                  <span v-if="rates.chaos"><b>{{ nf(r.value * rates.chaos) }}</b> caos</span>
+                  <span><b>{{ nf(r.value) }}</b> {{ $t('divinas') }}</span>
+                  <span v-if="rates.exalted"><b>{{ nf(r.value * rates.exalted) }}</b> {{ $t('exaltadas') }}</span>
+                  <span v-if="rates.chaos"><b>{{ nf(r.value * rates.chaos) }}</b> {{ $t('caos') }}</span>
                 </div>
                 <div v-if="r.mods?.length" class="mods">
                   <div v-for="(m, i) in r.mods" :key="i">{{ m.replace(/\[([^|\]]+\|)?([^\]]+)\]/g, '$2') }}</div>
                 </div>
                 <p v-if="r.flavour" class="flav">{{ r.flavour }}</p>
-                <p v-if="isStash && (r.listings ?? 0) < THIN" class="small warn">Solo {{ r.listings }} anuncio{{ r.listings === 1 ? '' : 's' }}: el precio puede estar muy desviado.</p>
-                <button class="btn sm" @click.stop="api.openExternal(ninjaUrl(r))"><ExternalLink />Ver en poe.ninja</button>
+                <p v-if="isStash && (r.listings ?? 0) < THIN" class="small warn">{{ $t('Solo {listings} anuncio{v}: el precio puede estar muy desviado.', { listings: r.listings, v: r.listings === 1 ? '' : 's' }) }}</p>
+                <button class="btn sm" @click.stop="api.openExternal(ninjaUrl(r))"><ExternalLink />{{ $t('Ver en poe.ninja') }}</button>
               </div>
             </div>
           </template>
         </div>
-        <p class="small muted foot">Datos de poe.ninja (se actualizan cada pocos minutos; la app los guarda 10 min). La gráfica muestra la variación acumulada respecto a hace 7 días.</p>
+        <p class="small muted foot">{{ $t('Datos de poe.ninja (se actualizan cada pocos minutos; la app los guarda 10 min). La gráfica muestra la variación acumulada respecto a hace 7 días.') }}</p>
       </section>
     </div>
   </div>
@@ -317,7 +318,7 @@ const updated = computed(() => (data.value ? new Date(data.value.fetchedAt).toLo
 
 .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .search { position: relative; flex: 1 1 220px; max-width: 360px; }
-.search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+.search svg { position: absolute; z-index: 1; left: 9px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
 .search input { padding-left: 30px; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
 .seg button { display: inline-flex; align-items: center; gap: 4px; background: var(--bg-1); border: 0; border-right: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 12.5px; padding: 5px 10px; cursor: pointer; }

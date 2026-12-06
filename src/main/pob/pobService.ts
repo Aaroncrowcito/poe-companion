@@ -9,6 +9,7 @@ import { decodeBuildCode, describeXml, siteDownload } from './codes'
 import type { PobCalcs, PobWhatIf, PobUniqueAdvice, PobRuneOptions, PobGemInsights, PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../../shared/pob'
 import type { CraftData } from '../../shared/craft'
 import type { PlanSet } from '../../shared/gemPlan'
+import { tr } from '../../shared/i18n'
 
 const UA = 'poe-companion (open-source overlay, not affiliated with GGG)'
 /** Minutos sin usar el motor antes de cerrarlo. */
@@ -53,7 +54,7 @@ export class PobService {
   private async start() {
     let st = this.engine.status()
     if (!st.root) st = await this.engine.ensure()
-    if (!st.root) throw new Error(st.error ?? 'El motor de Path of Building no está instalado.')
+    if (!st.root) throw new Error(st.error ?? tr('El motor de Path of Building no está instalado.'))
     // Si se actualizó el motor, se reinicia el proceso con la versión nueva.
     if (this.proc && this.procRoot === st.root) return this.booting!
     this.stop()
@@ -72,7 +73,7 @@ export class PobService {
       this.proc = null
       this.booting = null
       this.loaded = null
-      for (const p of this.pending.values()) p.reject(new Error('El motor de Path of Building se cerró inesperadamente.'))
+      for (const p of this.pending.values()) p.reject(new Error(tr('El motor de Path of Building se cerró inesperadamente.')))
       this.pending.clear()
     })
     this.booting = this.send<void>({ type: 'boot', root: st.root, bridge: bridgeSrc })
@@ -367,7 +368,7 @@ export class PobService {
   /** Código, enlace (pobb.in, poe.ninja, maxroll…) o XML -> XML de la build. */
   async resolve(input: string): Promise<{ xml: string; label: string; source: string }> {
     const t = input.trim()
-    if (!t) throw new Error('Pega un código o un enlace de Path of Building.')
+    if (!t) throw new Error(tr('Pega un código o un enlace de Path of Building.'))
     if (t.startsWith('<')) {
       if (!/<PathOfBuilding/i.test(t)) throw new Error('El XML no es una build de Path of Building.')
       return { xml: t, label: describeXml(t), source: 'XML' }
@@ -375,13 +376,13 @@ export class PobService {
     const site = siteDownload(t)
     if (site) {
       const r = await fetch(site.url, { headers: { 'User-Agent': UA } })
-      if (!r.ok) throw new Error(`${site.label} respondió ${r.status}. ¿El enlace es correcto?`)
+      if (!r.ok) throw new Error(tr('{site} respondió {status}. ¿El enlace es correcto?', { site: site.label, status: r.status }))
       const xml = decodeBuildCode(await r.text())
       return { xml, label: describeXml(xml), source: t }
     }
     if (/^https?:\/\//i.test(t)) throw new Error('No conozco esa web. Usa pobb.in, poe.ninja, maxroll, poe2db, pastebin o el código de PoB.')
     const xml = decodeBuildCode(t)
-    return { xml, label: describeXml(xml), source: 'Código de PoB' }
+    return { xml, label: describeXml(xml), source: tr('Código de PoB') }
   }
 }
 

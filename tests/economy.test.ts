@@ -12,6 +12,7 @@ import {
   profitPerHour,
   similarQuery,
   summarise,
+  tabKind,
   toExalted,
   validAccount,
   type EcoItem,
@@ -106,5 +107,20 @@ describe('economía', () => {
     expect(fmtEx(1234)).toBe('1.2k')
     expect(fmtEx(0.5)).toBe('0.5')
     expect(fmtEx(3)).toBe('3')
+  })
+
+  it('deduce el tipo de pestaña por lo que tiene', () => {
+    const cats = { 'Divine Orb': 'Currency', 'Chaos Orb': 'Currency', 'Greater Essence of Haste': 'Essences', 'Iron Rune': 'Runes', 'Omen of Light': 'Ritual' }
+    const it = (typeLine: string, extra: Partial<EcoItem> = {}): EcoItem =>
+      ({ id: typeLine, tab: 't', name: '', typeLine, baseType: typeLine, rarity: 'Currency', stack: 1, ilvl: 0, corrupted: false, mods: [], ...extra }) as EcoItem
+    expect(tabKind([it('Divine Orb'), it('Chaos Orb')], cats)).toBe('currency')
+    expect(tabKind([it('Greater Essence of Haste')], cats)).toBe('essence')
+    expect(tabKind([it('Iron Rune')], cats)).toBe('socketable')
+    expect(tabKind([it('Omen of Light')], cats)).toBe('ritual')
+    expect(tabKind([it('Waystone (Tier 15)', { tier: 15, rarity: 'Normal' })], cats)).toBe('map')
+    // Mezcla: prémium, o cuádruple si hay algo más allá de la casilla 12.
+    const rare = it('Sapphire Ring', { rarity: 'Rare', x: 3, y: 4 })
+    expect(tabKind([it('Divine Orb'), rare], cats)).toBe('premium')
+    expect(tabKind([rare, it('Gold Ring', { rarity: 'Rare', x: 18, y: 2 })], cats)).toBe('quad')
   })
 })

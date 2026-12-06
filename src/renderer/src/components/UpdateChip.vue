@@ -2,21 +2,22 @@
 // Aviso de versión nueva en la barra superior: "Reiniciar y actualizar" (instalada) o "Descargar" (portable).
 import { computed } from 'vue'
 import { api, state } from '../store'
+import { tr } from '../../../shared/i18n'
 
 const u = computed(() => state.update)
 const label = computed(() => {
   const s = u.value
   if (!s || s.state === 'none') return ''
   if (s.state === 'downloading') return `Descargando ${s.version ?? ''}${s.progress ? ` · ${s.progress}%` : '…'}`
-  if (s.state === 'ready') return `Reiniciar y actualizar a ${s.version}`
-  return `Versión ${s.version} disponible · Descargar`
+  if (s.state === 'ready') return tr('Reiniciar y actualizar a {version}', { version: s.version })
+  return tr('Versión {version} disponible · Descargar', { version: s.version })
 })
 const title = computed(() =>
   u.value?.state === 'ready'
-    ? 'La versión nueva ya está descargada: la app se cierra, se instala y se vuelve a abrir.'
+    ? tr('La versión nueva ya está descargada: la app se cierra, se instala y se vuelve a abrir.')
     : u.value?.portable
-      ? 'Descarga el exe nuevo y úsalo en lugar de este (tus ajustes se conservan).'
-      : 'Se está descargando en segundo plano.',
+      ? tr('Descarga el exe nuevo y úsalo en lugar de este (tus ajustes se conservan).')
+      : tr('Se está descargando en segundo plano.'),
 )
 </script>
 
