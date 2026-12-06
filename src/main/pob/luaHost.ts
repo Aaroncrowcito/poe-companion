@@ -66,9 +66,18 @@ export class LuaHost {
       package.cpath = "${rt}/?.dll;" .. package.cpath
       arg = {}`)
     this.run('dofile("HeadlessWrapper.lua")')
+    // Recolector de basura más activo. PoB pone "setpause 400" (espera a que el montón se multiplique
+    // por 4 antes de limpiar) y, con la basura que deja cada cálculo, el proceso llegaba a ~800 MB.
+    this.run('collectgarbage("setpause", 150) collectgarbage("setstepmul", 400)')
     this.run('if not build then error("PoB no arrancó") end')
     this.setGlobal('__companion_bridge', bridge)
     this.run('assert(loadstring(__companion_bridge, "bridge"))()')
+    this.collect()
+  }
+
+  /** Recolección completa (tarda ~0,1-0,2 s). */
+  collect() {
+    this.run('collectgarbage("collect")')
   }
 
   call<T = unknown>(fn: string, args: unknown = {}): T {

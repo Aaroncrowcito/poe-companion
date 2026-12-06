@@ -11,6 +11,8 @@ import type { CraftData } from '../../shared/craft'
 import type { PlanSet } from '../../shared/gemPlan'
 
 const UA = 'poe-companion (open-source overlay, not affiliated with GGG)'
+/** Minutos sin usar el motor antes de cerrarlo. */
+const IDLE_MS = 10 * 60_000
 
 export class PobService {
   readonly engine: PobEngine
@@ -23,6 +25,9 @@ export class PobService {
   private loaded: string | null = null
   private summaries = new Map<string, PobSummary>()
   private chain: Promise<unknown> = Promise.resolve()
+  /** Última vez que se usó el motor: si pasa un rato sin usarse, se cierra y libera su memoria. */
+  private lastUse = 0
+  private idleTimer: ReturnType<typeof setInterval> | null = null
 
   constructor(userData: string, onStatus: (s: PobEngineStatus) => void) {
     this.engine = new PobEngine(join(userData, 'pob-engine'), onStatus)
@@ -71,7 +76,19 @@ export class PobService {
       this.pending.clear()
     })
     this.booting = this.send<void>({ type: 'boot', root: st.root, bridge: bridgeSrc })
+    this.watchIdle()
     return this.booting
+  }
+
+  /** Cierra el motor tras IDLE_MS sin uso (unos 500 MB). Se vuelve a arrancar solo al pedirle algo. */
+  private watchIdle() {
+    if (this.idleTimer) return
+    this.idleTimer = setInterval(() => {
+      if (!this.proc) return
+      if (this.pending.size || Date.now() - this.lastUse < IDLE_MS) return
+      this.stop()
+    }, 60_000)
+    this.idleTimer.unref?.()
   }
 
   stop() {
@@ -89,8 +106,13 @@ export class PobService {
   }
 
   private async raw<T>(fn: string, args: unknown): Promise<T> {
+    this.lastUse = Date.now()
     await this.start()
-    return this.send<T>({ type: 'call', fn, args })
+    try {
+      return await this.send<T>({ type: 'call', fn, args })
+    } finally {
+      this.lastUse = Date.now()
+    }
   }
 
   /** Carga la build en el motor si no es la que ya está cargada (dentro de la cola). */

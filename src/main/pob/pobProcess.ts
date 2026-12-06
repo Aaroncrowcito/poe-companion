@@ -12,6 +12,22 @@ interface Req {
 }
 
 let host: LuaHost | null = null
+
+// Llamadas que recalculan la build muchas veces y dejan mucha basura: después de responder se
+// hace una recolección completa para que la memoria no se quede alta.
+const HEAVY = new Set(['whatIf', 'gemInsights', 'uniqueAdvisor', 'runeOptions', 'recommend', 'scoreItems', 'craftData', 'treeGeometry', 'load', 'blank'])
+let gcTimer: ReturnType<typeof setTimeout> | null = null
+function collectSoon() {
+  if (gcTimer) clearTimeout(gcTimer)
+  gcTimer = setTimeout(() => {
+    gcTimer = null
+    try {
+      host?.collect()
+    } catch {
+      /* sin importancia */
+    }
+  }, 50)
+}
 const port = process.parentPort
 
 port.on('message', (e) => {
@@ -24,6 +40,7 @@ port.on('message', (e) => {
     } else {
       if (!host) throw new Error('El motor no está arrancado')
       port.postMessage({ id: m.id, ok: true, result: host.call(m.fn!, m.args) })
+      if (HEAVY.has(m.fn!)) collectSoon()
     }
   } catch (err) {
     port.postMessage({ id: m.id, ok: false, error: err instanceof Error ? err.message : String(err) })
