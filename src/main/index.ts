@@ -498,6 +498,7 @@ function registerIpc() {
   ipcMain.handle('pob:gemPlan', (_e, xml: string) => pob.gemPlan(xml))
   ipcMain.handle('ninja:prices', (_e, league: string) => ninjaPrices(league))
   ipcMain.handle('pob:encode', (_e, xml: string) => encodeBuildCode(xml))
+  // Economía: cookie de sesión (cifrada) y prueba de acceso al alijo de PoE2.
   ipcMain.handle('update:status', () => updateStatus())
   ipcMain.handle('update:check', () => checkNow())
   ipcMain.handle('update:apply', () =>
@@ -555,6 +556,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => createDesktopWindow())
   app.whenReady().then(() => {
     registerIpc()
+    // La prueba de Economía con la cookie de sesión (0.4.x en desarrollo) dejaba la cookie cifrada aquí: ya no se usa.
+    for (const f of ['session.bin', 'account.json']) rmSync(join(app.getPath('userData'), f), { force: true })
     setTradeGame(loadSettings().game ?? 'poe2')
     createTray()
     createOverlayWindow()

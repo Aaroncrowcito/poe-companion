@@ -134,18 +134,29 @@ describe('trade', () => {
   it('encuentra stats y genera la consulta', () => {
     const item = parseItem(RARE_RING)
     const filters = draftStatFilters(item, index)
-    expect(filters.map((f) => f.stat?.id)).toEqual(['implicit.cold', 'explicit.life', 'explicit.fire', 'explicit.phys_attacks'])
-    expect(filters[0].enabled).toBe(false) // implícito desactivado por defecto
+    // Primero los pseudos (resistencias y vida sumadas), luego cada mod.
+    expect(filters.map((f) => f.stat?.id)).toEqual([
+      'pseudo.pseudo_total_resistance',
+      'pseudo.pseudo_total_life',
+      'implicit.cold',
+      'explicit.life',
+      'explicit.fire',
+      'explicit.phys_attacks',
+    ])
+    expect(filters[0]).toMatchObject({ value: 32, min: 28, enabled: true }) // 20 frío (implícito) + 12 fuego
     expect(filters[1].min).toBe(31) // 90 % de 35
+    expect(filters[2].enabled).toBe(false) // implícito: va dentro del pseudo
+    expect(filters[3].foldedInto).toBe('Vida en total')
 
-    const q: any = buildTradeQuery(item, filters, { onlineOnly: true, useBaseType: true, includeCorrupted: true })
+    const q: any = buildTradeQuery(item, filters, { status: 'securable', useBaseType: true })
+    expect(q.query.status.option).toBe('securable')
     expect(q.query.type).toBe('Sapphire Ring')
-    expect(q.query.stats[0].filters.map((f: any) => f.id)).toEqual(['explicit.life', 'explicit.fire', 'explicit.phys_attacks'])
+    expect(q.query.stats[0].filters.map((f: any) => f.id)).toEqual(['pseudo.pseudo_total_resistance', 'pseudo.pseudo_total_life', 'explicit.phys_attacks'])
     expect(q.sort).toEqual({ price: 'asc' })
   })
 
   it('usa nombre y base para únicos', () => {
-    const q: any = buildTradeQuery(parseItem(UNIQUE), [], { onlineOnly: true, useBaseType: true, includeCorrupted: true })
+    const q: any = buildTradeQuery(parseItem(UNIQUE), [], { status: 'securable', useBaseType: true })
     expect(q.query.name).toBe("Painter's Servant")
     expect(q.query.type).toBe('Ornate Gauntlets')
   })

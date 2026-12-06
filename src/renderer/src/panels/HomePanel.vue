@@ -42,7 +42,7 @@ const fileName = (p: string | null) => (p ? p.split(/[\\/]/).slice(-3).join('\\'
           <div class="v">{{ state.settings?.league || 'Automática' }}</div>
         </div>
       </div>
-      <div class="stat">
+      <div class="stat link" title="Abrir el price check para pegar un objeto copiado" @click="activePanel = 'price'">
         <span class="dot on gold"></span>
         <div>
           <div class="k">Precio de objeto (en el juego)</div>
@@ -98,6 +98,8 @@ const fileName = (p: string | null) => (p ? p.split(/[\\/]/).slice(-3).join('\\'
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px;
   background: var(--bg-2); border: 1px solid var(--line);
 }
+.stat.link { cursor: pointer; }
+.stat.link:hover { border-color: var(--line-2); background: var(--bg-3); }
 .stat .k { font-family: 'Fontin SmallCaps', var(--font); font-size: 13px; color: var(--muted); letter-spacing: 0.6px; }
 .stat .v { font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }

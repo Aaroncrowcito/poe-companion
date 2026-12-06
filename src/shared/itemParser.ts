@@ -19,6 +19,8 @@ export interface ParsedMod {
   template: string
   /** Valores numéricos en orden de aparición. */
   values: number[]
+  /** Rango del tier de cada valor (solo con Ctrl+Alt+C): "+35(30-40)" -> [30, 40]. */
+  ranges?: ([number, number] | undefined)[]
   source: ModSource
   /** Info opcional de Ctrl+Alt+C: "Prefix", "Suffix", tier… */
   affix?: 'prefix' | 'suffix'
@@ -43,6 +45,9 @@ export interface ParsedItem {
   unidentified: boolean
   mirrored: boolean
   sockets?: number
+  /** Daño de las armas (mín.-máx. de cada línea) y ataques por segundo. */
+  damage?: { physical?: [number, number]; elemental: [number, number][]; chaos?: [number, number] }
+  aps?: number
   mods: ParsedMod[]
   /** Propiedades defensivas/ofensivas: "Armour" -> 500 */
   properties: Record<string, number>
@@ -53,6 +58,7 @@ const SEPARATOR = '--------'
 const SOURCE_SUFFIX = /\s*\((implicit|rune|enchant|crafted|desecrated|fractured)\)\s*$/i
 const IGNORED_SUFFIX = /\s*\((augmented|unmet)\)\s*$/i
 const RANGE = /(\d+(?:\.\d+)?)\(\s*-?\d+(?:\.\d+)?\s*-\s*-?\d+(?:\.\d+)?\s*\)/g
+const SINGLE_RANGE = /(\d+(?:\.\d+)?)\(\s*-?\d+(?:\.\d+)?\s*\)/g
 const NUMBER = /-?\d+(?:\.\d+)?/g
 
 export class ItemParseError extends Error {}
@@ -64,7 +70,23 @@ export function looksLikeItem(text: string): boolean {
 function normaliseNumberText(line: string): string {
   // "+35(30-40) to maximum Life" -> "+35 to maximum Life"
   // PoE usa a veces el signo menos tipográfico.
-  return line.replace(RANGE, '$1').replace(/−/g, '-').trim()
+  // Los mods de valor fijo traen un rango de un solo número: "+50(50)%" -> "+50%".
+  return line.replace(RANGE, '$1').replace(SINGLE_RANGE, '$1').replace(/−/g, '-').trim()
+}
+
+/** Rango de cada número de la línea, en orden ("+35(30-40) to …" -> [[30, 40]]). */
+function lineRanges(line: string): ([number, number] | undefined)[] {
+  const out: ([number, number] | undefined)[] = []
+  const re = /(\d+(?:\.\d+)?)(?:\(\s*(-?\d+(?:\.\d+)?)(?:\s*-\s*(-?\d+(?:\.\d+)?))?\s*\))?/g
+  for (const m of line.replace(/−/g, '-').matchAll(re)) {
+    out.push(m[2] != null ? [Number(m[2]), Number(m[3] ?? m[2])] : undefined)
+  }
+  return out
+}
+
+const range = (s: string): [number, number] | undefined => {
+  const m = /(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/.exec(s)
+  return m ? [Number(m[1]), Number(m[2])] : undefined
 }
 
 export function toTemplate(text: string): { template: string; values: number[] } {
@@ -161,6 +183,30 @@ export function parseItem(rawText: string): ParsedItem {
           case 'Sockets':
             item.sockets = value.split(/\s+/).filter(Boolean).length
             continue
+          // Armas: "Physical Damage: 41-76 (augmented)", "Fire Damage: 5-10" o
+          // "Elemental Damage: 5-10 (augmented), 3-30 (augmented)".
+          case 'Physical Damage':
+            item.damage ??= { elemental: [] }
+            item.damage.physical = range(value)
+            continue
+          case 'Elemental Damage':
+          case 'Fire Damage':
+          case 'Cold Damage':
+          case 'Lightning Damage': {
+            item.damage ??= { elemental: [] }
+            for (const part of kv[2].split(',')) {
+              const r = range(part)
+              if (r) item.damage.elemental.push(r)
+            }
+            continue
+          }
+          case 'Chaos Damage':
+            item.damage ??= { elemental: [] }
+            item.damage.chaos = range(value)
+            continue
+          case 'Attacks per Second':
+            item.aps = num
+            continue
           case 'Requires':
           case 'Requirements':
           case 'Note':
@@ -184,6 +230,8 @@ export function parseItem(rawText: string): ParsedItem {
       if (!/[a-z]/i.test(cleaned)) continue
       const { template, values } = toTemplate(cleaned)
       const mod: ParsedMod = { text: cleaned, template, values, source }
+      const ranges = lineRanges(line.replace(SOURCE_SUFFIX, ''))
+      if (ranges.length === values.length && ranges.some(Boolean)) mod.ranges = ranges
       if (pendingAffix) {
         mod.affix = pendingAffix.affix
         mod.tier = pendingAffix.tier

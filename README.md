@@ -11,7 +11,8 @@ regex y progreso. Algunos módulos solo existen en un juego (ver tabla).
 
 | Módulo | Atajo por defecto | Qué hace |
 |---|---|---|
-| Precios | `Ctrl+D` | Copia el objeto bajo el cursor (Ctrl+Alt+C) y busca en la API oficial de trade (trade2 en PoE2). La moneda usa el mercado de intercambio. |
+| Precios | `Ctrl+D` | Copia el objeto bajo el cursor (Ctrl+Alt+C) y busca en la API oficial de trade (trade2 en PoE2). Busca por valor: resistencias, vida y atributos sumados, DPS y defensas al 20 % de calidad, solo compra instantánea. Precio sugerido con barra de precios, y comparación línea a línea con cada anuncio. La moneda usa el mercado de intercambio. |
+| Economía (solo PoE2) | — | Valor de lo que tienes en pestañas públicas (precio de 1 mirror para no venderlo): poe.ninja para la moneda y objetos parecidos de otros jugadores en trade para el resto. Totales por pestaña, historial y ganancia por hora. |
 | Leveo (solo PoE2 por ahora) | `F2`, `Alt+F1`/`Alt+F2` | Guía de campaña con iconos, colores y pistas con imagen, en una caja compacta encima del juego. Avanza sola leyendo el ID de zona de `Client.txt`. Muestra el nivel recomendado por zona, timers por acto y modos de inicio de liga y pasos opcionales. Importa guías en formato Exile UI. Con una build importada en Builds, dice qué gema tallar con la próxima Uncut Gem de cada tipo (habilidad, soporte, espíritu). Cronómetro de speedrun opcional con splits por zona y jefe, solo jefes o por acto, contra tu mejor run y tus mejores segmentos, y modo streamer (Esc en el juego para el cronómetro). |
 | Layouts (solo PoE2 por ahora) | `F3` | Esquemas de las variantes de cada zona para orientarte con el minimapa. |
 | Builds / Path of Building (solo PoE2) | `Ctrl+Shift+B`, `Ctrl+Shift+D` | Importa la build de la guía y la de tu personaje (código de PoB o enlace de pobb.in, poe.ninja, maxroll, poe2db…), las compara (stats, equipo, gemas y árbol) y prueba objetos copiados del juego para ver cuánto cambian daño, EHP, vida y resistencias. Usa el motor oficial de Path of Building PoE2, que se descarga la primera vez. |
@@ -53,7 +54,7 @@ npm run dist                            # instalador .exe en dist/
 
 ```
 src/
-  shared/      lógica pura y testeada: games (PoE1/PoE2), itemParser, trade, clientLog, leveling, regex, settings
+  shared/      lógica pura y testeada: games (PoE1/PoE2), itemParser, trade, priceCheck, economy, clientLog, leveling, regex, settings
   main/        Electron: overlay (electron-overlay-window), atajos, Client.txt, cliente trade con límites
     pob/       motor de Path of Building: descarga (engine), proceso aparte (pobProcess + luaHost con koffi) y puente Lua
   preload/     API segura expuesta al renderer (window.poe2)

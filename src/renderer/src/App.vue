@@ -99,7 +99,8 @@ onUnmounted(() => {
       <!-- Cronómetro de speedrun: aparte de la caja, encima de los frascos. -->
       <OverlayTimer v-if="!visible && state.leveling?.speedrun?.on && game.features.leveling" />
 
-      <div v-if="visible" class="backdrop" @mousedown.self="close">
+      <!-- El price check se abre con el inventario a la vista: el panel se pone a su izquierda. -->
+      <div v-if="visible" :class="['backdrop', { 'beside-inventory': activePanel === 'price' }]" @mousedown.self="close">
         <section class="shell" @mousedown.stop>
           <div v-if="theme" class="bg-art" :style="artStyle"></div>
           <nav class="rail">
