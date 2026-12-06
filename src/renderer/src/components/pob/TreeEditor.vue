@@ -94,15 +94,32 @@ async function resetTree() {
 
 // ---------- búsqueda ----------
 const query = ref('')
+// Filtros: resaltan tipos de nodo (y, con «Solo asignados», solo los que tienes).
+type Filter = 'Keystone' | 'Notable' | 'asc' | 'Socket'
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'Keystone', label: 'Piedras angulares' }, { id: 'Notable', label: 'Notables' }, { id: 'asc', label: 'Ascendencia' }, { id: 'Socket', label: 'Engarces' },
+]
+const filters = ref<Set<Filter>>(new Set())
+const onlyAlloc = ref(false)
+function toggleFilter(f: Filter) {
+  const s = new Set(filters.value)
+  if (s.has(f)) s.delete(f)
+  else s.add(f)
+  filters.value = s
+}
 const matches = computed(() => {
   const q = query.value.trim().toLowerCase()
-  if (q.length < 2 || !geom.value) return []
+  if (!geom.value || (q.length < 2 && !filters.value.size && !onlyAlloc.value)) return []
   const asc = props.summary.ascendancy
+  const alloc = new Set(props.summary.tree.alloc)
   return geom.value.nodes
     .filter((n) => (!n.a || n.a === asc) && n.t !== 'ClassStart' && n.t !== 'AscendClassStart')
-    .filter((n) => n.n?.toLowerCase().includes(q) || n.s?.some((s) => s.toLowerCase().includes(q)))
+    .filter((n) => q.length < 2 || n.n?.toLowerCase().includes(q) || n.s?.some((s) => s.toLowerCase().includes(q)))
+    .filter((n) => !filters.value.size || [...filters.value].some((f) => (f === 'asc' ? !!n.a : n.t === f)))
+    .filter((n) => !onlyAlloc.value || alloc.has(n.id))
     .map((n) => n.id)
 })
+const showCount = computed(() => query.value.trim().length >= 2 || filters.value.size > 0 || onlyAlloc.value)
 let cursor = 0
 function nextMatch() {
   if (!matches.value.length) return
@@ -133,7 +150,11 @@ const pts = computed(() => props.summary.points)
       <div class="search">
         <Search />
         <input v-model="query" placeholder="Buscar nodo (nombre o stat)…" @keydown.enter="nextMatch" />
-        <span v-if="query.trim().length >= 2" class="muted small">{{ matches.length }} {{ matches.length === 1 ? 'nodo' : 'nodos' }}</span>
+        <span v-if="showCount" class="muted small">{{ matches.length }} {{ matches.length === 1 ? 'nodo' : 'nodos' }}</span>
+      </div>
+      <div class="chips" title="Resalta tipos de nodo; Intro en el buscador va de uno en uno">
+        <button v-for="f in FILTERS" :key="f.id" :class="['chip-f', { on: filters.has(f.id) }]" @click="toggleFilter(f.id)">{{ f.label }}</button>
+        <button :class="['chip-f', { on: onlyAlloc }]" @click="onlyAlloc = !onlyAlloc">Solo asignados</button>
       </div>
       <span v-if="pts" :class="['pts', { bad: pts.used > pts.available }]" title="Puntos de pasiva usados / disponibles a este nivel">
         {{ pts.used }} / {{ pts.available }} puntos · asc. {{ pts.asc }}/{{ pts.ascMax }}
@@ -178,6 +199,10 @@ const pts = computed(() => props.summary.points)
 <style scoped>
 .te { display: flex; flex-direction: column; gap: 8px; }
 .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip-f { background: var(--bg-2); border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; cursor: pointer; }
+.chip-f:hover { color: var(--text); }
+.chip-f.on { color: #7fe0e8; border-color: rgba(127, 224, 232, 0.55); background: rgba(127, 224, 232, 0.07); }
 .search { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); }
 .search svg { width: 14px; height: 14px; color: var(--muted); }
 .search input { background: transparent; border: 0; outline: none; color: var(--text); font: inherit; width: 240px; padding: 2px 0; }

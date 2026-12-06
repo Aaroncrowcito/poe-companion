@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { OverlayController, OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
 import { loadSettings, saveSettings } from './settingsStore'
@@ -497,6 +497,23 @@ function registerIpc() {
   ipcMain.handle('pob:craftData', () => pob.craftData())
   ipcMain.handle('pob:edit', (_e, xml: string, ops: PobEditOp[]) => pob.edit(xml, ops))
   ipcMain.handle('pob:blank', (_e, className: string, ascendancy?: string, level?: number) => pob.blank(className, ascendancy, level))
+  ipcMain.handle('pob:uniqueAdvisor', (_e, xml: string, slot: string) => pob.uniqueAdvisor(xml, slot))
+  ipcMain.handle('pob:runeOptions', (_e, xml: string, slot: string, index: number) => pob.runeOptions(xml, slot, index))
+  ipcMain.handle('pob:gemInsights', (_e, xml: string) => pob.gemInsights(xml))
+  // Captura un trozo de la ventana (la tarjeta de la build) y la copia o la guarda como PNG.
+  ipcMain.handle('win:captureRect', async (e, rect: { x: number; y: number; width: number; height: number }, mode: 'copy' | 'save', name?: string) => {
+    const r = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) }
+    const img = await e.sender.capturePage(r)
+    // Para copiar, el PNG vuelve a la ventana, que lo pone en el portapapeles.
+    if (mode === 'copy') return img.toPNG().toString('base64')
+    const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
+    const res = await dialog.showSaveDialog(win!, { defaultPath: (name || 'build').replace(/[\/:*?"<>|]/g, '') + '.png', filters: [{ name: 'PNG', extensions: ['png'] }] })
+    if (res.canceled || !res.filePath) return false
+    writeFileSync(res.filePath, img.toPNG())
+    return true
+  })
+  ipcMain.handle('pob:calcs', (_e, xml: string) => pob.calcs(xml))
+  ipcMain.handle('pob:whatIf', (_e, xml: string) => pob.whatIf(xml))
   ipcMain.handle('pob:nodePreview', (_e, xml: string, id: number, mode?: number) => pob.nodePreview(xml, id, mode ?? 0))
   ipcMain.handle('pob:gemList', () => pob.gemList())
   ipcMain.handle('pob:classes', () => pob.classes())

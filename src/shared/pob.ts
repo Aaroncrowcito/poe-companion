@@ -34,6 +34,9 @@ export interface PobItem {
   props?: { label: string; value: string }[]
   req?: { level?: number; str?: number; dex?: number; int?: number }
   corrupted?: boolean
+  /** Engarces de runa y lo que lleva cada uno ("None" = vacío). */
+  sockets?: number
+  runes?: string[]
 }
 
 export interface PobGem {
@@ -126,6 +129,10 @@ export interface PobSummary {
   /** Joyas en el árbol: id del nodo -> objeto. */
   jewels?: Record<string, PobItem>
   skillType?: 'attack' | 'spell'
+  /** Set de armas activo (1 o 2) y si hay algo en el segundo. */
+  weaponSet?: { active: 1 | 2; has2: boolean }
+  /** Notas de la build (pestaña Notes de PoB). */
+  notes?: string
 }
 
 /** Cambios que se pueden hacer a una build en el motor. */
@@ -145,6 +152,9 @@ export type PobEditOp =
   | { op: 'setItem'; slot?: string; node?: number; raw: string }
   | { op: 'removeItem'; slot?: string; node?: number }
   | { op: 'config'; var: string; value: boolean | number | string | null }
+  | { op: 'setRunes'; slot: string; runes: string[]; sockets?: number }
+  | { op: 'weaponSet'; set: 1 | 2 }
+  | { op: 'notes'; text: string }
 
 export interface PobEditResult {
   xml: string
@@ -357,4 +367,82 @@ export function tradeItemToPob(item: any): PobItem {
     req,
     corrupted: !!item.corrupted,
   }
+}
+
+/** De dónde sale una parte de una stat (pestaña Cálculos). */
+export interface PobCalcSource {
+  kind: 'item' | 'tree' | 'skill' | 'quest' | 'base' | 'other'
+  name: string
+  /** Hueco del objeto o tipo de nodo (keystone, notable, ascendancy, node). */
+  where?: string
+  type: 'BASE' | 'INC' | 'MORE'
+  value: number
+}
+export interface PobCalcStat {
+  stat: string
+  base: number
+  inc: number
+  more: number
+  total: number
+  sources: PobCalcSource[]
+}
+export interface PobCalcs {
+  mainSkill?: string
+  damage: { total: number; average: number; hand?: boolean; types: { type: string; min: number; max: number; avg: number }[] }
+  stats: PobCalcStat[]
+  defence: {
+    life: number; es: number; ward: number; mana: number; ehp: number; pdr: number; evade: number
+    block: number; spellBlock: number; deflect: number; maxPhys: number; maxEle: number; maxChaos: number
+  }
+  unparsed: { total: number; bad: { where: string; line: string }[] }
+}
+export interface PobWhatIfPoint { level: number; dps: number; ehp: number }
+export interface PobWhatIf {
+  base: { dps: number; ehp: number }
+  gemName?: string
+  gemLevel?: number
+  gem: PobWhatIfPoint[]
+  charLevel: number
+  char: PobWhatIfPoint[]
+  scenarios: { id: 'mob' | 'boss' | 'pinnacle' | 'uber' | 'noCharges' | 'fullCharges'; dps: number; ehp: number }[]
+}
+
+/** Un único que cabe en un hueco y cuánto cambia la build al equiparlo (en % o puntos). */
+export interface PobUniqueAdvice {
+  name: string
+  base: string
+  type?: string
+  req: number
+  canUse: boolean
+  raw: string
+  lines: string[]
+  dps: number
+  ehp: number
+  life: number
+  es: number
+  res: number
+}
+
+/** Una runa o núcleo de alma y lo que cambia al ponerla en el engarce elegido. */
+export interface PobRuneOption {
+  name: string
+  kind: 'Rune' | 'SoulCore' | string
+  lines: string[]
+  dps: number
+  ehp: number
+  life: number
+  es: number
+  res: number
+}
+export interface PobRuneOptions {
+  sockets: number
+  runes: string[]
+  index: number
+  options: PobRuneOption[]
+}
+
+/** DPS de cada grupo como habilidad principal y lo que aporta cada soporte (% de DPS que se pierde al quitarlo). */
+export interface PobGemInsights {
+  groups: { group: number; dps: number }[]
+  supports: { group: number; list: { gem: number; pct: number }[] }[]
 }

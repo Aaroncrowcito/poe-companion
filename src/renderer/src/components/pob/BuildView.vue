@@ -3,7 +3,7 @@
 // el diagnóstico con lo que falla y, debajo, árbol, gemas, objetos y configuración. Cada cambio
 // lo calcula el motor de PoB; se puede deshacer y rehacer.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Copy, FilePlus2, Redo2, Undo2 } from 'lucide-vue-next'
+import { Copy, FilePlus2, Redo2, Share2, Undo2 } from 'lucide-vue-next'
 import { api } from '../../store'
 import { engine, pob, summaryOf, type BuildSlot, type ViewTab } from '../../pob/state'
 import { applyEdit, canRedo, canUndo, editBusy, editError, newBuild, redo, undo } from '../../pob/edit'
@@ -16,6 +16,9 @@ import TreeEditor from './TreeEditor.vue'
 import GemsEditor from './GemsEditor.vue'
 import ItemsEditor from './ItemsEditor.vue'
 import ConfigEditor from './ConfigEditor.vue'
+import CalcsView from './CalcsView.vue'
+import NotesEditor from './NotesEditor.vue'
+import BuildShare from './BuildShare.vue'
 import BuildCard from './BuildCard.vue'
 
 const slot = computed<BuildSlot>(() => pob.viewSlot)
@@ -65,6 +68,25 @@ async function setLevel(e: Event) {
   if (Number.isFinite(v) && v >= 1 && v <= 100 && v !== summary.value?.level) await applyEdit(slot.value, [{ op: 'level', value: v }])
 }
 
+// ---------- habilidad principal y set de armas ----------
+const skillGroups = computed(() =>
+  (summary.value?.skills ?? [])
+    .map((g, i) => {
+      const gems = Array.isArray(g.gems) ? g.gems : (Object.values(g.gems ?? {}) as typeof g.gems)
+      const active = gems.find((x) => !x.support && x.enabled)
+      return { index: i + 1, label: g.label || active?.name || `Grupo ${i + 1}`, ok: !!active && g.enabled }
+    })
+    .filter((g) => g.ok),
+)
+const mainGroup = computed(() => summary.value?.mainGroup ?? 0)
+async function setMain(e: Event) {
+  const g = Number((e.target as HTMLSelectElement).value)
+  if (g && g !== mainGroup.value) await applyEdit(slot.value, [{ op: 'mainGroup', group: g }])
+}
+async function setWeaponSet(n: 1 | 2) {
+  if (summary.value?.weaponSet?.active !== n) await applyEdit(slot.value, [{ op: 'weaponSet', set: n }])
+}
+
 // ---------- build nueva ----------
 const creating = ref(false)
 const newClass = ref('')
@@ -81,6 +103,8 @@ async function create() {
   await newBuild(slot.value, newClass.value, newAsc.value || undefined, newLevel.value)
   creating.value = false
 }
+
+const sharing = ref(false)
 
 // ---------- copiar código ----------
 const copied = ref(false)
@@ -110,7 +134,9 @@ const TABS: { id: ViewTab; label: string }[] = [
   { id: 'tree', label: 'Árbol' },
   { id: 'gems', label: 'Gemas' },
   { id: 'items', label: 'Objetos' },
+  { id: 'calcs', label: 'Cálculos' },
   { id: 'config', label: 'Configuración' },
+  { id: 'notes', label: 'Notas' },
 ]
 const who = computed(() => {
   const s = summary.value
@@ -141,12 +167,23 @@ const who = computed(() => {
             <option v-for="a in ascList" :key="a" :value="a">{{ a }}</option>
           </select>
         </label>
+        <label v-if="skillGroups.length" class="fld">
+          Habilidad principal
+          <select :value="mainGroup" class="msk" @change="setMain">
+            <option v-for="g in skillGroups" :key="g.index" :value="g.index">{{ g.label }}</option>
+          </select>
+        </label>
+        <div v-if="summary.weaponSet?.has2" class="seg ws" title="Set de armas activo">
+          <button :class="{ on: summary.weaponSet.active === 1 }" @click="setWeaponSet(1)">I</button>
+          <button :class="{ on: summary.weaponSet.active === 2 }" @click="setWeaponSet(2)">II</button>
+        </div>
       </template>
 
       <span class="grow" />
       <template v-if="build">
         <button class="btn sm ghost" :disabled="!canUndo(slot)" title="Deshacer (Ctrl+Z)" @click="undo(slot)"><Undo2 /></button>
         <button class="btn sm ghost" :disabled="!canRedo(slot)" title="Rehacer (Ctrl+Y)" @click="redo(slot)"><Redo2 /></button>
+        <button v-if="summary" class="btn sm ghost" title="Imagen, Markdown o código para compartir" @click="sharing = true"><Share2 />Compartir</button>
         <button class="btn sm ghost" title="Copiar el código de PoB" @click="copyCode"><Copy />{{ copied ? '¡Copiado!' : 'Código' }}</button>
       </template>
       <button class="btn sm ghost" title="Empezar una build desde cero" @click="openNew"><FilePlus2 />Nueva</button>
@@ -187,10 +224,13 @@ const who = computed(() => {
         <TreeEditor v-if="pob.viewTab === 'tree'" :slot="slot" :summary="summary" />
         <GemsEditor v-else-if="pob.viewTab === 'gems'" :slot="slot" :summary="summary" />
         <ItemsEditor v-else-if="pob.viewTab === 'items'" :slot="slot" :summary="summary" @reco="pob.tab = 'reco'" />
+        <CalcsView v-else-if="pob.viewTab === 'calcs'" :slot="slot" :summary="summary" />
+        <NotesEditor v-else-if="pob.viewTab === 'notes'" :key="slot" :slot="slot" :summary="summary" />
         <ConfigEditor v-else :slot="slot" :summary="summary" />
       </div>
     </div>
     <p v-else-if="engine?.root && !error" class="muted">Calculando la build…</p>
+    <BuildShare v-if="sharing && summary" :slot="slot" :summary="summary" @close="sharing = false" />
   </div>
 </template>
 
@@ -205,6 +245,8 @@ const who = computed(() => {
 .who b { font-family: var(--display); color: var(--gold-2); font-size: 16px; }
 .fld { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .fld input { width: 64px; }
+.msk { max-width: 230px; }
+.ws button { padding: 4px 10px; font-weight: 700; }
 .btn svg { width: 15px; height: 15px; }
 .newb { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .empty { max-width: 640px; }

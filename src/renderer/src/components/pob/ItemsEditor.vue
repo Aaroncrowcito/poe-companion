@@ -3,7 +3,7 @@
 // objeto copiado del juego, editar el texto del actual o quitarlo. Antes de equiparlo se ve
 // cuánto cambia la build, calculado por PoB.
 import { computed, ref, watch } from 'vue'
-import { ClipboardPaste, Pencil, Search, Trash2 } from 'lucide-vue-next'
+import { ClipboardPaste, Gem, Hammer, Pencil, Search, Trash2 } from 'lucide-vue-next'
 import { api } from '../../store'
 import { pob, treeOf, type BuildSlot } from '../../pob/state'
 import { applyEdit, editBusy, editError } from '../../pob/edit'
@@ -12,6 +12,9 @@ import type { PobChange, PobItem, PobSummary, PobTreeGeometry } from '../../../.
 import Paperdoll from './Paperdoll.vue'
 import ItemTooltip from './ItemTooltip.vue'
 import ChangeList from './ChangeList.vue'
+import CraftBench from './CraftBench.vue'
+import UniqueAdvisor from './UniqueAdvisor.vue'
+import RuneSockets from './RuneSockets.vue'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 const emit = defineEmits<{ reco: [] }>()
@@ -42,11 +45,13 @@ const nodeId = computed(() => (sel.value.startsWith('node:') ? Number(sel.value.
 const current = computed<PobItem | null>(() =>
   nodeId.value != null ? sockets.value.find((s) => s.id === nodeId.value)?.item ?? null : items.value.find((i) => i.slot === sel.value) ?? null,
 )
+const canRune = computed(() => nodeId.value == null && !/^(Ring|Amulet|Belt|Flask|Charm)/.test(sel.value))
 const selLabel = computed(() => (nodeId.value != null ? 'Engarce de joya' : slotLabel(sel.value)))
 
 // ---------- pegar / editar ----------
 const text = ref('')
-const mode = ref<'view' | 'paste' | 'edit'>('view')
+const mode = ref<'view' | 'paste' | 'edit' | 'craft' | 'uniques'>('view')
+const showText = ref(false)
 const changes = ref<PobChange[] | null>(null)
 const testing = ref(false)
 const localErr = ref('')
@@ -107,6 +112,11 @@ watch(text, () => {
   debounce = setTimeout(test, 450)
 })
 
+function tryUnique(raw: string) {
+  mode.value = 'paste'
+  text.value = raw
+}
+
 async function equip() {
   const ok = await applyEdit(props.slot, [nodeId.value != null ? { op: 'setItem', node: nodeId.value, raw: text.value } : { op: 'setItem', slot: sel.value, raw: text.value }])
   if (ok) {
@@ -142,9 +152,12 @@ async function remove() {
 
       <template v-if="mode === 'view'">
         <ItemTooltip v-if="current" :item="current" inline />
+        <RuneSockets v-if="current && canRune" :slot="slot" :slot-name="sel" :item="current" />
         <p v-else class="muted">Hueco vacío.</p>
         <div class="acts">
           <button class="btn primary" @click="fromClipboard"><ClipboardPaste />Pegar objeto del juego</button>
+          <button v-if="nodeId == null" class="btn" @click="mode = 'craft'; changes = null"><Hammer />Craftear un raro</button>
+          <button v-if="nodeId == null" class="btn" @click="mode = 'uniques'"><Gem />Mejores únicos</button>
           <button v-if="current" class="btn" @click="startEdit"><Pencil />Editar texto</button>
           <button v-if="current" class="btn ghost" @click="remove"><Trash2 />Quitar</button>
           <button v-if="slot === 'current' && nodeId == null" class="btn ghost" @click="emit('reco')"><Search />Buscar mejora en el trade</button>
@@ -154,8 +167,18 @@ async function remove() {
         </p>
       </template>
 
+      <template v-else-if="mode === 'uniques'">
+        <UniqueAdvisor :slot="slot" :slot-name="sel" @test="tryUnique" />
+        <div class="acts"><button class="btn ghost" @click="mode = 'view'">Volver</button></div>
+      </template>
+
       <template v-else>
-        <textarea v-model="text" rows="14" spellcheck="false" :placeholder="mode === 'paste' ? 'Pega aquí el texto del objeto (Ctrl+C en el juego)…' : ''" />
+        <template v-if="mode === 'craft'">
+          <CraftBench :slot-name="sel" :current="current" @text="(t) => (text = t)" />
+          <button class="link small" @click="showText = !showText">{{ showText ? 'Ocultar' : 'Ver' }} el texto del objeto</button>
+          <pre v-if="showText" class="raw">{{ text }}</pre>
+        </template>
+        <textarea v-else v-model="text" rows="14" spellcheck="false" :placeholder="mode === 'paste' ? 'Pega aquí el texto del objeto (Ctrl+C en el juego)…' : ''" />
         <div v-if="testing" class="muted small">Probando en la build…</div>
         <p v-if="localErr" class="error small">{{ localErr }}</p>
         <div v-if="changes" class="chg">
@@ -190,6 +213,8 @@ async function remove() {
 .btn svg { width: 15px; height: 15px; }
 textarea { width: 100%; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
 .chg { padding: 8px 10px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); }
+.link { background: transparent; border: 0; color: var(--gold); cursor: pointer; padding: 0; align-self: flex-start; font: inherit; font-size: 12px; text-decoration: underline; }
+.raw { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); font-size: 12px; white-space: pre-wrap; }
 .help { margin: 0; font-family: 'Fontin', var(--font); }
 @media (max-width: 900px) { .ie { grid-template-columns: 1fr; } }
 </style>

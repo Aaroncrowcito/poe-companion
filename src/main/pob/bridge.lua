@@ -3,6 +3,8 @@
 -- {fn, args}); salida: JSON {ok, result} o {ok=false, error}.
 local json = require("dkjson")
 
+-- Quita los códigos de color de PoB (^x8888FF, ^7).
+local function clean(t) return (tostring(t or ""):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
 local function skillFlags()
 	local env = build.calcsTab.mainEnv
 	local ms = env and env.player and env.player.mainSkill
@@ -112,6 +114,12 @@ local function itemInfo(item, full)
 		local r = item.requirements or {}
 		info.req = { level = r.level, str = (r.str or 0) > 0 and r.str or nil, dex = (r.dex or 0) > 0 and r.dex or nil, int = (r.int or 0) > 0 and r.int or nil }
 		info.corrupted = item.corrupted and true or nil
+		if (item.itemSocketCount or 0) > 0 then
+			info.sockets = item.itemSocketCount
+			local runes = {}
+			for i = 1, item.itemSocketCount do runes[i] = item.runes[i] or "None" end
+			info.runes = runes
+		end
 	end
 	return info
 end
@@ -316,6 +324,22 @@ local function treeJewels()
 	return out
 end
 
+-- Set de armas activo y si la build tiene algo en el segundo.
+local function weaponSetInfo()
+	local tab = build.itemsTab
+	local has2 = false
+	for _, name in ipairs({ "Weapon 1 Swap", "Weapon 2 Swap" }) do
+		local s = tab.slots[name]
+		if s and s.selItemId and s.selItemId ~= 0 then has2 = true end
+	end
+	return { active = tab.activeItemSet and tab.activeItemSet.useSecondWeaponSet and 2 or 1, has2 = has2 }
+end
+
+local function notesText()
+	local e = build.notesTab and build.notesTab.controls and build.notesTab.controls.edit
+	return e and clean(e.buf) or ""
+end
+
 local api = {}
 
 function api.summary()
@@ -328,7 +352,7 @@ function api.summary()
 		minionStats = minion and statList(minion, build.minionDisplayStats) or {},
 		items = slotItems(), skills = skills(), tree = tree(),
 		raw = rawOutput(out), points = pointsInfo(), emptySockets = emptySockets(), warnings = warnings(),
-		jewels = treeJewels(), skillType = (skillFlags().attack and "attack") or (skillFlags().spell and "spell") or nil,
+		jewels = treeJewels(), weaponSet = weaponSetInfo(), notes = notesText(), skillType = (skillFlags().attack and "attack") or (skillFlags().spell and "spell") or nil,
 	}
 end
 
@@ -526,6 +550,107 @@ function api.scoreItems(args)
 		out[i] = ok and res or false
 	end
 	return out
+end
+
+-- ---------- Asesor de únicos ----------
+local function dpsOf(o)
+	if not o then return 0 end
+	if (o.FullDPS or 0) > 0 then return o.FullDPS end
+	return o.CombinedDPS or o.TotalDPS or 0
+end
+local function rel(a, b) return (b and b ~= 0) and (a - b) / b * 100 or 0 end
+
+-- Todos los únicos que caben en un hueco y cuánto cambian la build si los equipas.
+function api.uniqueAdvisor(args)
+	local tab = build.itemsTab
+	local slotName = args.slot
+	local slot = tab.slots[slotName]
+	if not slot then error("Hueco desconocido: " .. tostring(slotName)) end
+	local calcFunc, base = build.calcsTab:GetMiscCalculator()
+	local level = build.characterLevel or 100
+	local out = {}
+	for name, item in pairs(main.uniqueDB and main.uniqueDB.list or {}) do
+		local ok, res = pcall(function()
+			if not item.base or not tab:IsItemValidForSlot(item, slotName) then return nil end
+			local o = calcFunc({ repSlotName = slotName, repItem = item })
+			local req = item.requirements and item.requirements.level or 0
+			local lines = {}
+			for _, l in ipairs(item.explicitModLines or {}) do
+				if #lines < 3 and not l.extra then lines[#lines + 1] = clean(l.line) end
+			end
+			return {
+				name = item.title or name, base = item.baseName, type = item.type, req = req, canUse = req <= level,
+				raw = item:BuildRaw(), lines = lines,
+				dps = rel(dpsOf(o), dpsOf(base)), ehp = rel(o.TotalEHP or 0, base.TotalEHP or 0),
+				life = (o.Life or 0) - (base.Life or 0), es = (o.EnergyShield or 0) - (base.EnergyShield or 0),
+				res = resSum(o) - resSum(base),
+			}
+		end)
+		if ok and res then out[#out + 1] = res end
+	end
+	return out
+end
+
+-- ---------- Runas y núcleos de alma ----------
+-- Copia del objeto con estos engarces y runas (los mods de runa los recalcula PoB).
+local function withRunes(item, runes, count)
+	local it = new("Item", item:BuildRaw())
+	count = count or it.itemSocketCount or 0
+	it.sockets = {}
+	for i = 1, count do it.sockets[i] = { group = i - 1 } end
+	it.itemSocketCount = count
+	it.runes = {}
+	for i = 1, count do it.runes[i] = runes[i] or "None" end
+	it:UpdateRunes()
+	it:BuildModList()
+	return it
+end
+
+local function slotItem(slotName)
+	local tab = build.itemsTab
+	local slot = tab.slots[slotName]
+	local item = slot and slot.selItemId and slot.selItemId ~= 0 and tab.items[slot.selItemId]
+	if not item then error("No hay objeto en ese hueco") end
+	return item
+end
+
+-- Runas que caben en el objeto del hueco y cuánto cambia la build al ponerlas en el engarce `index`.
+function api.runeOptions(args)
+	local item = slotItem(args.slot)
+	local count = math.max(item.itemSocketCount or 0, args.index or 1)
+	local runes = {}
+	for i = 1, count do runes[i] = item.runes[i] or "None" end
+	local index = args.index or 1
+	local baseType, specificType = item:GetSocketedAugmentTypes()
+	local calcFunc, base = build.calcsTab:GetMiscCalculator()
+	local cur = calcFunc({ repSlotName = args.slot, repItem = withRunes(item, runes, count) })
+	local options = {}
+	for name, rune in pairs(data.itemMods.Runes or {}) do
+		local mod = rune[specificType] or rune[baseType]
+		if not mod then
+			for t in pairs(item.socketedSoulCoreTypes or {}) do
+				if rune[t] and rune[t].type == "SoulCore" then mod = rune[t] break end
+			end
+		end
+		if mod then
+			local ok, res = pcall(function()
+				local r = {}
+				for i = 1, count do r[i] = runes[i] end
+				r[index] = name
+				local o = calcFunc({ repSlotName = args.slot, repItem = withRunes(item, r, count) })
+				local lines = {}
+				for i = 1, #mod do lines[i] = mod[i] end
+				return {
+					name = name, kind = mod.type, lines = lines,
+					dps = rel(dpsOf(o), dpsOf(cur)), ehp = rel(o.TotalEHP or 0, cur.TotalEHP or 0),
+					life = (o.Life or 0) - (cur.Life or 0), es = (o.EnergyShield or 0) - (cur.EnergyShield or 0),
+					res = resSum(o) - resSum(cur),
+				}
+			end)
+			if ok and res then options[#options + 1] = res end
+		end
+	end
+	return { sockets = item.itemSocketCount or 0, runes = runes, index = index, options = options }
 end
 
 -- ---------- Datos para el simulador de crafteo ----------
@@ -755,6 +880,25 @@ function OPS.removeItem(op)
 	if slot then slot:SetSelItemId(0) end
 	tab:PopulateSlots()
 end
+function OPS.setRunes(op)
+	local tab = build.itemsTab
+	local item = slotItem(op.slot)
+	local it = withRunes(item, op.runes or {}, op.sockets or math.max(#(op.runes or {}), item.itemSocketCount or 0))
+	local raw = it:BuildRaw()
+	local newIt = new("Item", raw)
+	newIt:UpdateRunes()
+	newIt:BuildModList()
+	tab:AddItem(newIt, true)
+	tab.slots[op.slot]:SetSelItemId(newIt.id)
+	tab:PopulateSlots()
+end
+function OPS.weaponSet(op)
+	local c = build.itemsTab.controls["weaponSwap" .. (op.set == 2 and 2 or 1)]
+	if c and c.onClick then c.onClick() end
+end
+function OPS.notes(op)
+	build.notesTab.controls.edit:SetText(tostring(op.text or ""))
+end
 function OPS.config(op)
 	local v = op.value
 	if v == json.null then v = nil end
@@ -834,7 +978,6 @@ end
 
 -- Opciones de la pestaña Configuración que afectan a esta build (las mismas que enseña PoB).
 local configList
-local function clean(t) return (tostring(t or ""):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
 function api.configOptions()
 	configList = configList or LoadModule("Modules/ConfigOptions")
 	local tab = build.configTab
@@ -879,6 +1022,276 @@ function api.gemList()
 	end
 	table.sort(out, function(a, b) return a.name < b.name end)
 	return out
+end
+
+-- ---------- Cálculos: desglose transparente de la build ----------
+local DMG_TYPES = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
+local CALC_STATS = {
+	{ "Life", "Life" }, { "EnergyShield", "EnergyShield" }, { "Mana", "Mana" }, { "Spirit", "Spirit" },
+	{ "Armour", "Armour" }, { "Evasion", "Evasion" }, { "Str", "Str" }, { "Dex", "Dex" }, { "Int", "Int" },
+	{ "Accuracy", "Accuracy" },
+}
+
+-- "Item:6:Crown of Insight, Feathered Tiara" -> { kind = "item", name = "Crown of Insight", where = "Helmet" }
+local function sourceInfo(src)
+	src = tostring(src or "")
+	local kind, rest = src:match("^(%a+):?(.*)$")
+	kind = kind or src
+	if kind == "Item" then
+		local id, name = rest:match("^(%d+):(.*)$")
+		local item = id and build.itemsTab.items[tonumber(id)]
+		local where
+		if item then
+			for sname, slot in pairs(build.itemsTab.slots or {}) do
+				if slot.selItemId == item.id and not slot.nodeId then where = sname break end
+			end
+		end
+		return { kind = "item", name = (item and item.title) or (name or rest):gsub(",.*$", ""), where = where or (item and item.type) }
+	elseif kind == "Tree" then
+		local node = build.spec.nodes[tonumber(rest) or -1]
+		return { kind = "tree", name = node and node.dn or rest, where = node and (node.isKeystone and "keystone" or node.isNotable and "notable" or node.ascendancyName and "ascendancy" or "node") }
+	elseif kind == "Skill" then
+		local ge = data.skills and data.skills[rest]
+		return { kind = "skill", name = (ge and ge.name) or rest }
+	elseif kind == "Quest" then
+		return { kind = "quest", name = rest }
+	elseif kind == "Base" then
+		return { kind = "base", name = "" }
+	end
+	return { kind = "other", name = src }
+end
+
+local function tabulate(modDB, kind, stat)
+	local out = {}
+	local ok, tab = pcall(modDB.Tabulate, modDB, kind, nil, stat)
+	if not ok or not tab then return out end
+	local merged, order = {}, {}
+	for _, t in ipairs(tab) do
+		local v = t.value
+		if type(v) == "number" and v ~= 0 then
+			local si = sourceInfo(t.mod.source)
+			local key = si.kind .. "|" .. si.name
+			if merged[key] then merged[key].value = merged[key].value + v
+			else
+				si.type = kind
+				si.value = v
+				merged[key] = si
+				order[#order + 1] = key
+			end
+		end
+	end
+	for _, k in ipairs(order) do out[#out + 1] = merged[k] end
+	table.sort(out, function(a, b) return math.abs(a.value) > math.abs(b.value) end)
+	return out
+end
+
+local function moreOf(modDB, stat)
+	local ok, v = pcall(modDB.More, modDB, nil, stat)
+	return ok and v or 1
+end
+
+local function calcStats()
+	local env = build.calcsTab.mainEnv
+	local modDB = env.player.modDB
+	local out = env.player.output
+	local list = {}
+	for _, st in ipairs(CALC_STATS) do
+		local stat, outKey = st[1], st[2]
+		local sources = {}
+		for _, kind in ipairs({ "BASE", "INC", "MORE" }) do
+			for _, x in ipairs(tabulate(modDB, kind, stat)) do sources[#sources + 1] = x end
+		end
+		list[#list + 1] = {
+			stat = stat, base = modDB:Sum("BASE", nil, stat), inc = modDB:Sum("INC", nil, stat),
+			more = moreOf(modDB, stat), sources = sources,
+			total = (type(out[outKey]) == "number" and out[outKey] ~= 0 and out[outKey]) or (out.MainHand and type(out.MainHand[outKey]) == "number" and out.MainHand[outKey]) or out[outKey] or 0,
+		}
+	end
+	return list
+end
+
+local function calcDamage()
+	local out = build.calcsTab.mainOutput or {}
+	-- Los ataques guardan el daño por mano.
+	local o = out
+	if out.MainHand and (out.MainHand.AverageHit or 0) > 0 then o = out.MainHand end
+	local list = {}
+	local sum = 0
+	for _, t in ipairs(DMG_TYPES) do
+		local mn = o[t .. "Min"] or o[t .. "StoredHitMin"] or 0
+		local mx = o[t .. "Max"] or o[t .. "StoredHitMax"] or 0
+		local avg = o[t .. "HitAverage"] or ((mn + mx) / 2)
+		sum = sum + avg
+		list[#list + 1] = { type = t, min = mn, max = mx, avg = avg }
+	end
+	return { types = list, total = sum, average = o.AverageHit or out.AverageHit or sum, hand = (o ~= out) or nil }
+end
+
+local function calcDefence()
+	local out = build.calcsTab.mainOutput or {}
+	local eleMax
+	for _, el in ipairs({ "Fire", "Cold", "Lightning" }) do
+		local v = out[el .. "MaximumHitTaken"]
+		if type(v) == "number" and (not eleMax or v < eleMax) then eleMax = v end
+	end
+	return {
+		life = out.Life or 0, es = out.EnergyShield or 0, ward = out.Ward or 0, mana = out.Mana or 0,
+		ehp = out.TotalEHP or 0, pdr = out.PhysicalDamageReduction or 0, evade = out.EvadeChance or 0,
+		block = out.EffectiveBlockChance or 0, spellBlock = out.EffectiveSpellBlockChance or 0,
+		deflect = out.DeflectChance or 0,
+		maxPhys = out.PhysicalMaximumHitTaken or 0, maxEle = eleMax or 0, maxChaos = out.ChaosMaximumHitTaken or 0,
+	}
+end
+
+-- Líneas de mods que el motor no entiende (no cuentan en los cálculos).
+local function unparsed()
+	local total, bad = 0, {}
+	for sname, slot in pairs(build.itemsTab.slots or {}) do
+		local item = slot.selItemId and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId]
+		if item and (not slot.nodeId or build.spec.allocNodes[slot.nodeId]) and not slot.weaponSet2 then
+			for _, key in ipairs({ "implicitModLines", "explicitModLines", "enchantModLines", "runeModLines" }) do
+				for _, l in ipairs(item[key] or {}) do
+					total = total + 1
+					-- Las líneas de propiedades ("Attacks per Second: 1.3") no son mods.
+					if l.extra and not tostring(l.line):match("^[%a ]+: [%d%.%%]+$") then bad[#bad + 1] = { where = item.title or item.baseName or sname, line = clean(l.line) } end
+				end
+			end
+		end
+	end
+	for _, node in pairs(build.spec.allocNodes or {}) do
+		for _, m in ipairs(node.mods or {}) do
+			total = total + 1
+			if m.extra then bad[#bad + 1] = { where = node.dn, line = clean(m.line or "") } end
+		end
+	end
+	return { total = total, bad = bad }
+end
+
+function api.calcs()
+	return {
+		mainSkill = mainSkillName(), damage = calcDamage(), stats = calcStats(), defence = calcDefence(),
+		unparsed = unparsed(),
+	}
+end
+
+local function recalc()
+	build.buildFlag = true
+	runCallback("OnFrame")
+	local out = build.calcsTab.mainOutput or {}
+	return { dps = out.FullDPS and out.FullDPS > 0 and out.FullDPS or out.CombinedDPS or out.TotalDPS or 0, ehp = out.TotalEHP or 0 }
+end
+
+-- Curva de nivel de gema y de personaje y escenarios "¿y si…?". Cambia la build del motor y la deja como estaba.
+function api.whatIf()
+	local saved = build:SaveDB("companion")
+	local ok, res = pcall(function()
+		local r = { gem = {}, char = {}, scenarios = {} }
+		local base = recalc()
+		r.base = base
+		-- gema principal
+		local g = build.skillsTab.socketGroupList[build.mainSocketGroup]
+		local gem
+		for _, x in ipairs(g and g.gemList or {}) do
+			if x.gemData and not (x.gemData.grantedEffect and x.gemData.grantedEffect.support) and x.enabled ~= false then gem = x break end
+		end
+		if gem then
+			local lv0 = gem.level
+			r.gemName = gem.gemData.name
+			r.gemLevel = lv0
+			for _, lv in ipairs({ lv0 - 2, lv0 - 1, lv0, lv0 + 1, lv0 + 2, lv0 + 3, lv0 + 5, lv0 + 8 }) do
+				if lv >= 1 and lv <= 40 then
+					gem.level = lv
+					build.skillsTab:ProcessSocketGroup(g)
+					local x = recalc()
+					r.gem[#r.gem + 1] = { level = lv, dps = x.dps, ehp = x.ehp }
+				end
+			end
+			gem.level = lv0
+			build.skillsTab:ProcessSocketGroup(g)
+		end
+		-- nivel de personaje
+		local L0 = build.characterLevel
+		local auto = build.characterLevelAutoMode
+		build.characterLevelAutoMode = false
+		for _, L in ipairs({ 60, 70, 80, 85, 90, 95, 100 }) do
+			build.characterLevel = L
+			build.configTab:BuildModList()
+			local x = recalc()
+			r.char[#r.char + 1] = { level = L, dps = x.dps, ehp = x.ehp }
+		end
+		build.characterLevel = L0
+		build.characterLevelAutoMode = auto
+		r.charLevel = L0
+		build.configTab:BuildModList()
+		-- escenarios de configuración
+		local input = build.configTab.input
+		local SCEN = {
+			{ id = "mob", set = { enemyIsBoss = "None", enemyFireResist = 0, enemyColdResist = 0, enemyLightningResist = 0, enemyChaosResist = 0 } },
+			{ id = "boss", set = { enemyIsBoss = "Boss" } },
+			{ id = "pinnacle", set = { enemyIsBoss = "Pinnacle" } },
+			{ id = "uber", set = { enemyIsBoss = "Uber" } },
+			{ id = "noCharges", set = { usePowerCharges = false, useFrenzyCharges = false, useEnduranceCharges = false, buffOnslaught = false } },
+			{ id = "fullCharges", set = { usePowerCharges = true, useFrenzyCharges = true, useEnduranceCharges = true, buffOnslaught = true, conditionEnemyShocked = true } },
+		}
+		for _, sc in ipairs(SCEN) do
+			local prev = {}
+			for k, v in pairs(sc.set) do prev[k] = { input[k] }; input[k] = v end
+			build.configTab:BuildModList()
+			local x = recalc()
+			for k, p in pairs(prev) do input[k] = p[1] end
+			r.scenarios[#r.scenarios + 1] = { id = sc.id, dps = x.dps, ehp = x.ehp }
+		end
+		return r
+	end)
+	loadBuildFromXML(saved, "Build")
+	if not ok then error(res) end
+	return res
+end
+
+-- DPS de cada grupo si fuera la habilidad principal y cuánto aporta cada soporte (al quitarlo).
+-- Cambia la build del motor y la deja como estaba.
+function api.gemInsights()
+	local saved = build:SaveDB("companion")
+	local ok, res = pcall(function()
+		local list = build.skillsTab.socketGroupList or {}
+		local main0 = build.mainSocketGroup
+		local groups, supports = {}, {}
+		local function hasActive(g)
+			for _, x in ipairs(g.gemList or {}) do
+				if x.gemData and not (x.gemData.grantedEffect and x.gemData.grantedEffect.support) then return true end
+			end
+		end
+		for i, g in ipairs(list) do
+			if g.enabled ~= false and hasActive(g) then
+				build.mainSocketGroup = i
+				local base = recalc().dps
+				groups[#groups + 1] = { group = i, dps = base }
+				-- Grupos sin daño propio (auras, buffs): los soportes se miden con la habilidad principal.
+				if base <= 0 then
+					build.mainSocketGroup = main0
+					base = recalc().dps
+				end
+				local sup = {}
+				for k, x in ipairs(g.gemList or {}) do
+					local isSup = x.gemData and x.gemData.grantedEffect and x.gemData.grantedEffect.support
+					if isSup and x.enabled ~= false and base > 0 then
+						x.enabled = false
+						build.skillsTab:ProcessSocketGroup(g)
+						local d = recalc().dps
+						x.enabled = true
+						build.skillsTab:ProcessSocketGroup(g)
+						sup[#sup + 1] = { gem = k, pct = (base - d) / base * 100 }
+					end
+				end
+				supports[#supports + 1] = { group = i, list = sup }
+			end
+		end
+		build.mainSocketGroup = main0
+		return { groups = groups, supports = supports }
+	end)
+	loadBuildFromXML(saved, "Build")
+	if not ok then error(res) end
+	return res
 end
 
 function api.ping() return "pong" end

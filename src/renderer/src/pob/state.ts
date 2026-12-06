@@ -6,7 +6,7 @@ import type { PobEngineStatus, PobKpi, PobSummary, PobTreeGeometry, SavedBuild }
 
 export type BuildSlot = 'guide' | 'current'
 export type PobTab = 'view' | 'builds' | 'compare' | 'reco' | 'item'
-export type ViewTab = 'tree' | 'gems' | 'items' | 'config'
+export type ViewTab = 'tree' | 'gems' | 'items' | 'calcs' | 'config' | 'notes'
 
 interface PobState {
   tab: PobTab

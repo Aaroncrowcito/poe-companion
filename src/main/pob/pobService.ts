@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import bridgeSrc from './bridge.lua?raw'
 import { PobEngine } from './engine'
 import { decodeBuildCode, describeXml, siteDownload } from './codes'
-import type { PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../../shared/pob'
+import type { PobCalcs, PobWhatIf, PobUniqueAdvice, PobRuneOptions, PobGemInsights, PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../../shared/pob'
 import type { CraftData } from '../../shared/craft'
 import type { PlanSet } from '../../shared/gemPlan'
 
@@ -222,6 +222,87 @@ export class PobService {
       await this.loadNow(xml)
       return this.raw<PobNodePreview>('nodePreview', { id, mode })
     })
+  }
+
+  /** Únicos que caben en un hueco y cuánto cambian la build. */
+  private uniques = new Map<string, Promise<PobUniqueAdvice[]>>()
+  uniqueAdvisor(xml: string, slot: string): Promise<PobUniqueAdvice[]> {
+    const key = hash(xml) + '|' + slot
+    let p = this.uniques.get(key)
+    if (!p) {
+      p = this.queue(async () => {
+        await this.loadNow(xml)
+        const r = await this.raw<PobUniqueAdvice[] | Record<string, PobUniqueAdvice>>('uniqueAdvisor', { slot })
+        return (Array.isArray(r) ? r : Object.values(r)).map((u) => ({ ...u, lines: Array.isArray(u.lines) ? u.lines : Object.values(u.lines ?? {}) }))
+      })
+      p.catch(() => this.uniques.delete(key))
+      this.uniques.set(key, p)
+      if (this.uniques.size > 30) this.uniques.delete(this.uniques.keys().next().value!)
+    }
+    return p
+  }
+
+  /** Runas que caben en el objeto de un hueco y lo que aporta cada una en el engarce `index`. */
+  runeOptions(xml: string, slot: string, index: number): Promise<PobRuneOptions> {
+    return this.queue(async () => {
+      await this.loadNow(xml)
+      const r = await this.raw<PobRuneOptions>('runeOptions', { slot, index })
+      const arr = <T,>(x: T[] | Record<string, T> | undefined): T[] => (Array.isArray(x) ? x : Object.values(x ?? {}))
+      return { ...r, runes: arr(r.runes), options: arr(r.options).map((o) => ({ ...o, lines: arr(o.lines) })) }
+    })
+  }
+
+  /** DPS de cada grupo de gemas y aporte de cada soporte. */
+  private insights = new Map<string, Promise<PobGemInsights>>()
+  gemInsights(xml: string): Promise<PobGemInsights> {
+    const h = hash(xml)
+    let p = this.insights.get(h)
+    if (!p) {
+      p = this.queue(async () => {
+        await this.loadNow(xml)
+        const r = await this.raw<PobGemInsights>('gemInsights', {})
+        const arr = <T,>(x: T[] | Record<string, T> | undefined): T[] => (Array.isArray(x) ? x : Object.values(x ?? {}))
+        return { groups: arr(r.groups), supports: arr(r.supports).map((s) => ({ ...s, list: arr(s.list) })) }
+      })
+      p.catch(() => this.insights.delete(h))
+      this.insights.set(h, p)
+      if (this.insights.size > 10) this.insights.delete(this.insights.keys().next().value!)
+    }
+    return p
+  }
+
+  /** Desglose de la build para la pestaña Cálculos. */
+  calcs(xml: string): Promise<PobCalcs> {
+    return this.queue(async () => {
+      await this.loadNow(xml)
+      const r = await this.raw<PobCalcs>('calcs', {})
+      const arr = <T,>(x: T[] | Record<string, T> | undefined): T[] => (Array.isArray(x) ? x : Object.values(x ?? {}))
+      return {
+        ...r,
+        damage: { ...r.damage, types: arr(r.damage.types) },
+        stats: arr(r.stats).map((s) => ({ ...s, sources: arr(s.sources) })),
+        unparsed: { ...r.unparsed, bad: arr(r.unparsed.bad) },
+      }
+    })
+  }
+
+  /** Curvas de nivel y escenarios "¿y si…?" (el motor vuelve a dejar la build como estaba). */
+  private whatIfs = new Map<string, Promise<PobWhatIf>>()
+  whatIf(xml: string): Promise<PobWhatIf> {
+    const h = hash(xml)
+    let p = this.whatIfs.get(h)
+    if (!p) {
+      p = this.queue(async () => {
+        await this.loadNow(xml)
+        const r = await this.raw<PobWhatIf>('whatIf', {})
+        const arr = <T,>(x: T[] | Record<string, T> | undefined): T[] => (Array.isArray(x) ? x : Object.values(x ?? {}))
+        return { ...r, gem: arr(r.gem), char: arr(r.char), scenarios: arr(r.scenarios) }
+      })
+      p.catch(() => this.whatIfs.delete(h))
+      this.whatIfs.set(h, p)
+      if (this.whatIfs.size > 10) this.whatIfs.delete(this.whatIfs.keys().next().value!)
+    }
+    return p
   }
 
   /** Opciones de configuración (jefe, condiciones, cargas…) que afectan a la build. */

@@ -3,7 +3,7 @@ import type { Settings, PanelId } from '../shared/settings'
 import type { LevelingState } from '../shared/leveling'
 import type { UpdateStatus } from '../shared/update'
 import type { GameId } from '../shared/games'
-import type { PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
+import type { PobCalcs, PobWhatIf, PobUniqueAdvice, PobRuneOptions, PobGemInsights, PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
 import type { CraftData } from '../shared/craft'
 import type { PlanSet } from '../shared/gemPlan'
 
@@ -49,6 +49,13 @@ const api = {
     craftData: (): Promise<CraftData> => ipcRenderer.invoke('pob:craftData'),
     edit: (xml: string, ops: PobEditOp[]): Promise<PobEditResult> => ipcRenderer.invoke('pob:edit', xml, ops),
     blank: (className: string, ascendancy?: string, level?: number): Promise<PobEditResult> => ipcRenderer.invoke('pob:blank', className, ascendancy, level),
+    uniqueAdvisor: (xml: string, slot: string): Promise<PobUniqueAdvice[]> => ipcRenderer.invoke('pob:uniqueAdvisor', xml, slot),
+    runeOptions: (xml: string, slot: string, index: number): Promise<PobRuneOptions> => ipcRenderer.invoke('pob:runeOptions', xml, slot, index),
+    gemInsights: (xml: string): Promise<PobGemInsights> => ipcRenderer.invoke('pob:gemInsights', xml),
+    captureRect: (rect: { x: number; y: number; width: number; height: number }, mode: 'copy' | 'save', name?: string): Promise<boolean | string> =>
+      ipcRenderer.invoke('win:captureRect', rect, mode, name),
+    calcs: (xml: string): Promise<PobCalcs> => ipcRenderer.invoke('pob:calcs', xml),
+    whatIf: (xml: string): Promise<PobWhatIf> => ipcRenderer.invoke('pob:whatIf', xml),
     nodePreview: (xml: string, id: number, mode = 0): Promise<PobNodePreview> => ipcRenderer.invoke('pob:nodePreview', xml, id, mode),
     gemList: (): Promise<PobGemInfo[]> => ipcRenderer.invoke('pob:gemList'),
     classes: (): Promise<PobClassInfo[]> => ipcRenderer.invoke('pob:classes'),

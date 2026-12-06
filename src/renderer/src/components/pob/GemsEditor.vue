@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Gemas de la build por grupo: activar o desactivar, nivel y calidad, añadir o quitar gemas y
 // grupos, y elegir la habilidad principal (la que usan los cálculos de daño).
-import { computed, onMounted, ref } from 'vue'
-import { Plus, Star, Trash2, X } from 'lucide-vue-next'
+import { computed, onMounted, ref, watch } from 'vue'
+import { ArrowDownWideNarrow, Plus, Star, Trash2, Trophy, X } from 'lucide-vue-next'
 import { api } from '../../store'
-import { type BuildSlot } from '../../pob/state'
+import { pob, type BuildSlot } from '../../pob/state'
 import { applyEdit, editBusy } from '../../pob/edit'
 import { slotLabel } from '../../pob/labels'
-import type { PobEditOp, PobGemInfo, PobSummary } from '../../../../shared/pob'
+import type { PobEditOp, PobGemInfo, PobGemInsights, PobSummary } from '../../../../shared/pob'
 
 const props = defineProps<{ slot: BuildSlot; summary: PobSummary }>()
 const edit = (ops: PobEditOp[]) => applyEdit(props.slot, ops)
@@ -22,15 +22,58 @@ onMounted(async () => {
   }
 })
 
-const groups = computed(() =>
-  props.summary.skills.map((g, i) => ({
-    ...g,
-    index: i + 1,
-    main: props.summary.mainGroup ? props.summary.mainGroup === i + 1 : g.main,
-    title: g.label || g.gems.find((x) => !x.support)?.name || `Grupo ${i + 1}`,
-    gems: (Array.isArray(g.gems) ? g.gems : (Object.values(g.gems ?? {}) as typeof g.gems)).map((x, k) => ({ ...x, index: k + 1, info: byName.value.get(x.name) })),
-  })),
+// ---------- DPS por grupo y aporte de cada soporte ----------
+const insights = ref<PobGemInsights | null>(null)
+const insightsBusy = ref(false)
+let insightsTimer: ReturnType<typeof setTimeout> | null = null
+watch(
+  () => pob[props.slot]?.xml,
+  (xml) => {
+    if (insightsTimer) clearTimeout(insightsTimer)
+    if (!xml) return
+    insightsTimer = setTimeout(async () => {
+      insightsBusy.value = true
+      try {
+        const r = await api.pob.gemInsights(xml)
+        if (pob[props.slot]?.xml === xml) insights.value = r
+      } catch {
+        insights.value = null
+      } finally {
+        insightsBusy.value = false
+      }
+    }, 600)
+  },
+  { immediate: true },
 )
+const groupDps = (i: number) => insights.value?.groups.find((g) => g.group === i)?.dps
+const supportPct = (g: number, k: number) => insights.value?.supports.find((s) => s.group === g)?.list.find((x) => x.gem === k)?.pct
+const best = computed(() => {
+  const list = insights.value?.groups ?? []
+  return list.reduce<{ group: number; dps: number } | null>((a, b) => (b.dps > (a?.dps ?? 0) ? b : a), null)
+})
+const sortSupports = ref(false)
+
+const groups = computed(() =>
+  props.summary.skills.map((g, i) => {
+    let list = (Array.isArray(g.gems) ? g.gems : (Object.values(g.gems ?? {}) as typeof g.gems)).map((x, k) => ({ ...x, index: k + 1, info: byName.value.get(x.name), pct: x.support ? supportPct(i + 1, k + 1) : undefined }))
+    if (sortSupports.value) list = [...list.filter((x) => !x.support), ...list.filter((x) => x.support).sort((a, b) => (b.pct ?? -1e9) - (a.pct ?? -1e9))]
+    return {
+      ...g,
+      index: i + 1,
+      main: props.summary.mainGroup ? props.summary.mainGroup === i + 1 : g.main,
+      title: g.label || g.gems.find((x) => !x.support)?.name || `Grupo ${i + 1}`,
+      dps: groupDps(i + 1),
+      gems: list,
+    }
+  }),
+)
+const nf = (v: number, d = 0) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d })
+
+// ---------- presets de nivel y calidad (solo gemas de habilidad) ----------
+async function preset(g: (typeof groups.value)[number], level: number | null, quality: number) {
+  const ops: PobEditOp[] = g.gems.filter((x) => !x.support).map((x) => (level == null ? { op: 'gem', group: g.index, gem: x.index, quality } : { op: 'gem', group: g.index, gem: x.index, level, quality }))
+  if (ops.length) await edit(ops)
+}
 
 // ---------- buscador para añadir ----------
 const adding = ref<number | 'new' | null>(null)
@@ -77,7 +120,9 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
     <div class="top">
       <span class="muted small">La habilidad marcada con ★ es la principal: con ella calcula PoB el daño.</span>
       <span class="grow" />
-      <span v-if="editBusy" class="muted small">Calculando…</span>
+      <span v-if="editBusy || insightsBusy" class="muted small">Calculando…</span>
+      <button v-if="best && !groups.find((g) => g.index === best!.group)?.main" class="btn sm" :title="`Pasa a principal la habilidad con más DPS (${nf(best.dps)})`" @click="edit([{ op: 'mainGroup', group: best.group }])"><Trophy />Usar la de más DPS</button>
+      <button :class="['btn', 'sm', sortSupports ? 'primary' : 'ghost']" title="Ordena los soportes de cada grupo por lo que aportan" @click="sortSupports = !sortSupports"><ArrowDownWideNarrow />Soportes por DPS</button>
       <button class="btn sm" @click="openAdd('new')"><Plus />Nuevo grupo</button>
     </div>
 
@@ -97,6 +142,7 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
           <b class="gt">{{ g.title }}</b>
           <span v-if="g.slot" class="muted small">{{ slotLabel(g.slot) }}</span>
           <span class="grow" />
+          <span v-if="g.dps" :class="['gdps', { best: best?.group === g.index }]" title="DPS si fuera la habilidad principal">{{ nf(g.dps) }} DPS</span>
           <label class="tog" :title="g.enabled ? 'Desactivar el grupo' : 'Activar el grupo'">
             <input type="checkbox" :checked="g.enabled" @change="edit([{ op: 'groupEnabled', group: g.index, enabled: !g.enabled }])" />
           </label>
@@ -105,6 +151,7 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
         <div class="gems">
           <div v-for="x in g.gems" :key="x.index" :class="['gem', { sup: x.support, off: !x.enabled }]">
             <input type="checkbox" :checked="x.enabled" :title="x.enabled ? 'Desactivar' : 'Activar'" @change="edit([{ op: 'gem', group: g.index, gem: x.index, enabled: !x.enabled }])" />
+            <span v-if="x.pct != null" :class="['pct', x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : 'same']" :title="'DPS que pierdes si quitas este soporte'">{{ Math.abs(x.pct) < 0.05 ? '=' : (x.pct > 0 ? '+' : '') + nf(x.pct, 1) + ' %' }}</span>
             <span :class="['gn', ATTR_CLASS[x.info?.attr ?? ''], { unk: x.unknown }]" :title="x.unknown ? 'Path of Building no reconoce esta gema: no cuenta en los cálculos' : ''">{{ x.name }}<template v-if="x.unknown"> ?</template></span>
             <label class="nv" title="Nivel">nv <input type="number" :value="x.level" min="1" max="40" @change="setLevel(g.index, x.index, $event)" /></label>
             <label class="nv" title="Calidad">cal <input type="number" :value="x.quality" min="0" max="23" @change="setQuality(g.index, x.index, $event)" /></label>
@@ -118,7 +165,13 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
               </button>
             </div>
           </div>
-          <button v-else class="add" @click="openAdd(g.index)"><Plus />Añadir gema</button>
+          <div v-else class="foot">
+            <button class="add" @click="openAdd(g.index)"><Plus />Añadir gema</button>
+            <span class="grow" />
+            <button class="pre" title="Gemas de habilidad a nivel 20 y calidad 20" @click="preset(g, 20, 20)">20/20</button>
+            <button class="pre" title="Nivel 21 (corrupta) y calidad 20" @click="preset(g, 21, 20)">21/20</button>
+            <button class="pre" title="Calidad 0" @click="preset(g, null, 0)">Cal. 0</button>
+          </div>
         </div>
       </div>
     </div>
@@ -157,6 +210,13 @@ const ATTR_CLASS: Record<string, string> = { str: 'str', dex: 'dex', int: 'int' 
 .gem-opt { color: var(--text); text-align: left; background: transparent; border: 0; padding: 4px 8px; border-radius: 6px; cursor: pointer; font: inherit; font-family: 'Fontin', var(--font); }
 .gem-opt:hover { background: var(--bg-3); }
 .tog input { cursor: pointer; }
+.foot { display: flex; align-items: center; gap: 4px; }
+.pre { background: transparent; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 11.5px; padding: 2px 7px; border-radius: 6px; cursor: pointer; margin-top: 3px; }
+.pre:hover { color: var(--gold-2); border-color: var(--gold); }
+.gdps { font-size: 12px; color: var(--muted); padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); }
+.gdps.best { color: var(--gold-2); border-color: rgba(201, 162, 75, 0.5); }
+.pct { font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.up { color: var(--good); } .down { color: var(--bad); } .same { color: var(--muted); }
 .gn.unk { color: var(--bad); font-style: italic; }
 .str { color: #e0866f; }
 .dex { color: #8fd18a; }
