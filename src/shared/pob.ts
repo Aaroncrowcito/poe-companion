@@ -42,6 +42,8 @@ export interface PobGem {
   quality: number
   enabled: boolean
   support: boolean
+  /** PoB no reconoce la gema (nombre mal escrito o de otra versión). */
+  unknown?: boolean
 }
 
 export interface PobSkillGroup {
@@ -63,6 +65,8 @@ export interface PobTree {
   /** Pasivas de atributo elegidas (id -> Fuerza/Destreza/Inteligencia). */
   overrides: Record<string, { name: string; stats: string[] }>
   version: string
+  /** Nodos asignados solo en un set de armas: id -> 1 o 2. */
+  ws?: Record<string, number>
 }
 
 export interface PobTreeNode {
@@ -87,16 +91,103 @@ export interface PobTreeGeometry {
   bounds: [number, number, number, number]
 }
 
+export interface PobPoints {
+  /** Puntos de pasiva normales gastados. */
+  used: number
+  /** Puntos que tiene un personaje de este nivel (con las misiones hechas). */
+  available: number
+  max: number
+  asc: number
+  ascMax: number
+  ws1: number
+  ws2: number
+  wsMax: number
+}
+
 export interface PobSummary {
   className: string
   ascendancy: string
   level: number
   mainSkill: string | null
+  /** Índice (desde 1) del grupo de gemas principal. */
+  mainGroup?: number
   stats: PobStat[]
   minionStats: PobStat[]
   items: PobItem[]
   skills: PobSkillGroup[]
   tree: PobTree
+  /** Valores del calculador para el diagnóstico (Life, FireResist, MissingFireResist…). */
+  raw?: Record<string, number>
+  points?: PobPoints
+  /** Engarces de joya asignados sin joya. */
+  emptySockets?: number
+  /** Avisos de la barra de PoB (en inglés). */
+  warnings?: string[]
+  /** Joyas en el árbol: id del nodo -> objeto. */
+  jewels?: Record<string, PobItem>
+  skillType?: 'attack' | 'spell'
+}
+
+/** Cambios que se pueden hacer a una build en el motor. */
+export type PobEditOp =
+  | { op: 'alloc'; id: number; mode?: 0 | 1 | 2 }
+  | { op: 'dealloc'; id: number }
+  | { op: 'attribute'; id: number; index: 1 | 2 | 3 }
+  | { op: 'resetTree' }
+  | { op: 'ascendancy'; name: string }
+  | { op: 'level'; value: number }
+  | { op: 'mainGroup'; group: number }
+  | { op: 'groupEnabled'; group: number; enabled: boolean }
+  | { op: 'gem'; group: number; gem: number; enabled?: boolean; level?: number; quality?: number }
+  | { op: 'addGem'; group?: number; id?: string; name?: string; level?: number }
+  | { op: 'removeGem'; group: number; gem: number }
+  | { op: 'removeGroup'; group: number }
+  | { op: 'setItem'; slot?: string; node?: number; raw: string }
+  | { op: 'removeItem'; slot?: string; node?: number }
+  | { op: 'config'; var: string; value: boolean | number | string | null }
+
+export interface PobEditResult {
+  xml: string
+  summary: PobSummary
+}
+
+export interface PobNodePreview {
+  alloc: boolean
+  reachable: boolean
+  /** Nodos que se asignarían (o se quitarían) con él. */
+  path: number[]
+  node?: PobChange[]
+  total?: PobChange[]
+}
+
+export interface PobGemInfo {
+  id: string
+  name: string
+  support: boolean
+  attr?: 'str' | 'dex' | 'int'
+  spirit?: boolean
+  tier?: number
+}
+
+export interface PobConfigOption {
+  var: string
+  type: 'check' | 'list' | 'count' | 'integer' | 'countAllowZero' | 'float'
+  label: string
+  value?: boolean | number | string
+  default?: boolean | number | string
+  placeholder?: number | string
+  list?: { val: number | string; label: string }[]
+  tooltip?: string
+}
+
+export interface PobConfigSection {
+  name: string
+  options: PobConfigOption[]
+}
+
+export interface PobClassInfo {
+  name: string
+  ascendancies: string[]
 }
 
 export interface PobChange {

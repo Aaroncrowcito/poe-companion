@@ -20,7 +20,7 @@ const target = computed(() => pob[pob.itemAgainst])
 async function compare() {
   error.value = ''
   result.value = null
-  if (!target.value) return (error.value = pob.itemAgainst === 'current' ? 'Primero importa tu personaje en la pestaña Builds.' : 'Primero importa la guía en la pestaña Builds.')
+  if (!target.value) return (error.value = pob.itemAgainst === 'current' ? 'Primero importa tu personaje en la pestaña Importar.' : 'Primero importa la guía en la pestaña Importar.')
   if (!text.value.trim()) return
   busy.value = true
   try {

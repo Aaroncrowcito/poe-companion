@@ -175,7 +175,7 @@ const hoverAt = (item: PobItem | null | undefined, e: MouseEvent) => (hover.valu
 <template>
   <div class="reco">
     <div v-if="!pob.current" class="card muted">
-      Importa la build de tu personaje en la pestaña <b>Builds</b> para saber qué te conviene comprar.
+      Importa la build de tu personaje en la pestaña <b>Importar</b> para saber qué te conviene comprar.
     </div>
     <template v-else>
       <div class="card kpis">

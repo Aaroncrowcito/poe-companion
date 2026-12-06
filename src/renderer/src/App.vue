@@ -136,9 +136,6 @@ onUnmounted(() => {
           <button class="chip game" title="Cambiar de juego" @click="pickingGame = !pickingGame">
             {{ game.short }} <ChevronDown />
           </button>
-          <span class="chip"><span :class="['dot', { on: state.gameAttached }]"></span>{{ state.gameAttached ? 'Juego detectado' : 'Juego cerrado' }}</span>
-          <span class="chip"><span :class="['dot', { on: !!state.logPath }]"></span>Client.txt</span>
-          <span class="chip">Liga: {{ state.settings?.league || 'Automática' }}</span>
           <UpdateChip />
         </template>
       </header>

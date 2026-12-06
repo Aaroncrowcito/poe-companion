@@ -53,7 +53,7 @@ const all: ModuleDef[] = [
   { id: 'price', label: 'Precios', desc: 'Precio de un objeto con la API oficial de trade. Moneda con el mercado de intercambio.', icon: Coins, component: PricePanel, hotkey: 'priceCheck', hidden: true },
   { id: 'leveling', label: 'Leveo', desc: 'Guía de campaña encima del juego que avanza sola al cambiar de zona, con los layouts de cada zona.', icon: Route, component: LevelingPanel, hotkey: 'leveling', feature: 'leveling' },
   { id: 'layouts', label: 'Layouts', desc: 'Esquemas de cada zona para orientarte con el minimapa.', icon: Map, component: LevelingPanel, hotkey: 'layouts', feature: 'layouts', hidden: true, parent: 'leveling' },
-  { id: 'pob', label: 'Builds', desc: 'Path of Building: compara tu personaje con la guía y prueba objetos copiados para ver si suben daño, EHP o resistencias.', icon: Pob, component: PobPanel, hotkey: 'pob', feature: 'pob' },
+  { id: 'pob', label: 'Builds', desc: 'Path of Building: tu build editable con diagnóstico de lo que falla, comparación con la guía y prueba de objetos copiados del juego.', icon: Pob, component: PobPanel, hotkey: 'pob', feature: 'pob' },
   { id: 'craft', label: 'Crafteo', desc: 'Simulador de crafteo: orbes, omens, esencias y desecración con los mods y tiers reales, y probabilidad de sacar lo que buscas.', icon: Craft, component: CraftPanel, feature: 'pob' },
   { id: 'economy', label: 'Economía', desc: 'Valor de lo que tienes en pestañas públicas, con poe.ninja y objetos parecidos en trade, e historial de ganancias.', icon: Economy, component: EconomyPanel, feature: 'pob', windowOnly: true },
   { id: 'regex', label: 'Regex', desc: 'Generador de regex para el stash y presets con atajo propio.', icon: Regex, component: RegexPanel, hotkey: 'regex' },

@@ -10,6 +10,7 @@ import BuildCard from '../components/pob/BuildCard.vue'
 import CompareBuilds from '../components/pob/CompareBuilds.vue'
 import ItemCompare from '../components/pob/ItemCompare.vue'
 import Recommend from '../components/pob/Recommend.vue'
+import BuildView from '../components/pob/BuildView.vue'
 
 const props = defineProps<{ payload?: { tab?: PobTab; itemText?: string; error?: string }; openCount: number }>()
 
@@ -23,7 +24,8 @@ watch(
 )
 
 const TABS: { id: PobTab; label: string }[] = [
-  { id: 'builds', label: 'Builds' },
+  { id: 'view', label: 'Build' },
+  { id: 'builds', label: 'Importar' },
   { id: 'compare', label: 'Guía vs tú' },
   { id: 'reco', label: 'Qué comprar' },
   { id: 'item', label: 'Probar objeto' },
@@ -67,7 +69,8 @@ const pct = computed(() => Math.round((engine.value?.progress ?? 0) * 100))
       <p v-if="engine.error" class="error small">{{ engine.error }}</p>
     </div>
 
-    <BuildsTab v-if="pob.tab === 'builds'" />
+    <BuildView v-if="pob.tab === 'view'" />
+    <BuildsTab v-else-if="pob.tab === 'builds'" />
     <CompareBuilds v-else-if="pob.tab === 'compare'" />
     <Recommend v-else-if="pob.tab === 'reco'" />
     <ItemCompare v-else :item-text="payload?.itemText" :error="payload?.error" :open-count="openCount" />

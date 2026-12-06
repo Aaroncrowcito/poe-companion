@@ -144,7 +144,7 @@ const who = (s: PobSummary) => `${s.ascendancy && s.ascendancy !== 'None' ? s.as
 <template>
   <div>
     <div v-if="!pob.guide || !pob.current" class="card muted">
-      Importa la build de la guía y la de tu personaje en la pestaña <b>Builds</b> para compararlas.
+      Importa la build de la guía y la de tu personaje en la pestaña <b>Importar</b> para compararlas.
     </div>
     <p v-else-if="error" class="error">{{ error }}</p>
     <p v-else-if="!guide || !mine" class="muted">Calculando las dos builds…</p>

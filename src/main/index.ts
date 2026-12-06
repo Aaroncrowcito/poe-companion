@@ -17,7 +17,7 @@ import { PobService } from './pob/pobService'
 import { encodeBuildCode } from './pob/codes'
 import { ninjaPrices } from './ninja'
 import { applyUpdate, checkNow, startUpdater, updateStatus } from './updater'
-import type { PobKpi } from '../shared/pob'
+import type { PobEditOp, PobKpi } from '../shared/pob'
 
 // Misma carpeta de ajustes en desarrollo y en el ejecutable instalado.
 app.setPath('userData', join(app.getPath('appData'), 'poe2-companion'))
@@ -495,6 +495,12 @@ function registerIpc() {
   ipcMain.handle('pob:recommend', (_e, xml: string, kpi: PobKpi, guideItems: { slot: string; raw: string }[]) => pob.recommend(xml, kpi, guideItems))
   ipcMain.handle('pob:scoreItems', (_e, xml: string, kpi: PobKpi, slot: string, items: string[]) => pob.scoreItems(xml, kpi, slot, items))
   ipcMain.handle('pob:craftData', () => pob.craftData())
+  ipcMain.handle('pob:edit', (_e, xml: string, ops: PobEditOp[]) => pob.edit(xml, ops))
+  ipcMain.handle('pob:blank', (_e, className: string, ascendancy?: string, level?: number) => pob.blank(className, ascendancy, level))
+  ipcMain.handle('pob:nodePreview', (_e, xml: string, id: number, mode?: number) => pob.nodePreview(xml, id, mode ?? 0))
+  ipcMain.handle('pob:gemList', () => pob.gemList())
+  ipcMain.handle('pob:classes', () => pob.classes())
+  ipcMain.handle('pob:configOptions', (_e, xml: string) => pob.configOptions(xml))
   ipcMain.handle('pob:gemPlan', (_e, xml: string) => pob.gemPlan(xml))
   ipcMain.handle('ninja:prices', (_e, league: string) => ninjaPrices(league))
   ipcMain.handle('pob:encode', (_e, xml: string) => encodeBuildCode(xml))

@@ -40,6 +40,13 @@ const STATS: Record<string, string> = {
   'Total Degen': 'Degeneración total', 'Total Net Recovery': 'Recuperación neta total', 'Rage': 'Ira',
   'Active Minion Limit': 'Esbirros máximos', 'Presence Radius': 'Radio de presencia', 'Reload Time': 'Tiempo de recarga',
   'MH Accuracy': 'Precisión (mano principal)', 'OH Accuracy': 'Precisión (mano secundaria)',
+  'Devotion': 'Devoción', 'Tribute': 'Tributo', 'Total Darkness': 'Oscuridad total', 'Reserved Darkness': 'Oscuridad reservada',
+  '%Inc Life': '% vida aumentada', '%Inc Mana from Tree': '% maná aumentado (árbol)', '%Inc ES from Tree': '% escudo aumentado (árbol)',
+  '%Inc Evasion from Tree': '% evasión aumentada (árbol)', '%Inc Armour from Tree': '% armadura aumentada (árbol)',
+  'Life Leech/On Hit Rate': 'Robo de vida / al golpear', 'Mana Leech/On Hit Rate': 'Robo de maná / al golpear',
+  'ES Leech/On Hit Rate': 'Robo de escudo / al golpear', 'Rage Regen': 'Regeneración de ira',
+  'Life Regen Recovery': 'Regeneración de vida', 'Mana Regen Recovery': 'Regeneración de maná',
+  'Stun Threshold': 'Umbral de aturdimiento', 'Ailment Threshold': 'Umbral de estados', 'Spell Suppression Chance': 'Prob. de suprimir hechizos',
   'Total Damage per Bleed': 'Daño por sangrado', 'Total Damage per Ignite': 'Daño por ignición', 'Total Damage per Poison': 'Daño por veneno',
 }
 

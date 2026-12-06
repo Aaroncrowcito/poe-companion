@@ -4,7 +4,9 @@
 // zoom, arrastrar mueve el árbol y al pasar el ratón por un nodo se ven sus stats.
 // La ascendencia de la build se dibuja en el centro del árbol, como en el juego.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { PobTreeGeometry, PobTreeNode } from '../../../../shared/pob'
+import type { PobChange, PobTreeGeometry, PobTreeNode } from '../../../../shared/pob'
+import { formatPob } from '../../../../shared/pob'
+import { statLabel } from '../../pob/labels'
 
 export interface TreeViewState { x: number; y: number; s: number }
 
@@ -22,9 +24,20 @@ const props = defineProps<{
   focus: number[]
   title?: string
   height?: number
+  /** Modo edición: clic asigna o quita nodos (lo hace el padre). */
+  editable?: boolean
+  /** Camino que se asignaría (o quitaría) con el nodo bajo el ratón y lo que cambia. */
+  preview?: { id: number; path: number[]; alloc: boolean; node?: PobChange[]; total?: PobChange[]; reachable: boolean } | null
+  /** Nodos resaltados (búsqueda). */
+  highlight?: number[]
+  /** Joyas puestas en engarces: id -> nombre. */
+  jewels?: Record<string, string>
+  /** Nodos solo de un set de armas: id -> 1 o 2. */
+  ws?: Record<string, number>
 }>()
+const emit = defineEmits<{ hoverNode: [id: number | null]; nodeClick: [id: number]; nodeContext: [id: number] }>()
 
-type State = 'off' | 'on' | 'g' | 'm'
+type State = 'off' | 'on' | 'g' | 'm' | 'pa' | 'pr'
 interface P { x: number; y: number; r: number; n: PobTreeNode }
 
 const RADIUS: Record<string, number> = { Normal: 26, Notable: 44, Keystone: 66, Socket: 44, ClassStart: 54, AscendClassStart: 40 }
@@ -55,7 +68,10 @@ const layout = computed(() => {
 
 const setA = computed(() => new Set(props.alloc))
 const setB = computed(() => (props.other ? new Set(props.other) : null))
+const setP = computed(() => (props.preview ? new Set(props.preview.path) : null))
+const setH = computed(() => new Set(props.highlight ?? []))
 function stateOf(id: number): State {
+  if (setP.value?.has(id)) return props.preview!.alloc ? 'pr' : 'pa'
   const a = setA.value.has(id)
   const b = setB.value
   if (!b) return a ? 'on' : 'off'
@@ -66,25 +82,35 @@ function stateOf(id: number): State {
 // ---------- dibujo: pocos <path> grandes, que el SVG pinta rápido ----------
 const paths = computed(() => {
   const { pos, k } = layout.value
-  const edges: Record<State, string[]> = { off: [], on: [], g: [], m: [] }
+  const edges: Record<State, string[]> = { off: [], on: [], g: [], m: [], pa: [], pr: [] }
   for (const [a, b, r, sweep] of props.geom.edges) {
     const p = pos.get(a), q = pos.get(b)
     if (!p || !q) continue
     if (!!p.n.a !== !!q.n.a) continue
     const sa = stateOf(a), sb = stateOf(b)
-    const st: State = sa === sb ? sa : sa !== 'off' && sb !== 'off' ? 'on' : 'off'
+    const prev = sa === 'pa' || sa === 'pr' ? sa : sb === 'pa' || sb === 'pr' ? sb : null
+    const st: State = prev && sa !== 'off' && sb !== 'off' ? prev : sa === sb ? sa : sa !== 'off' && sb !== 'off' ? 'on' : 'off'
     const rr = p.n.a ? r * k : r
     edges[st].push(rr ? `M${p.x | 0} ${p.y | 0}A${rr | 0} ${rr | 0} 0 0 ${sweep} ${q.x | 0} ${q.y | 0}` : `M${p.x | 0} ${p.y | 0}L${q.x | 0} ${q.y | 0}`)
   }
   const circ = (p: P, r = p.r) => `M${(p.x - r) | 0} ${p.y | 0}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
-  const nodes: Record<State, string[]> = { off: [], on: [], g: [], m: [] }
+  const nodes: Record<State, string[]> = { off: [], on: [], g: [], m: [], pa: [], pr: [] }
   const rings: string[] = []
+  const marks: string[] = []
+  const jewel: string[] = []
+  const w1: string[] = []
+  const w2: string[] = []
   for (const p of pos.values()) {
     nodes[stateOf(p.n.id)].push(circ(p))
     if (p.n.t === 'Notable' || p.n.t === 'Keystone') rings.push(circ(p, p.r + 14))
+    if (setH.value.has(p.n.id)) marks.push(circ(p, p.r + 34))
+    if (props.jewels?.[String(p.n.id)]) jewel.push(circ(p, p.r * 0.55))
+    const w = props.ws?.[String(p.n.id)]
+    if (w === 1) w1.push(circ(p, p.r + 8))
+    else if (w === 2) w2.push(circ(p, p.r + 8))
   }
-  const j = (o: Record<State, string[]>) => ({ off: o.off.join(''), on: o.on.join(''), g: o.g.join(''), m: o.m.join('') })
-  return { edges: j(edges), nodes: j(nodes), rings: rings.join('') }
+  const j = (o: Record<State, string[]>) => ({ off: o.off.join(''), on: o.on.join(''), g: o.g.join(''), m: o.m.join(''), pa: o.pa.join(''), pr: o.pr.join('') })
+  return { edges: j(edges), nodes: j(nodes), rings: rings.join(''), marks: marks.join(''), jewel: jewel.join(''), w1: w1.join(''), w2: w2.join('') }
 })
 
 // ---------- vista: tamaño, ajuste, zoom y arrastre ----------
@@ -151,7 +177,13 @@ function move(e: PointerEvent) {
   }
   pick(e)
 }
-const up = () => (drag = null)
+function up() {
+  if (drag && !drag.moved && hover.value && props.editable) emit('nodeClick', hover.value.p.n.id)
+  drag = null
+}
+function context() {
+  if (hover.value && props.editable) emit('nodeContext', hover.value.p.n.id)
+}
 
 // ---------- nodo bajo el ratón (rejilla para no recorrer 4.500 nodos) ----------
 const CELL = 400
@@ -178,7 +210,17 @@ function pick(e: PointerEvent) {
         const d = Math.hypot(p.x - t.x, p.y - t.y) - p.r
         if (d < bd) (bd = d), (best = p)
       }
-  hover.value = best && bd < reach ? { p: best, x: e.clientX, y: e.clientY } : null
+  const next = best && bd < reach ? { p: best, x: e.clientX, y: e.clientY } : null
+  if (next?.p.n.id !== hover.value?.p.n.id) emit('hoverNode', next ? next.p.n.id : null)
+  hover.value = next
+}
+/** Centra la vista en un nodo (para la búsqueda). */
+function centerOn(id: number) {
+  const p = layout.value.pos.get(id)
+  if (!p) return
+  props.view.x = p.x
+  props.view.y = p.y
+  props.view.s = Math.max(props.view.s, 0.12)
 }
 watch(() => props.geom, () => (hover.value = null))
 
@@ -189,20 +231,32 @@ const tip = computed(() => {
   const ov = props.overrides?.map((o) => o[String(n.id)]).find(Boolean)
   const st = stateOf(n.id)
   const state = props.other
-    ? { on: 'En la guía y en tu build', g: 'Te falta: está en la guía', m: 'Solo en tu build', off: '' }[st]
-    : st === 'on' ? 'Asignado' : ''
+    ? ({ on: 'En la guía y en tu build', g: 'Te falta: está en la guía', m: 'Solo en tu build', off: '' } as Record<string, string>)[st] ?? ''
+    : st === 'on' || st === 'pr' ? 'Asignado' : ''
+  const pv = props.preview && props.preview.id === n.id ? props.preview : null
+  const fmtC = (c: PobChange) => ({
+    label: statLabel(c.label), value: formatPob(c.diff, c.fmt, c.pc, true), better: c.better,
+  })
+  const hint = !props.editable ? '' : pv && !pv.reachable ? 'No está conectado a tu árbol'
+    : n.attr ? (pv?.alloc ? 'Clic: quitar · Clic derecho: cambiar atributo' : 'Clic: asignar · Clic derecho: cambiar atributo')
+    : pv?.alloc ? `Clic: quitar${pv.path.length > 1 ? ` (y ${pv.path.length - 1} que dependen de él)` : ''}` : pv ? `Clic: asignar (${pv.path.length} ${pv.path.length === 1 ? 'punto' : 'puntos'})` : ''
   return {
     name: ov?.name ?? n.n,
     type: n.a ? `${TYPE_ES[n.t] ?? n.t} · ${n.a}` : (TYPE_ES[n.t] ?? n.t),
     stats: ov?.stats ?? n.s ?? [],
-    state, cls: st,
+    state, cls: st, hint,
+    jewel: props.jewels?.[String(n.id)] ?? '',
+    ws: props.ws?.[String(n.id)] ?? 0,
+    changes: pv ? (pv.node ?? []).slice(0, 10).map(fmtC) : [],
+    total: pv && pv.total && pv.path.length > 1 ? pv.total.slice(0, 8).map(fmtC) : [],
+    loading: props.editable && !pv,
     style: {
       left: (hover.value.x + 330 > window.innerWidth ? hover.value.x - 324 : hover.value.x + 16) + 'px',
       top: Math.min(hover.value.y + 12, window.innerHeight - 140) + 'px',
     },
   }
 })
-defineExpose({ fit })
+defineExpose({ fit, centerOn })
 </script>
 
 <template>
@@ -216,7 +270,8 @@ defineExpose({ fit })
       @pointerdown="down"
       @pointermove="move"
       @pointerup="up"
-      @pointerleave="hover = null"
+      @pointerleave="hover = null; emit('hoverNode', null)"
+      @contextmenu.prevent="context"
     >
       <svg :viewBox="viewBox" preserveAspectRatio="xMidYMid meet">
         <circle v-if="layout.hasAsc" cx="0" cy="0" :r="1250" class="asc-bg" />
@@ -225,12 +280,20 @@ defineExpose({ fit })
           <path :d="paths.edges.m" class="e-m" vector-effect="non-scaling-stroke" />
           <path :d="paths.edges.g" class="e-g" vector-effect="non-scaling-stroke" />
           <path :d="paths.edges.on" class="e-on" vector-effect="non-scaling-stroke" />
+          <path :d="paths.edges.pa" class="e-pa" vector-effect="non-scaling-stroke" />
+          <path :d="paths.edges.pr" class="e-pr" vector-effect="non-scaling-stroke" />
         </g>
         <path :d="paths.rings" class="ring" vector-effect="non-scaling-stroke" />
         <path :d="paths.nodes.off" class="n-off" vector-effect="non-scaling-stroke" />
         <path :d="paths.nodes.m" class="n-m" vector-effect="non-scaling-stroke" />
         <path :d="paths.nodes.g" class="n-g" vector-effect="non-scaling-stroke" />
         <path :d="paths.nodes.on" class="n-on" vector-effect="non-scaling-stroke" />
+        <path :d="paths.nodes.pa" class="n-pa" vector-effect="non-scaling-stroke" />
+        <path :d="paths.nodes.pr" class="n-pr" vector-effect="non-scaling-stroke" />
+        <path :d="paths.jewel" class="jw" vector-effect="non-scaling-stroke" />
+        <path :d="paths.w1" class="w1" vector-effect="non-scaling-stroke" />
+        <path :d="paths.w2" class="w2" vector-effect="non-scaling-stroke" />
+        <path :d="paths.marks" class="mk" vector-effect="non-scaling-stroke" />
         <circle v-if="hover" :cx="hover.p.x" :cy="hover.p.y" :r="hover.p.r + 24" class="hl" vector-effect="non-scaling-stroke" />
       </svg>
       <div class="tools" @pointerdown.stop>
@@ -244,7 +307,20 @@ defineExpose({ fit })
         <div class="nname">{{ tip.name }}</div>
         <div class="ntype">{{ tip.type }}</div>
         <div v-for="(s, i) in tip.stats" :key="i" class="nstat">{{ s }}</div>
+        <div v-if="tip.jewel" class="njewel">Joya: {{ tip.jewel }}</div>
+        <div v-if="tip.ws" :class="['nws', 'w' + tip.ws]">Solo en el set de armas {{ tip.ws }}</div>
         <div v-if="tip.state" :class="['nstate', tip.cls]">{{ tip.state }}</div>
+        <template v-if="tip.changes.length">
+          <div class="nsub">{{ tip.cls === 'pr' ? 'Quitarlo te da' : 'Asignarlo te da' }}</div>
+          <div v-for="c in tip.changes" :key="c.label" :class="['nchg', c.better ? 'up' : 'down']">{{ c.value }} {{ c.label }}</div>
+        </template>
+        <template v-if="tip.total.length">
+          <div class="nsub">Con todo el camino</div>
+          <div v-for="c in tip.total" :key="c.label" :class="['nchg', c.better ? 'up' : 'down']">{{ c.value }} {{ c.label }}</div>
+        </template>
+        <div v-if="tip.loading" class="nsub">Calculando…</div>
+        <div v-else-if="editable && tip.cls !== 'off' && !tip.changes.length && !tip.total.length && tip.hint && !tip.hint.startsWith('No está')" class="nsub">No cambia ninguna stat que calcule PoB</div>
+        <div v-if="tip.hint" class="nhint">{{ tip.hint }}</div>
       </div>
     </Teleport>
   </div>
@@ -270,6 +346,14 @@ svg { width: 100%; height: 100%; display: block; }
 .n-g { fill: #2c5ea8; stroke: #8dbcff; stroke-width: 1px; }
 .n-m { fill: #93372c; stroke: #f08a7e; stroke-width: 1px; }
 .hl { fill: none; stroke: #fff; stroke-width: 2px; }
+.e-pa { stroke: #6fcf7f; stroke-width: 3.4px; }
+.e-pr { stroke: #e06c5f; stroke-width: 3.4px; stroke-dasharray: 6 4; }
+.n-pa { fill: #2f7a3c; stroke: #a6f0b2; stroke-width: 1px; }
+.n-pr { fill: #7a2c24; stroke: #f08a7e; stroke-width: 1px; }
+.jw { fill: #b26ad8; stroke: none; }
+.w1 { fill: none; stroke: #e06c5f; stroke-width: 2px; }
+.w2 { fill: none; stroke: #6fcf7f; stroke-width: 2px; }
+.mk { fill: none; stroke: #5fd6e0; stroke-width: 2.4px; }
 .tools { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .tools button {
   width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); background: rgba(20, 18, 15, 0.85);
@@ -287,4 +371,14 @@ svg { width: 100%; height: 100%; display: block; }
 .nstate.on { color: #d8b25a; }
 .nstate.g { color: #8dbcff; }
 .nstate.m { color: #f08a7e; }
+.nstate.pr { color: #d8b25a; }
+.nws { font-size: 12.5px; margin-top: 4px; }
+.nws.w1 { color: #f08a7e; }
+.nws.w2 { color: #8fd18a; }
+.njewel { color: #b26ad8; font-size: 13px; margin-top: 4px; }
+.nsub { margin-top: 7px; color: #7f7f7f; font-size: 12px; border-top: 1px solid #2c271f; padding-top: 5px; }
+.nchg { font-size: 13px; line-height: 1.35; }
+.nchg.up { color: #6fcf7f; }
+.nchg.down { color: #e06c5f; }
+.nhint { margin-top: 7px; color: var(--gold-2); font-size: 12px; }
 </style>

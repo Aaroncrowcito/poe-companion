@@ -17,7 +17,8 @@ local function statList(output, list)
 	for _, s in ipairs(list or {}) do
 		if s.stat and not s.childStat and s.stat ~= "SkillDPS" and (not s.flag or flags[s.flag]) then
 			local v = output[s.stat]
-			if type(v) == "number" and (not s.condFunc or s.condFunc(v, output)) then
+			-- Igual que la barra de PoB: sin condFunc, los valores a 0 no se enseñan.
+			if type(v) == "number" and ((s.condFunc and s.condFunc(v, output)) or (not s.condFunc and v ~= 0)) and not s.hideStat then
 				out[#out + 1] = {
 					stat = s.stat, label = s.label, fmt = s.fmt, value = v,
 					pc = (s.pc or s.mod) and true or false, lowerIsBetter = s.lowerIsBetter and true or false,
@@ -141,6 +142,7 @@ local function skills()
 				name = (gd and gd.name) or gem.nameSpec, level = gem.level, quality = gem.quality,
 				enabled = gem.enabled ~= false,
 				support = (gd and gd.grantedEffect and gd.grantedEffect.support) and true or false,
+				unknown = (not gd) or nil,
 			}
 		end
 		out[#out + 1] = {
@@ -174,9 +176,14 @@ local function tree()
 	for id, n in pairs(spec.hashOverrides or {}) do
 		if spec.allocNodes[id] then overrides[tostring(id)] = { name = n.dn, stats = n.sd } end
 	end
+	-- Nodos asignados solo en un set de armas (1 o 2).
+	local ws = {}
+	for id, node in pairs(spec.allocNodes or {}) do
+		if node.allocMode and node.allocMode ~= 0 then ws[tostring(id)] = node.allocMode end
+	end
 	return {
 		points = count, keystones = keystones, notables = notables, ascendancy = ascend, nodes = ids,
-		alloc = alloc, overrides = overrides, version = spec.treeVersion,
+		alloc = alloc, overrides = overrides, version = spec.treeVersion, ws = ws,
 	}
 end
 
@@ -240,6 +247,75 @@ local function mainSkillName()
 	return ge and ge.name or nil
 end
 
+-- Valores sueltos del calculador que usa el diagnóstico (no todos salen en la barra de PoB).
+local RAW_KEYS = { "Life", "EnergyShield", "Ward", "Mana", "ManaUnreserved", "Spirit", "SpiritUnreserved", "ManaCost",
+	"TotalEHP", "FullDPS", "CombinedDPS", "TotalDPS", "TotalDot", "HitChance", "Str", "Dex", "Int", "ReqStr", "ReqDex", "ReqInt",
+	"Armour", "Evasion", "PhysicalDamageReduction", "EvadeChance", "EffectiveBlockChance", "EffectiveSpellBlockChance",
+	"MovementSpeedMod", "Speed", "CritChance", "CritMultiplier", "AverageHit", "PhysicalMaximumHitTaken",
+	"SecondMinimalMaximumHitTaken", "LifeRegenRecovery", "ManaRegenRecovery", "DeflectChance", "ExtraPoints" }
+local function rawOutput(out)
+	local r = {}
+	if not out then return r end
+	for _, k in ipairs(RAW_KEYS) do if type(out[k]) == "number" then r[k] = out[k] end end
+	for _, el in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do
+		for _, k in ipairs({ el .. "Resist", "Missing" .. el .. "Resist", el .. "ResistOverCap", el .. "ResistTotal" }) do
+			if type(out[k]) == "number" then r[k] = out[k] end
+		end
+	end
+	r.ChaosInoculation = out.ChaosInoculation and 1 or nil
+	r.ManaHasCost = out.ManaHasCost and 1 or nil
+	return r
+end
+
+-- Puntos de pasiva: gastados, disponibles a este nivel y de ascendencia.
+local function pointsInfo()
+	local spec = build.spec
+	local used, asc, _, _, ws1, ws2 = spec:CountAllocNodes()
+	local out = build.calcsTab.mainOutput or {}
+	local extra = out.ExtraPoints or 0
+	local L = build.characterLevel or 1
+	local qp = 0
+	for _, a in ipairs(build.acts or {}) do if a.level <= L then qp = a.questPoints end end
+	local wsMax = (build.maxWeaponSets or 0) + (out.PassivePointsToWeaponSetPoints or 0)
+	return {
+		used = used - math.min(ws1, ws2), available = (L - 1) + qp + extra, max = 99 + (build.maxWeaponSets or 0) + extra,
+		asc = asc, ascMax = 8, ws1 = ws1, ws2 = ws2, wsMax = wsMax,
+	}
+end
+
+-- Engarces de joya asignados en el árbol que no tienen joya.
+local function emptySockets()
+	local n = 0
+	local tab = build.itemsTab
+	for id, node in pairs(build.spec.allocNodes or {}) do
+		if node.type == "Socket" then
+			local slot = tab.sockets and tab.sockets[id]
+			if not slot or not slot.selItemId or slot.selItemId == 0 then n = n + 1 end
+		end
+	end
+	return n
+end
+
+local function warnings()
+	local out = {}
+	local w = build.controls and build.controls.warnings and build.controls.warnings.lines or {}
+	for _, l in pairs(w) do out[#out + 1] = (tostring(l):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
+	return out
+end
+
+-- Joyas puestas en el árbol (id del nodo -> objeto).
+local function treeJewels()
+	local out = {}
+	local tab = build.itemsTab
+	for id, slot in pairs(tab.sockets or {}) do
+		if slot.selItemId and slot.selItemId ~= 0 and build.spec.allocNodes[id] then
+			local item = tab.items[slot.selItemId]
+			if item then out[tostring(id)] = itemInfo(item, true) end
+		end
+	end
+	return out
+end
+
 local api = {}
 
 function api.summary()
@@ -247,10 +323,12 @@ function api.summary()
 	local minion = out and out.Minion
 	return {
 		className = build.spec.curClassName, ascendancy = build.spec.curAscendClassName,
-		level = build.characterLevel, mainSkill = mainSkillName(),
+		level = build.characterLevel, mainSkill = mainSkillName(), mainGroup = build.mainSocketGroup,
 		stats = statList(out, build.displayStats),
 		minionStats = minion and statList(minion, build.minionDisplayStats) or {},
 		items = slotItems(), skills = skills(), tree = tree(),
+		raw = rawOutput(out), points = pointsInfo(), emptySockets = emptySockets(), warnings = warnings(),
+		jewels = treeJewels(), skillType = (skillFlags().attack and "attack") or (skillFlags().spell and "spell") or nil,
 	}
 end
 
@@ -545,6 +623,262 @@ function api.gemPlan()
 		end
 	end
 	return sets
+end
+
+-- ---------- Edición de la build ----------
+-- Cada operación cambia la build cargada en el motor; al final se recalcula y se devuelve el
+-- XML nuevo (para guardarlo en la app) y el resumen.
+
+local function groupAt(i)
+	local g = build.skillsTab.socketGroupList[i]
+	if not g then error("No existe el grupo de gemas " .. tostring(i)) end
+	return g
+end
+
+local function slotByName(name)
+	local slot = build.itemsTab.slots[name]
+	if not slot then error("No existe el hueco " .. tostring(name)) end
+	return slot
+end
+
+local function newItem(raw)
+	local item = new("Item", (raw or ""):gsub("\r\n", "\n"))
+	if not item.base then error("No reconozco este objeto (¿está copiado del juego en inglés?)") end
+	item:NormaliseQuality()
+	item:BuildModList()
+	return item
+end
+
+local OPS = {}
+function OPS.alloc(op)
+	local spec = build.spec
+	local node = spec.nodes[op.id]
+	if not node then error("Nodo desconocido") end
+	local prev = spec.allocMode
+	spec.allocMode = op.mode or 0
+	if op.mode and op.mode > 0 then spec:BuildAllDependsAndPaths() end
+	local ok, err = pcall(function() if not node.alloc then spec:AllocNode(node) end end)
+	spec.allocMode = prev
+	if op.mode and op.mode > 0 then spec:BuildAllDependsAndPaths() end
+	if not ok then error(err) end
+	if not node.alloc then error("Ese nodo no está conectado a tu árbol") end
+end
+function OPS.dealloc(op)
+	local node = build.spec.nodes[op.id]
+	if node and node.alloc then build.spec:DeallocNode(node) end
+end
+function OPS.attribute(op)
+	build.spec:SwitchAttributeNode(op.id, op.index)
+	build.spec:BuildAllDependsAndPaths()
+end
+function OPS.resetTree()
+	build.spec:ResetNodes()
+	build.spec:BuildAllDependsAndPaths()
+end
+function OPS.ascendancy(op)
+	local spec = build.spec
+	for id, a in pairs(spec.curClass.classes or {}) do
+		if a.name == op.name then spec:SelectAscendClass(id) return end
+	end
+	error("Ascendencia desconocida: " .. tostring(op.name))
+end
+function OPS.level(op)
+	build.characterLevel = math.max(1, math.min(100, math.floor(op.value)))
+	build.characterLevelAutoMode = false
+	if build.controls.characterLevel then build.controls.characterLevel:SetText(build.characterLevel) end
+	build.configTab:BuildModList()
+end
+function OPS.mainGroup(op)
+	groupAt(op.group)
+	build.mainSocketGroup = op.group
+end
+function OPS.groupEnabled(op)
+	groupAt(op.group).enabled = op.enabled and true or false
+end
+function OPS.gem(op)
+	local g = groupAt(op.group)
+	local gem = g.gemList[op.gem]
+	if not gem then error("No existe esa gema") end
+	if op.enabled ~= nil then gem.enabled = op.enabled and true or false end
+	if op.level then gem.level = math.max(1, math.floor(op.level)) end
+	if op.quality then gem.quality = math.max(0, math.floor(op.quality)) end
+	build.skillsTab:ProcessSocketGroup(g)
+end
+function OPS.addGem(op)
+	local g = op.group and groupAt(op.group)
+	if not g then
+		g = { label = "", enabled = true, gemList = {} }
+		table.insert(build.skillsTab.socketGroupList, g)
+	end
+	local gemData = build.data.gems[op.id]
+	if not gemData then
+		local err
+		err, gemData = build.skillsTab:FindSkillGem(op.name or "")
+		if not gemData then error(err or "Gema desconocida") end
+	end
+	local gem = { nameSpec = gemData.name, gemId = gemData.id, level = 1, quality = 0, enabled = true,
+		enableGlobal1 = true, enableGlobal2 = true, count = 1, corrupted = false, corruptLevel = 0 }
+	table.insert(g.gemList, gem)
+	build.skillsTab:ProcessSocketGroup(g)
+	gem.level = op.level or build.skillsTab:ProcessGemLevel(gem.gemData)
+	build.skillsTab:ProcessSocketGroup(g)
+end
+function OPS.removeGem(op)
+	local g = groupAt(op.group)
+	table.remove(g.gemList, op.gem)
+	build.skillsTab:ProcessSocketGroup(g)
+end
+function OPS.removeGroup(op)
+	groupAt(op.group)
+	table.remove(build.skillsTab.socketGroupList, op.group)
+	if build.mainSocketGroup >= op.group and build.mainSocketGroup > 1 then build.mainSocketGroup = build.mainSocketGroup - 1 end
+end
+function OPS.setItem(op)
+	local tab = build.itemsTab
+	local item = newItem(op.raw)
+	if op.node then
+		local slot = tab.sockets[op.node]
+		if not slot then error("Ese nodo no es un engarce de joya") end
+		tab:AddItem(item, true)
+		slot:SetSelItemId(item.id)
+	else
+		local slot = slotByName(op.slot)
+		if not tab:IsItemValidForSlot(item, op.slot) then error("Ese objeto no cabe en este hueco") end
+		tab:AddItem(item, true)
+		slot:SetSelItemId(item.id)
+	end
+	tab:PopulateSlots()
+end
+function OPS.removeItem(op)
+	local tab = build.itemsTab
+	local slot = op.node and tab.sockets[op.node] or slotByName(op.slot)
+	if slot then slot:SetSelItemId(0) end
+	tab:PopulateSlots()
+end
+function OPS.config(op)
+	local v = op.value
+	if v == json.null then v = nil end
+	build.configTab.input[op.var] = v
+	build.configTab:BuildModList()
+end
+
+function api.edit(args)
+	for _, op in ipairs(args.ops or {}) do
+		local f = OPS[op.op]
+		if not f then error("Operación desconocida: " .. tostring(op.op)) end
+		f(op)
+	end
+	build.buildFlag = true
+	runCallback("OnFrame")
+	return { xml = build:SaveDB("companion"), summary = api.summary() }
+end
+
+-- Build vacía de una clase (para empezar una desde cero).
+function api.blank(args)
+	newBuild()
+	local spec = build.spec
+	if args.className then
+		for id, c in pairs(spec.tree.classes) do
+			if c.name == args.className then spec:SelectClass(id) break end
+		end
+	end
+	if args.ascendancy then OPS.ascendancy({ name = args.ascendancy }) end
+	if args.level then OPS.level({ value = args.level }) end
+	spec:BuildAllDependsAndPaths()
+	build.buildFlag = true
+	runCallback("OnFrame")
+	return { xml = build:SaveDB("companion"), summary = api.summary() }
+end
+
+-- Clases y ascendencias del árbol cargado.
+function api.classes()
+	local out = {}
+	for _, c in pairs(build.spec.tree.classes) do
+		local asc = {}
+		for i = 1, #(c.classes or {}) do if c.classes[i] then asc[#asc + 1] = c.classes[i].name end end
+		out[#out + 1] = { name = c.name, ascendancies = asc }
+	end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out
+end
+
+-- Qué cambia al asignar (o quitar) un nodo: el nodo solo y el camino entero, como el tooltip de PoB.
+function api.nodePreview(args)
+	local spec = build.spec
+	local node = spec.nodes[args.id]
+	if not node then error("Nodo desconocido") end
+	local calcFunc, base = build.calcsTab:GetMiscCalculator(build)
+	local prevMode = spec.allocMode
+	spec.allocMode = args.mode or 0
+	if (args.mode or 0) > 0 then spec:BuildAllDependsAndPaths() end
+	local okPath, effPath = pcall(function() return not node.alloc and node.path and spec:GetEffectiveAllocationPath(node) end)
+	spec.allocMode = prevMode
+	if (args.mode or 0) > 0 then spec:BuildAllDependsAndPaths() end
+	local path = (node.alloc and node.depends) or (okPath and effPath) or node.path or {}
+	local set, ids = {}, {}
+	for _, n in pairs(path) do set[n] = true ids[#ids + 1] = n.id end
+	local one, all
+	if node.alloc then
+		one = calcFunc({ removeNodes = { [node] = true } })
+		if #path > 1 then all = calcFunc({ removeNodes = set }) end
+	else
+		if not node.path then return { alloc = false, reachable = false, path = {} } end
+		one = calcFunc({ addNodes = { [node] = true } })
+		if #path > 1 then all = calcFunc({ addNodes = set }) end
+	end
+	return {
+		alloc = node.alloc and true or false, reachable = true, path = ids,
+		node = diffList(base, one, build.displayStats), total = all and diffList(base, all, build.displayStats) or nil,
+	}
+end
+
+-- Opciones de la pestaña Configuración que afectan a esta build (las mismas que enseña PoB).
+local configList
+local function clean(t) return (tostring(t or ""):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
+function api.configOptions()
+	configList = configList or LoadModule("Modules/ConfigOptions")
+	local tab = build.configTab
+	local out, section = {}, nil
+	for _, v in ipairs(configList) do
+		if v.section then
+			section = { name = v.section, options = {} }
+			out[#out + 1] = section
+		elseif v.var and section and (v.type == "check" or v.type == "list" or v.type == "count" or v.type == "integer" or v.type == "countAllowZero" or v.type == "float") then
+			local ctrl = tab.varControls[v.var]
+			local ok, shown = pcall(function() return ctrl and ctrl:IsShown() end)
+			if ok and shown then
+				local list
+				if v.type == "list" then
+					list = {}
+					for i, it in ipairs(v.list or {}) do list[i] = { val = it.val, label = clean(it.label) } end
+				end
+				section.options[#section.options + 1] = {
+					var = v.var, type = v.type, label = (clean(v.label or v.var):gsub(":%s*$", "")),
+					value = tab.input[v.var], default = v.defaultState, placeholder = tab.placeholder[v.var],
+					list = list, tooltip = type(v.tooltip) == "string" and clean(v.tooltip) or nil,
+				}
+			end
+		end
+	end
+	local res = {}
+	for _, sec in ipairs(out) do if #sec.options > 0 then res[#res + 1] = sec end end
+	return res
+end
+
+-- Gemas que se pueden añadir (para el buscador del editor).
+function api.gemList()
+	local out = {}
+	for id, g in pairs(build.data.gems) do
+		local ge = g.grantedEffect
+		if ge and not ge.hidden then
+			local tags = g.tags or {}
+			out[#out + 1] = { id = id, name = g.name, support = ge.support and true or false,
+				attr = tags.strength and "str" or tags.dexterity and "dex" or tags.intelligence and "int" or nil,
+				spirit = tags.persistent and true or nil, tier = g.Tier }
+		end
+	end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out
 end
 
 function api.ping() return "pong" end

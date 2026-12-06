@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import type { PobItem, PobModLine } from '../../../../shared/pob'
 
-const props = defineProps<{ item: PobItem; x: number; y: number }>()
+const props = defineProps<{ item: PobItem; x?: number; y?: number; inline?: boolean }>()
 
 const RARITY: Record<string, { color: string; bg: string }> = {
   NORMAL: { color: '#c8c8c8', bg: 'rgba(200,200,200,0.08)' },
@@ -35,15 +35,17 @@ const modClass = (m: PobModLine) => [m.kind, { crafted: m.crafted, fractured: m.
 
 // Que no se salga de la ventana: se coloca a la derecha del ratón o a la izquierda si no cabe.
 const style = computed(() => {
+  if (props.inline) return { '--rc': r.value.color, '--rbg': r.value.bg }
+  const x = props.x ?? 0, y = props.y ?? 0
   const w = 360
-  const left = props.x + 18 + w > window.innerWidth ? props.x - w - 18 : props.x + 18
-  return { left: Math.max(4, left) + 'px', top: Math.max(4, Math.min(props.y - 20, window.innerHeight - 80)) + 'px', width: w + 'px', '--rc': r.value.color, '--rbg': r.value.bg }
+  const left = x + 18 + w > window.innerWidth ? x - w - 18 : x + 18
+  return { left: Math.max(4, left) + 'px', top: Math.max(4, Math.min(y - 20, window.innerHeight - 80)) + 'px', width: w + 'px', '--rc': r.value.color, '--rbg': r.value.bg }
 })
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="itip" :style="style">
+  <Teleport to="body" :disabled="inline">
+    <div :class="['itip', { inline }]" :style="style">
       <div class="ihead">
         <div class="iname">{{ title }}</div>
         <div v-if="showBase" class="iname">{{ item.base }}</div>
@@ -68,6 +70,7 @@ const style = computed(() => {
   position: fixed; z-index: 1000; pointer-events: none; background: rgba(8, 8, 10, 0.97);
   border: 1px solid var(--rc); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); text-align: center; font-size: 14px;
 }
+.itip.inline { position: static; pointer-events: auto; box-shadow: none; }
 .ihead { background: var(--rbg); border-bottom: 1px solid var(--rc); padding: 6px 10px; }
 .iname { color: var(--rc); font-family: 'Fontin SmallCaps', var(--font); font-size: 17px; line-height: 1.25; }
 .ibody { padding: 2px 12px 6px; }

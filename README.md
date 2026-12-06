@@ -15,7 +15,7 @@ regex y progreso. Algunos módulos solo existen en un juego (ver tabla).
 | Economía (solo PoE2) | — | Valor de lo que tienes en pestañas públicas (precio de 1 mirror para no venderlo): poe.ninja para la moneda y objetos parecidos de otros jugadores en trade para el resto. Totales por pestaña, historial y ganancia por hora. |
 | Leveo (solo PoE2 por ahora) | `F2`, `Alt+F1`/`Alt+F2` | Guía de campaña con iconos, colores y pistas con imagen, en una caja compacta encima del juego. Avanza sola leyendo el ID de zona de `Client.txt`. Muestra el nivel recomendado por zona, timers por acto y modos de inicio de liga y pasos opcionales. Importa guías en formato Exile UI. Con una build importada en Builds, dice qué gema tallar con la próxima Uncut Gem de cada tipo (habilidad, soporte, espíritu). Cronómetro de speedrun opcional con splits por zona y jefe, solo jefes o por acto, contra tu mejor run y tus mejores segmentos, y modo streamer (Esc en el juego para el cronómetro). |
 | Layouts (solo PoE2 por ahora) | `F3` | Esquemas de las variantes de cada zona para orientarte con el minimapa. |
-| Builds / Path of Building (solo PoE2) | `Ctrl+Shift+B`, `Ctrl+Shift+D` | Importa la build de la guía y la de tu personaje (código de PoB o enlace de pobb.in, poe.ninja, maxroll, poe2db…), las compara (stats, equipo, gemas y árbol) y prueba objetos copiados del juego para ver cuánto cambian daño, EHP, vida y resistencias. Usa el motor oficial de Path of Building PoE2, que se descarga la primera vez. |
+| Builds / Path of Building (solo PoE2) | `Ctrl+Shift+B`, `Ctrl+Shift+D` | Importa la build de la guía y la de tu personaje (código de PoB o enlace de pobb.in, poe.ninja, maxroll, poe2db…) o empieza una desde cero. La pestaña Build la enseña entera y editable: stats agrupadas con barras (reservas, resistencias hasta el máximo, atributos), diagnóstico con lo que falla y cómo arreglarlo (resistencias, espíritu, atributos, vida, puntos sin gastar…, con un botón que busca en el trade objetos que lo arreglen), árbol de pasivas editable con vista previa de lo que da cada nodo, gemas, equipo (pegar o editar objetos viendo antes cuánto cambian) y configuración. Deshacer y rehacer con Ctrl+Z / Ctrl+Y. También compara guía y personaje y prueba objetos copiados del juego. Usa el motor oficial de Path of Building PoE2, que se descarga la primera vez. |
 | Crafteo (solo PoE2) | — | Simulador de crafteo: eliges base y nivel de objeto y aplicas orbes (normales, mayores y perfectos), omens, esencias, fractura y desecración con los mods y tiers reales. Muestra la probabilidad de cada mod y de acertar los que buscas, y prueba el resultado en tu build con PoB. Importa tu objeto pegándolo desde el juego y calcula la mejor forma de conseguir los mods que quieres. |
 | Regex | `Ctrl+Shift+R` | Generador de regex para el stash y presets con atajo propio que se pegan en la búsqueda. |
 | Overlay | `Shift+Space` | Muestra u oculta el panel. Se cierra con `Esc` o con un clic fuera del panel. |
@@ -54,7 +54,7 @@ npm run dist                            # instalador .exe en dist/
 
 ```
 src/
-  shared/      lógica pura y testeada: games (PoE1/PoE2), itemParser, trade, priceCheck, economy, clientLog, leveling, regex, settings
+  shared/      lógica pura y testeada: games (PoE1/PoE2), itemParser, trade, priceCheck, economy, buildDiagnostics, clientLog, leveling, regex, settings
   main/        Electron: overlay (electron-overlay-window), atajos, Client.txt, cliente trade con límites
     pob/       motor de Path of Building: descarga (engine), proceso aparte (pobProcess + luaHost con koffi) y puente Lua
   preload/     API segura expuesta al renderer (window.poe2)
@@ -72,7 +72,10 @@ El módulo de builds no reimplementa los cálculos: ejecuta el código de
 aparte. La primera vez se descarga la última versión publicada usando su `manifest.xml` (solo lógica y datos, unos 48 MB, sin
 imágenes) en la carpeta de datos de la app (`pob-engine/`), y se busca una versión nueva como mucho cada 12 horas.
 `src/main/pob/bridge.lua` es el puente: carga builds, resume stats, equipo, gemas y árbol, y prueba objetos en cada hueco con
-la misma lista de stats que muestra PoB.
+la misma lista de stats que muestra PoB. También edita la build cargada (`api.edit`: asignar o quitar nodos, gemas, objetos,
+nivel, ascendencia y configuración) y devuelve el XML nuevo, que la app guarda; `api.nodePreview` calcula lo que da un nodo
+como el tooltip del árbol de PoB. El diagnóstico (`src/shared/buildDiagnostics.ts`) son reglas sobre esos números y los avisos
+de la barra de PoB; la idea de tener un apartado de diagnóstico viene de [WebPoB](https://github.com/zhnpeng/WebPoB) (MIT).
 
 En "Guía vs tú" se ven los dos equipos con la imagen de cada objeto (tooltip con sus mods al pasar el ratón) y los dos
 árboles de pasivas, lado a lado o superpuestos, dibujados en SVG con la geometría que da PoB. Las imágenes de los objetos

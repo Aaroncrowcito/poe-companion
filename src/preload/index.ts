@@ -3,7 +3,7 @@ import type { Settings, PanelId } from '../shared/settings'
 import type { LevelingState } from '../shared/leveling'
 import type { UpdateStatus } from '../shared/update'
 import type { GameId } from '../shared/games'
-import type { PobEngineStatus, PobItemCompare, PobKpi, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
+import type { PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
 import type { CraftData } from '../shared/craft'
 import type { PlanSet } from '../shared/gemPlan'
 
@@ -47,6 +47,12 @@ const api = {
     tree: (xml: string, version: string): Promise<PobTreeGeometry> => ipcRenderer.invoke('pob:tree', xml, version),
     recommend: (xml: string, kpi: PobKpi, guideItems: { slot: string; raw: string }[]): Promise<PobRecommend> => ipcRenderer.invoke('pob:recommend', xml, kpi, guideItems),
     craftData: (): Promise<CraftData> => ipcRenderer.invoke('pob:craftData'),
+    edit: (xml: string, ops: PobEditOp[]): Promise<PobEditResult> => ipcRenderer.invoke('pob:edit', xml, ops),
+    blank: (className: string, ascendancy?: string, level?: number): Promise<PobEditResult> => ipcRenderer.invoke('pob:blank', className, ascendancy, level),
+    nodePreview: (xml: string, id: number, mode = 0): Promise<PobNodePreview> => ipcRenderer.invoke('pob:nodePreview', xml, id, mode),
+    gemList: (): Promise<PobGemInfo[]> => ipcRenderer.invoke('pob:gemList'),
+    classes: (): Promise<PobClassInfo[]> => ipcRenderer.invoke('pob:classes'),
+    configOptions: (xml: string): Promise<PobConfigSection[]> => ipcRenderer.invoke('pob:configOptions', xml),
     gemPlan: (xml: string): Promise<PlanSet[]> => ipcRenderer.invoke('pob:gemPlan', xml),
     /** Precios en exaltadas de poe.ninja (orbes, omens, esencias, huesos). */
     prices: (league: string): Promise<Record<string, number>> => ipcRenderer.invoke('ninja:prices', league),

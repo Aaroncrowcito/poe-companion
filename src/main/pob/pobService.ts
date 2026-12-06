@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import bridgeSrc from './bridge.lua?raw'
 import { PobEngine } from './engine'
 import { decodeBuildCode, describeXml, siteDownload } from './codes'
-import type { PobEngineStatus, PobItemCompare, PobKpi, PobRecommend, PobSummary, PobTreeGeometry } from '../../shared/pob'
+import type { PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../../shared/pob'
 import type { CraftData } from '../../shared/craft'
 import type { PlanSet } from '../../shared/gemPlan'
 
@@ -186,6 +186,79 @@ export class PobService {
       this.trees.set(version, p)
     }
     return p
+  }
+
+  /** El motor ya tiene cargada la build `xml` con este resumen (tras editarla o crearla). */
+  private remember(r: PobEditResult) {
+    const h = hash(r.xml)
+    this.loaded = h
+    this.summaries.set(h, r.summary)
+    if (this.summaries.size > 20) this.summaries.delete(this.summaries.keys().next().value!)
+    return r
+  }
+
+  /** Aplica cambios a la build y devuelve el XML nuevo y su resumen. */
+  edit(xml: string, ops: PobEditOp[]): Promise<PobEditResult> {
+    return this.queue(async () => {
+      await this.loadNow(xml)
+      try {
+        return this.remember(await this.raw<PobEditResult>('edit', { ops }))
+      } catch (e) {
+        // La build del motor pudo quedar a medias: se vuelve a cargar la buena la próxima vez.
+        this.loaded = null
+        throw e
+      }
+    })
+  }
+
+  /** Build nueva vacía de una clase. */
+  blank(className: string, ascendancy?: string, level?: number): Promise<PobEditResult> {
+    return this.queue(async () => this.remember(await this.raw<PobEditResult>('blank', { className, ascendancy, level })))
+  }
+
+  /** Qué cambia al asignar o quitar un nodo del árbol. */
+  nodePreview(xml: string, id: number, mode = 0): Promise<PobNodePreview> {
+    return this.queue(async () => {
+      await this.loadNow(xml)
+      return this.raw<PobNodePreview>('nodePreview', { id, mode })
+    })
+  }
+
+  /** Opciones de configuración (jefe, condiciones, cargas…) que afectan a la build. */
+  configOptions(xml: string): Promise<PobConfigSection[]> {
+    return this.queue(async () => {
+      await this.loadNow(xml)
+      const r = await this.raw<PobConfigSection[] | Record<string, PobConfigSection>>('configOptions', {})
+      const list = Array.isArray(r) ? r : Object.values(r)
+      return list.map((sec) => ({ ...sec, options: Array.isArray(sec.options) ? sec.options : Object.values(sec.options ?? {}) }))
+    })
+  }
+
+  private gems: Promise<PobGemInfo[]> | null = null
+  /** Todas las gemas (para el buscador del editor). */
+  gemList(): Promise<PobGemInfo[]> {
+    if (!this.gems) {
+      this.gems = this.queue(async () => {
+        await this.start()
+        const r = await this.raw<PobGemInfo[] | Record<string, PobGemInfo>>('gemList', {})
+        return Array.isArray(r) ? r : Object.values(r)
+      })
+      this.gems.catch(() => (this.gems = null))
+    }
+    return this.gems
+  }
+
+  private classList: Promise<PobClassInfo[]> | null = null
+  classes(): Promise<PobClassInfo[]> {
+    if (!this.classList) {
+      this.classList = this.queue(async () => {
+        await this.start()
+        const r = await this.raw<PobClassInfo[] | Record<string, PobClassInfo>>('classes', {})
+        return (Array.isArray(r) ? r : Object.values(r)).map((c) => ({ ...c, ascendancies: Array.isArray(c.ascendancies) ? c.ascendancies : Object.values(c.ascendancies ?? {}) }))
+      })
+      this.classList.catch(() => (this.classList = null))
+    }
+    return this.classList
   }
 
   /** Código, enlace (pobb.in, poe.ninja, maxroll…) o XML -> XML de la build. */

@@ -5,10 +5,14 @@ import { api } from '../store'
 import type { PobEngineStatus, PobKpi, PobSummary, PobTreeGeometry, SavedBuild } from '../../../shared/pob'
 
 export type BuildSlot = 'guide' | 'current'
-export type PobTab = 'builds' | 'compare' | 'reco' | 'item'
+export type PobTab = 'view' | 'builds' | 'compare' | 'reco' | 'item'
+export type ViewTab = 'tree' | 'gems' | 'items' | 'config'
 
 interface PobState {
   tab: PobTab
+  /** Qué build se ve en la pestaña "Build". */
+  viewSlot: BuildSlot
+  viewTab: ViewTab
   guide: SavedBuild | null
   current: SavedBuild | null
   /** Contra qué build se prueban los objetos. */
@@ -24,7 +28,7 @@ interface PobState {
 const KEY = 'poe-companion.pob'
 
 function load(): PobState {
-  const base: PobState = { tab: 'builds', guide: null, current: null, itemAgainst: 'current', kpi: 'dps', onlyEquippable: true, budget: { amount: null, currency: '' } }
+  const base: PobState = { tab: 'view', viewSlot: 'current', viewTab: 'tree', guide: null, current: null, itemAgainst: 'current', kpi: 'dps', onlyEquippable: true, budget: { amount: null, currency: '' } }
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
   } catch {
@@ -78,4 +82,9 @@ export function treeOf(b: SavedBuild, version: string): Promise<PobTreeGeometry>
     trees.set(version, p)
   }
   return p
+}
+
+/** Guarda en la caché un resumen que ya trae el motor (tras editar o crear una build). */
+export function primeSummary(xml: string, s: PobSummary) {
+  summaries.set(xml, Promise.resolve(s))
 }
