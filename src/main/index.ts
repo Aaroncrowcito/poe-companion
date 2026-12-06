@@ -15,7 +15,7 @@ import { switchGame, type PanelId, type Settings } from '../shared/settings'
 import { gameInfo, GAMES, type GameId } from '../shared/games'
 import { PobService } from './pob/pobService'
 import { encodeBuildCode } from './pob/codes'
-import { ninjaPrices } from './ninja'
+import { ninjaOverview, ninjaPrices } from './ninja'
 import { applyUpdate, checkNow, startUpdater, updateStatus } from './updater'
 import type { PobEditOp, PobKpi } from '../shared/pob'
 
@@ -520,6 +520,7 @@ function registerIpc() {
   ipcMain.handle('pob:configOptions', (_e, xml: string) => pob.configOptions(xml))
   ipcMain.handle('pob:gemPlan', (_e, xml: string) => pob.gemPlan(xml))
   ipcMain.handle('ninja:prices', (_e, league: string) => ninjaPrices(league))
+  ipcMain.handle('ninja:overview', (_e, league: string, type: string, force?: boolean) => ninjaOverview(league, type, force))
   ipcMain.handle('pob:encode', (_e, xml: string) => encodeBuildCode(xml))
   // Economía: cookie de sesión (cifrada) y prueba de acceso al alijo de PoE2.
   ipcMain.handle('update:status', () => updateStatus())

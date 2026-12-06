@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Economía: valor de lo que tienes en pestañas públicas, buscado en trade por tu nombre de cuenta.
+// Balance: valor de lo que tienes en pestañas públicas, buscado en trade por tu nombre de cuenta.
 // Moneda y similares con poe.ninja; únicos, raros y el resto con objetos parecidos en trade (a petición).
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { api } from '../store'
@@ -189,7 +189,7 @@ const srcLabel: Record<string, string> = { ninja: 'poe.ninja', trade: 'trade', n
 
 <template>
   <div>
-    <h2>Economía</h2>
+    <h2>Balance</h2>
     <p class="muted">
       Valor de lo que tienes en <b>pestañas públicas</b>. PoE2 no deja leer el alijo a herramientas externas, así que la app busca
       en trade los objetos de tu cuenta y los valora: moneda, runas, omens… con poe.ninja, y únicos y raros con anuncios parecidos.

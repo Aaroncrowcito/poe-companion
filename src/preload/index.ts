@@ -6,6 +6,7 @@ import type { GameId } from '../shared/games'
 import type { PobCalcs, PobWhatIf, PobUniqueAdvice, PobRuneOptions, PobGemInsights, PobClassInfo, PobConfigSection, PobEditOp, PobEditResult, PobEngineStatus, PobGemInfo, PobItemCompare, PobKpi, PobNodePreview, PobRecommend, PobSummary, PobTreeGeometry } from '../shared/pob'
 import type { CraftData } from '../shared/craft'
 import type { PlanSet } from '../shared/gemPlan'
+import type { MarketOverview } from '../shared/market'
 
 function on<T>(channel: string, cb: (payload: T) => void) {
   const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
@@ -66,6 +67,9 @@ const api = {
     scoreItems: (xml: string, kpi: PobKpi, slot: string, items: string[]): Promise<(number | false)[]> => ipcRenderer.invoke('pob:scoreItems', xml, kpi, slot, items),
     onStatus: (cb: (s: PobEngineStatus) => void) => on('pob:status', cb),
   },
+
+  /** Precios de poe.ninja de una categoría de Economía (en divinas). */
+  market: (league: string, type: string, force = false): Promise<MarketOverview> => ipcRenderer.invoke('ninja:overview', league, type, force),
 
   hideOverlay: () => ipcRenderer.invoke('overlay:hide'),
   openPanel: (panel: PanelId) => ipcRenderer.invoke('panel:open', panel),

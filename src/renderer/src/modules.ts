@@ -8,6 +8,7 @@ import layoutsArt from './assets/icons/layouts.png' // Icono de misión
 import regexArt from './assets/icons/regex.png' // Lupa de búsqueda de la interfaz (Common/4K/IconSearch)
 import craftArt from './assets/icons/craft.png' // Martillo de artesano (Mobile/NPC/Icons/Craft), en el tono de los demás iconos
 import economyArt from './assets/icons/economy.png' // Bolsa del comerciante del atlas (AtlasIconContentTrader), sin el marco
+import marketArt from './assets/icons/market.png' // Gráfica de barras con tendencia, dibujada en el tono y degradado de los demás iconos
 import settingsArt from './assets/icons/settings.png' // Rueda de opciones
 import pobArt from './assets/icons/pob.png' // Pantalla de personaje (FourIconCharacterScreen)
 import type { PanelId, Settings } from '../../shared/settings'
@@ -21,6 +22,7 @@ import SettingsPanel from './panels/SettingsPanel.vue'
 import PobPanel from './panels/PobPanel.vue'
 import CraftPanel from './panels/CraftPanel.vue'
 import EconomyPanel from './panels/EconomyPanel.vue'
+import MarketPanel from './panels/MarketPanel.vue'
 
 export interface ModuleDef {
   id: PanelId
@@ -47,6 +49,7 @@ const art = (src: string): Component => {
 }
 const House = art(homeArt), Coins = art(priceArt), Route = art(levelingArt), Map = art(layoutsArt)
 const Regex = art(regexArt), SettingsIcon = art(settingsArt), Pob = art(pobArt), Craft = art(craftArt), Economy = art(economyArt)
+const Market = art(marketArt)
 
 const all: ModuleDef[] = [
   { id: 'home', label: 'Inicio', desc: '', icon: House, component: HomePanel, windowOnly: true, hideOnHome: true },
@@ -55,7 +58,8 @@ const all: ModuleDef[] = [
   { id: 'layouts', label: 'Layouts', desc: 'Esquemas de cada zona para orientarte con el minimapa.', icon: Map, component: LevelingPanel, hotkey: 'layouts', feature: 'layouts', hidden: true, parent: 'leveling' },
   { id: 'pob', label: 'Builds', desc: 'Path of Building: tu build editable con diagnóstico de lo que falla, comparación con la guía y prueba de objetos copiados del juego.', icon: Pob, component: PobPanel, hotkey: 'pob', feature: 'pob' },
   { id: 'craft', label: 'Crafteo', desc: 'Simulador de crafteo: orbes, omens, esencias y desecración con los mods y tiers reales, y probabilidad de sacar lo que buscas.', icon: Craft, component: CraftPanel, feature: 'pob' },
-  { id: 'economy', label: 'Economía', desc: 'Valor de lo que tienes en pestañas públicas, con poe.ninja y objetos parecidos en trade, e historial de ganancias.', icon: Economy, component: EconomyPanel, feature: 'pob', windowOnly: true },
+  { id: 'market', label: 'Economía', desc: 'Precios de poe.ninja de todo el mercado: moneda, omens, esencias, runas, únicos… con su evolución de 7 días.', icon: Market, component: MarketPanel, feature: 'pob', windowOnly: true },
+  { id: 'economy', label: 'Balance', desc: 'Valor de lo que tienes en pestañas públicas, con poe.ninja y objetos parecidos en trade, e historial de ganancias.', icon: Economy, component: EconomyPanel, feature: 'pob', windowOnly: true },
   { id: 'regex', label: 'Regex', desc: 'Generador de regex para el stash y presets con atajo propio.', icon: Regex, component: RegexPanel, hotkey: 'regex' },
   { id: 'settings', label: 'Ajustes', desc: 'Atajos, liga, Client.txt y apariencia.', icon: SettingsIcon, component: SettingsPanel, hideOnHome: true },
 ]

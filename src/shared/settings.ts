@@ -4,7 +4,7 @@ import { defaultSpeedrun } from './speedrun'
 import { GAMES, type GameId } from './games'
 
 /** Identificadores de los módulos/paneles del overlay. */
-export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'regex' | 'pob' | 'craft' | 'economy' | 'settings'
+export type PanelId = 'home' | 'price' | 'leveling' | 'layouts' | 'regex' | 'pob' | 'craft' | 'economy' | 'market' | 'settings'
 
 export interface RegexPreset {
   id: string

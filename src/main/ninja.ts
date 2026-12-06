@@ -1,6 +1,7 @@
 // Precios de la moneda de PoE2 desde poe.ninja (agrega el mercado de intercambio oficial).
 // Se usan en el simulador de crafteo (coste de cada estrategia) y en Economía (valor de lo que tienes a la venta).
 import { net } from 'electron'
+import { MARKET_CATEGORIES, type MarketOverview, type MarketRow } from '../shared/market'
 
 const UA = 'poe-companion/0.2.0 (open-source overlay, not affiliated with GGG)'
 /** Todo lo que poe.ninja agrega del mercado de intercambio: orbes, omens, esencias, huesos, runas, fragmentos… */
@@ -40,4 +41,78 @@ export function ninjaPrices(league: string): Promise<Record<string, number>> {
   cache.set(league, { at: Date.now(), prices })
   prices.catch(() => cache.delete(league))
   return prices
+}
+
+// ---------------------------------------------------------------- Economía (todas las categorías)
+const CDN = 'https://web.poecdn.com'
+const img = (src?: string) => (!src ? '' : src.startsWith('http') ? src : CDN + src)
+const overviewCache = new Map<string, { at: number; data: Promise<MarketOverview> }>()
+
+interface NinjaCore {
+  items?: { id: string; name: string; image: string }[]
+  rates: { exalted?: number; chaos?: number }
+  primary: string
+}
+
+/** Precios de una categoría de poe.ninja, normalizados en divinas (caché de 10 min por liga y categoría). */
+export function ninjaOverview(league: string, type: string, force = false): Promise<MarketOverview> {
+  const cat = MARKET_CATEGORIES.find((c) => c.type === type)
+  if (!cat) return Promise.reject(new Error(`Categoría desconocida: ${type}`))
+  const key = `${league}|${type}`
+  const c = overviewCache.get(key)
+  if (!force && c && Date.now() - c.at < 10 * 60_000) return c.data
+  const data = (async (): Promise<MarketOverview> => {
+    const path = cat.source === 'exchange' ? 'exchange/current/overview' : 'stash/current/item/overview'
+    const url = `https://poe.ninja/poe2/api/economy/${path}?league=${encodeURIComponent(league)}&type=${type}`
+    const res = await net.fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } })
+    if (!res.ok) throw new Error(`poe.ninja respondió ${res.status}`)
+    const d = (await res.json()) as { core: NinjaCore; lines: any[]; items?: { id: string; name: string; image: string; detailsId?: string }[] }
+    const rates = { exalted: d.core.rates.exalted ?? 0, chaos: d.core.rates.chaos ?? 0 }
+    const currencyIcons: Record<string, string> = {}
+    for (const i of d.core.items ?? []) currencyIcons[i.id] = img(i.image)
+    let rows: MarketRow[]
+    if (cat.source === 'exchange') {
+      const items = new Map((d.items ?? []).map((i) => [i.id, i]))
+      for (const i of d.items ?? []) if (!currencyIcons[i.id]) currencyIcons[i.id] = img(i.image)
+      rows = d.lines
+        .map((l): MarketRow | null => {
+          const it = items.get(l.id)
+          if (!it) return null
+          return {
+            id: l.id,
+            name: it.name,
+            icon: img(it.image),
+            value: l.primaryValue ?? 0,
+            change: l.sparkline?.totalChange ?? 0,
+            spark: l.sparkline?.data ?? [],
+            volume: l.volumePrimaryValue,
+            popular: l.maxVolumeCurrency ? { currency: l.maxVolumeCurrency, rate: l.maxVolumeRate ?? 0 } : undefined,
+            detailsId: it.detailsId,
+          }
+        })
+        .filter((r): r is MarketRow => !!r)
+    } else {
+      rows = d.lines.map((l) => ({
+        id: String(l.id),
+        name: l.name,
+        base: l.baseType,
+        icon: img(l.icon),
+        value: l.primaryValue ?? 0,
+        change: l.sparkLine?.totalChange ?? 0,
+        spark: l.sparkLine?.data ?? [],
+        listings: l.listingCount,
+        corrupted: !!l.corrupted,
+        category: l.category,
+        level: l.levelRequired,
+        mods: [...(l.implicitModifiers ?? []), ...(l.explicitModifiers ?? [])].map((m: { text: string }) => m.text),
+        flavour: l.flavourText,
+        detailsId: l.detailsId,
+      }))
+    }
+    rows.sort((a, b) => b.value - a.value)
+    return { type, rates, currencyIcons, rows, fetchedAt: Date.now() }
+  })()
+  overviewCache.set(key, { at: Date.now(), data })
+  data.catch(() => overviewCache.delete(key))
+  return data
 }
