@@ -35,11 +35,17 @@ const apply = async (f: () => Promise<typeof plans.state>) => {
   if (s) plans.state = s
 }
 
-async function rescan() {
+/** Busca en la carpeta del juego builds que aún no estén en la app. Con aviso=true dice qué encontró. */
+async function rescan(aviso = false) {
   found.value = (await run(() => api.plans.scan())) ?? []
+  if (!aviso) return
+  const n = found.value.filter((g) => !g.imported).length
+  info.value = n
+    ? tr('Hay {n} builds nuevas en la carpeta del juego: están abajo.', { n })
+    : tr('No hay builds nuevas en la carpeta del juego (el archivo «PoE Companion - …» es el de la build que está en el juego).')
 }
 onMounted(async () => {
-  await initPlans()
+  error.value = await initPlans()
   await rescan()
   // Nombres oficiales de las gemas desde PoB (si el motor está instalado); si no, se deducen del id.
   try {
@@ -48,7 +54,7 @@ onMounted(async () => {
 })
 const gemNames = ref(new Map<string, string>())
 const gemName = (g: { id: string; name: string }) => gn(gemNames.value.get(gemKey(g.id)) ?? g.name)
-watch(() => lib.value.plans.length, rescan)
+watch(() => lib.value.plans.length, () => rescan())
 
 const create = (g: PlanGroup) => apply(() => api.plans.create(g.key))
 
@@ -145,7 +151,8 @@ function suggested(p: BuildPlan): number | null {
       <div class="row">
         <button class="btn primary sm" :disabled="busy" @click="importFiles()"><FilePlus2 />{{ $t('Añadir build (.build)…') }}</button>
         <button class="btn sm" @click="api.plans.openFolder()"><FolderOpen />{{ $t('Abrir la carpeta del juego') }}</button>
-        <button class="btn sm" :disabled="busy" @click="rescan()"><RefreshCw />{{ $t('Buscar builds') }}</button>
+        <button class="btn sm ghost" :title="plans.state?.libDir" @click="api.plans.openLibrary()"><FolderOpen />{{ $t('Abrir la carpeta de la app') }}</button>
+        <button class="btn sm" :disabled="busy" :title="$t('Busca builds nuevas que hayas puesto a mano en la carpeta del juego')" @click="rescan(true)"><RefreshCw />{{ $t('Buscar en la carpeta del juego') }}</button>
       </div>
       <p v-if="info" class="muted small">{{ info }}</p>
       <p v-if="error" class="error small">{{ error }}</p>
@@ -166,9 +173,7 @@ function suggested(p: BuildPlan): number | null {
       </div>
       <p class="muted small note">{{ $t('Al crearla, las versiones sueltas se guardan en la app y en el juego queda una sola build que se va cambiando. Puedes devolverlas cuando quieras.') }}</p>
     </div>
-    <p v-if="!toImport.length && !lib.plans.length" class="muted small empty">
-      {{ plans.state?.dirExists ? $t('No hay archivos .build en la carpeta del juego.') : $t('Todavía no existe la carpeta del planificador del juego.') }}
-    </p>
+    <p v-if="!toImport.length && !lib.plans.length" class="muted small empty">{{ $t('Todavía no tienes builds: añade los archivos .build de una guía.') }}</p>
 
     <!-- Carpetas creadas -->
     <div v-for="p in sorted" :key="p.id" :class="['card', 'plan', { tracking: lib.activeId === p.id }]">
@@ -259,7 +264,7 @@ function suggested(p: BuildPlan): number | null {
         </button>
         <button v-else class="btn sm" :disabled="busy" @click="apply(() => api.plans.restoreOriginals(p.id))"><Undo2 />{{ $t('Devolver las versiones al juego') }}</button>
         </template>
-        <button class="btn sm ghost" :disabled="busy" @click="apply(() => api.plans.update(p.id, { resetLevels: true }))"><RotateCcw />{{ $t('Niveles por defecto') }}</button>
+        <button class="btn sm ghost" :disabled="busy" @click="apply(() => api.plans.update(p.id, { resetLevels: true }))"><RotateCcw />{{ $t('Orden y niveles por defecto') }}</button>
         <span class="grow"></span>
         <button class="btn sm ghost danger" :disabled="busy" @click="remove(p)">
           <Trash2 />{{ confirmDelete === p.id ? $t('¿Seguro? Pulsa otra vez') : $t('Borrar carpeta') }}

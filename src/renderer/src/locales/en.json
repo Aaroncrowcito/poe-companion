@@ -1554,5 +1554,13 @@
   "Poner en el juego": "Put in game",
   "Actual": "Current",
   "Solo se borra la copia de la app.": "Only the app's copy is deleted.",
-  "Elige las versiones de la build (.build)": "Choose the build's versions (.build)"
+  "Elige las versiones de la build (.build)": "Choose the build's versions (.build)",
+  "Hay {n} builds nuevas en la carpeta del juego: están abajo.": "There are {n} new builds in the game folder: they're below.",
+  "No hay builds nuevas en la carpeta del juego (el archivo «PoE Companion - …» es el de la build que está en el juego).": "No new builds in the game folder (the \"PoE Companion - …\" file is the build that's in the game).",
+  "Busca builds nuevas que hayas puesto a mano en la carpeta del juego": "Looks for new builds you put in the game folder yourself",
+  "Buscar en la carpeta del juego": "Search the game folder",
+  "Todavía no tienes builds: añade los archivos .build de una guía.": "You have no builds yet: add a guide's .build files.",
+  "Orden y niveles por defecto": "Default order and levels",
+  "No se pudo leer la lista de builds ({e}). Vuelve a abrir esta pestaña.": "Couldn't read the build list ({e}). Open this tab again.",
+  "Abrir la carpeta de la app": "Open the app folder"
 }

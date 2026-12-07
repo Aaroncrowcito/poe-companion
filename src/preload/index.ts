@@ -97,6 +97,7 @@ const api = {
     detail: (id: string, index: number): Promise<VersionDetail | null> => ipcRenderer.invoke('plans:detail', id, index),
     answer: (accept: boolean): Promise<PlansState> => ipcRenderer.invoke('plans:answer', accept),
     openFolder: () => ipcRenderer.invoke('plans:openFolder'),
+    openLibrary: () => ipcRenderer.invoke('plans:openLibrary'),
     exportPob: (xml: string, name: string, link?: string): Promise<{ file: string; existed: boolean; skipped: { passives: number; gems: number; items: number }; passives: number; skills: number; items: number }> =>
       ipcRenderer.invoke('plans:exportPob', xml, name, link),
   },

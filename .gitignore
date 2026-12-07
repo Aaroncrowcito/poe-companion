@@ -5,3 +5,4 @@ dist/
 .gamedata/
 .gamedata-art/
 dist-test/
+dist-rel/

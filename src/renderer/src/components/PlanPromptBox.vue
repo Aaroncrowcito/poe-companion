@@ -11,7 +11,7 @@ const el = ref<HTMLElement | null>(null)
 const busy = ref(false)
 const report = () => mode === 'overlay' && setHitRegion('plan-prompt', plans.prompt ? el.value : null)
 
-onMounted(initPlans)
+onMounted(() => initPlans())
 watch(() => plans.prompt, () => nextTick(report))
 window.addEventListener('resize', report)
 onUnmounted(() => {

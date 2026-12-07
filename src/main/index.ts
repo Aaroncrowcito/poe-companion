@@ -511,6 +511,7 @@ function registerIpc() {
   ipcMain.handle('plans:detail', (_e, id: string, index: number) => plans.detail(id, index))
   ipcMain.handle('plans:answer', (_e, accept: boolean) => plans.answer(accept))
   ipcMain.handle('plans:openFolder', () => plans.openFolder())
+  ipcMain.handle('plans:openLibrary', () => plans.openLibrary())
   ipcMain.handle('plans:exportPob', (_e, xml: string, name: string, link?: string) => plans.exportPob(xml, name, link))
   ipcMain.handle('pob:status', () => pob.status())
   ipcMain.handle('pob:install', (_e, force?: boolean) => pob.install(!!force))

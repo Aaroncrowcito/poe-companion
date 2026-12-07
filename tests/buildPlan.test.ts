@@ -3,6 +3,7 @@ import {
   commonTitle,
   gemNameFromId,
   groupBuilds,
+  labelLevels,
   managedFileName,
   maxStartLevel,
   parseBuild,
@@ -72,6 +73,19 @@ describe('buildPlan', () => {
     expect(g.versions.map((v) => v.label)).toEqual(['ACT 1', 'ACT 2', 'ACT 34', 'Interludes', 'Early Endgame', 'Mid Endgame', 'Uber Endgame'])
     expect(g.versions.map((v) => v.untilLevel)).toEqual([16, 24, 40, 59, 80, 85, 100])
     expect(groups.find((x) => x.link !== LINK)!.title).toBe('Solo build')
+  })
+
+  it('usa los niveles del nombre ("lvl 15-23", "lvl 60+")', () => {
+    const files = ['lvl 60+', 'lvl 31-41', 'lvl 1-14', 'lvl 42-59', 'lvl 24-30', 'lvl 15-23'].map((l, i) => ({
+      file: l + '.build',
+      // Niveles de dentro que no cuadran con el nombre (como en algunas guías): manda el nombre.
+      text: mk(l + ' - [1.0] Ice Shot Deadeye', [65, 65, 16, 51, 23, 23][i]),
+    }))
+    const g = groupBuilds(files)[0]
+    expect(g.versions.map((v) => v.label)).toEqual(['lvl 1-14', 'lvl 15-23', 'lvl 24-30', 'lvl 31-41', 'lvl 42-59', 'lvl 60+'])
+    expect(g.versions.map((v) => v.untilLevel)).toEqual([14, 23, 30, 41, 59, 100])
+    expect(labelLevels('Level 60+')).toEqual({ from: 60, to: undefined })
+    expect(labelLevels('ACT 1')).toBeNull()
   })
 
   it('elige la versión de un nivel', () => {

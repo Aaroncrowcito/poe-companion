@@ -8,6 +8,7 @@ import { basename, dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   defaultUntil,
+  sortVersions,
   gemNameFromId,
   groupBuilds,
   managedFileName,
@@ -41,14 +42,26 @@ export function initBuildPlans(broadcast: (channel: string, payload: unknown) =>
   notify = broadcast
 }
 
+/** Lee la lista de builds. Si el archivo no existe, la lista está vacía. Si no se puede leer (otro programa
+ *  lo tiene abierto, p. ej. el antivirus), se reintenta y, si sigue fallando, se avisa: nunca se da por vacía,
+ *  porque guardar después sobre ella borraría las builds. */
 function load(): PlanLibrary {
   if (lib) return lib
-  try {
-    lib = JSON.parse(readFileSync(libFile(), 'utf8')) as PlanLibrary
-  } catch {
-    lib = { activeId: null, plans: [] }
+  let last = ''
+  for (let i = 0; i < 5; i++) {
+    try {
+      const d = JSON.parse(readFileSync(libFile(), 'utf8').replace(/^\uFEFF/, '')) as PlanLibrary
+      if (!d || !Array.isArray(d.plans)) throw new Error('plans.json')
+      lib = { activeId: d.activeId ?? null, plans: d.plans }
+      return lib
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException)?.code === 'ENOENT') return (lib = { activeId: null, plans: [] })
+      last = (e as Error)?.message ?? String(e)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120)
+    }
   }
-  return lib
+  console.error('buildplans: no se pudo leer plans.json:', last)
+  throw new Error(tr('No se pudo leer la lista de builds ({e}). Vuelve a abrir esta pestaña.', { e: last }))
 }
 
 function save(next: PlanLibrary): PlanLibrary {
@@ -73,7 +86,7 @@ const getPlan = (id: string) => {
 const patchPlan = (id: string, f: (p: BuildPlan) => BuildPlan) =>
   save({ ...load(), plans: load().plans.map((p) => (p.id === id ? f(p) : p)) })
 
-export const state = (): PlansState => ({ library: load(), dir: plannerDir(), dirExists: existsSync(plannerDir()), prompt: pending })
+export const state = (): PlansState => ({ library: load(), dir: plannerDir(), libDir: libDir(), dirExists: existsSync(plannerDir()), prompt: pending })
 
 /** Builds que hay en la carpeta del juego (sin el archivo que mantiene la app). */
 export function scan(): (PlanGroup & { imported: boolean })[] {
@@ -181,7 +194,12 @@ export function update(id: string, patch: PlanPatch): PlansState {
   if (patch.untilLevels) {
     next.versions = next.versions.map((v, i) => ({ ...v, untilLevel: Math.min(100, Math.max(1, Math.round(patch.untilLevels![i] ?? v.untilLevel))) }))
   }
-  if (patch.resetLevels) next.versions = defaultUntil(next.versions)
+  if (patch.resetLevels) {
+    // Orden y niveles por defecto: la versión que está puesta sigue siendo la misma.
+    const activeFile = next.versions[next.active]?.file
+    next.versions = defaultUntil(sortVersions(next.versions))
+    next.active = Math.max(0, next.versions.findIndex((v) => v.file === activeFile))
+  }
   next.snoozedAt = undefined
   patchPlan(id, () => next)
   install(next)
@@ -232,6 +250,12 @@ export function remove(id: string): PlansState {
   if (pending?.planId === id) clearPrompt()
   save({ activeId: cur.activeId === id ? null : cur.activeId, plans: cur.plans.filter((x) => x.id !== id) })
   return state()
+}
+
+/** Carpeta donde la app guarda las builds (las versiones de cada una y la lista). */
+export function openLibrary() {
+  mkdirSync(libDir(), { recursive: true })
+  return shell.openPath(libDir())
 }
 
 export function openFolder() {

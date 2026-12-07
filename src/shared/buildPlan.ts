@@ -78,6 +78,8 @@ export interface PlanPrompt {
 export interface PlansState {
   library: PlanLibrary
   dir: string
+  /** Carpeta de la app con las versiones de cada build. */
+  libDir: string
   dirExists: boolean
   prompt: PlanPrompt | null
 }
@@ -187,19 +189,41 @@ export function makeVersions(items: Candidate[]): PlanVersion[] {
       untilLevel: 100,
       passives: build.passives?.length ?? 0,
       skills: build.skills?.length ?? 0,
-      rank: stageRank(label) ?? rankByLevel(maxStart),
     }
   })
-  vs.sort((a, b) => a.rank - b.rank || a.maxStart - b.maxStart || a.label.localeCompare(b.label))
-  return defaultUntil(vs.map(({ rank: _r, ...v }) => v))
+  return defaultUntil(sortVersions(vs))
 }
 
-/** Hasta qué nivel dura cada versión: su nivel más alto, siempre por encima de la anterior. La última, 100. */
+/** Niveles que dice el nombre de la versión: "lvl 15-23" -> {15, 23}, "Level 60+" -> {60}, "Nivel 1-14". */
+export function labelLevels(label: string): { from: number; to?: number } | null {
+  const m = /\b(?:lvl|lv|level|lvls|levels|nivel|niveles|niv)\.?\s*(\d{1,3})\s*(?:[-–—~]\s*(\d{1,3})|\+)?/i.exec(label)
+  if (!m) return null
+  const from = Number(m[1])
+  const to = m[2] ? Number(m[2]) : undefined
+  return from >= 1 && from <= 100 ? { from, to: to && to >= from && to <= 100 ? to : undefined } : null
+}
+
+/** Ordena las versiones por etapa: por el nombre (Acto 1… endgame, "lvl 15-23") o, si no lo dice, por los niveles del archivo. */
+export function sortVersions(vs: PlanVersion[]): PlanVersion[] {
+  const key = (v: PlanVersion) => {
+    const lv = labelLevels(v.label)
+    return { rank: stageRank(v.label) ?? rankByLevel(lv?.from ?? v.maxStart), level: lv?.from ?? v.maxStart }
+  }
+  return vs
+    .map((v) => ({ v, k: key(v) }))
+    .sort((a, b) => a.k.rank - b.k.rank || a.k.level - b.k.level || a.v.label.localeCompare(b.v.label))
+    .map((x) => x.v)
+}
+
+/** Hasta qué nivel dura cada versión: el que diga su nombre ("lvl 15-23" -> 23) o su nivel más alto,
+ *  siempre por encima de la anterior. La última, 100. */
 export function defaultUntil(vs: PlanVersion[]): PlanVersion[] {
   let prev = 0
   return vs.map((v, i) => {
     if (i === vs.length - 1) return { ...v, untilLevel: 100 }
-    const until = v.maxStart > prev ? v.maxStart : Math.min(99, prev + 5)
+    const named = labelLevels(v.label)?.to
+    const want = named ?? v.maxStart
+    const until = want > prev ? want : Math.min(99, prev + 5)
     prev = until
     return { ...v, untilLevel: until }
   })
