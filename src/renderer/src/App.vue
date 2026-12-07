@@ -12,6 +12,7 @@ import GuideBox from './components/GuideBox.vue'
 import OverlayTimer from './components/OverlayTimer.vue'
 import UpdateChip from './components/UpdateChip.vue'
 import GamePicker from './components/GamePicker.vue'
+import PlanPromptBox from './components/PlanPromptBox.vue'
 import { inCampaign } from './guideView'
 
 // Fuente elegida en Ajustes para toda la interfaz.
@@ -104,6 +105,8 @@ onUnmounted(() => {
       <GuideBox v-if="!visible && state.settings?.guideBox && game.features.leveling && inCampaign" />
       <!-- Cronómetro de speedrun: aparte de la caja, encima de los frascos. -->
       <OverlayTimer v-if="!visible && state.leveling?.speedrun?.on && game.features.leveling" />
+      <!-- Aviso de la carpeta de progresión al pasar de nivel. -->
+      <PlanPromptBox v-if="state.settings?.game === 'poe2'" />
 
       <!-- El price check se abre con el inventario a la vista: el panel se pone a su izquierda. -->
       <div v-if="visible" :class="['backdrop', { 'beside-inventory': activePanel === 'price' }]" @mousedown.self="close">
@@ -169,6 +172,7 @@ onUnmounted(() => {
           </div>
         </main>
         <Tutorial v-if="tutorialOpen" @close="tutorialOpen = false" />
+        <PlanPromptBox v-if="state.settings?.game === 'poe2'" />
       </div>
     </div>
   </div>

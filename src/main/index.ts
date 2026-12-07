@@ -20,6 +20,7 @@ import { ninjaCategories, ninjaOverview, ninjaPrices } from './ninja'
 import { applyUpdate, checkNow, startUpdater, updateStatus } from './updater'
 import type { PobEditOp, PobKpi } from '../shared/pob'
 import { tr } from '../shared/i18n'
+import * as plans from './buildPlans'
 
 // Misma carpeta de ajustes en desarrollo y en el ejecutable instalado.
 app.setPath('userData', join(app.getPath('appData'), 'poe2-companion'))
@@ -37,6 +38,7 @@ let gameAttached = false
 let quitting = false
 const logWatcher = new ClientLogWatcher()
 const pob = new PobService(app.getPath('userData'), (s) => broadcast('pob:status', s))
+plans.initBuildPlans((c, p) => broadcast(c, p))
 
 // ---------- Ventanas ----------
 
@@ -325,6 +327,7 @@ logWatcher.on('event', (ev) => {
   }
   if (ev.type === 'zone') updateLeveling({ ...leveling, zoneName: ev.zone })
   if (ev.type === 'level') updateLeveling({ ...leveling, characterLevel: ev.level, characterName: ev.character })
+  if (ev.type === 'level') plans.onLevel(ev.level, ev.character)
 })
 
 // ---------- IPC ----------
@@ -489,6 +492,26 @@ function registerIpc() {
     await new Promise((r) => setTimeout(r, 120))
     if (gameFocused) await pasteIntoStashSearch(text)
   })
+  ipcMain.handle('plans:state', () => plans.state())
+  ipcMain.handle('plans:scan', () => plans.scan())
+  ipcMain.handle('plans:create', (_e, key: string) => {
+    const l = loadSettings().leveling
+    return plans.create(key, l.characterLevel, l.characterName)
+  })
+  ipcMain.handle('plans:importFiles', (e) => {
+    const l = loadSettings().leveling
+    return plans.importFiles(BrowserWindow.fromWebContents(e.sender), l.characterLevel, l.characterName)
+  })
+  ipcMain.handle('plans:setVersion', (_e, id: string, index: number) => plans.setVersion(id, index))
+  ipcMain.handle('plans:update', (_e, id: string, patch: plans.PlanPatch) => plans.update(id, patch))
+  ipcMain.handle('plans:track', (_e, id: string | null) => plans.track(id))
+  ipcMain.handle('plans:storeOriginals', (_e, id: string) => plans.storeOriginals(id))
+  ipcMain.handle('plans:restoreOriginals', (_e, id: string) => plans.restoreOriginals(id))
+  ipcMain.handle('plans:remove', (_e, id: string) => plans.remove(id))
+  ipcMain.handle('plans:detail', (_e, id: string, index: number) => plans.detail(id, index))
+  ipcMain.handle('plans:answer', (_e, accept: boolean) => plans.answer(accept))
+  ipcMain.handle('plans:openFolder', () => plans.openFolder())
+  ipcMain.handle('plans:exportPob', (_e, xml: string, name: string, link?: string) => plans.exportPob(xml, name, link))
   ipcMain.handle('pob:status', () => pob.status())
   ipcMain.handle('pob:install', (_e, force?: boolean) => pob.install(!!force))
   ipcMain.handle('pob:resolve', (_e, input: string) => pob.resolve(input))

@@ -87,8 +87,8 @@ export const DEFAULT_SETTINGS: Settings = {
     priceCheck: 'CommandOrControl+D',
     leveling: 'F2',
     layouts: 'F3',
-    guidePrev: 'Alt+F1',
-    guideNext: 'Alt+F2',
+    guidePrev: 'CommandOrControl+F1',
+    guideNext: 'CommandOrControl+F2',
     regex: 'CommandOrControl+Shift+R',
     pob: 'CommandOrControl+Shift+B',
     pobCompare: 'CommandOrControl+Shift+D',
@@ -129,6 +129,9 @@ export function mergeSettings(saved: Partial<Settings> & Record<string, any> | u
   // 'alegreya' y 'fontin' eran las opciones anteriores: pasan a la fuente oficial.
   if (!(s.font in FONTS)) s.font = 'fontin-sc'
   if (s.locale !== 'en' && s.locale !== 'es') s.locale = 'en'
+  // Alt+F1/Alt+F2 (los de antes de la 0.8.2) los usa el overlay de NVIDIA: pasan a Ctrl+F1/Ctrl+F2.
+  if (s.hotkeys.guidePrev === 'Alt+F1') s.hotkeys.guidePrev = 'CommandOrControl+F1'
+  if (s.hotkeys.guideNext === 'Alt+F2') s.hotkeys.guideNext = 'CommandOrControl+F2'
   return s
 }
 

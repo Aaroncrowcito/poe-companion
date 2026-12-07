@@ -5,7 +5,7 @@ import { api } from '../store'
 import type { PobEngineStatus, PobKpi, PobSummary, PobTreeGeometry, SavedBuild } from '../../../shared/pob'
 
 export type BuildSlot = 'guide' | 'current'
-export type PobTab = 'view' | 'builds' | 'compare' | 'reco' | 'item'
+export type PobTab = 'view' | 'builds' | 'plans' | 'compare' | 'reco' | 'item'
 export type ViewTab = 'tree' | 'gems' | 'items' | 'calcs' | 'config' | 'notes'
 
 interface PobState {

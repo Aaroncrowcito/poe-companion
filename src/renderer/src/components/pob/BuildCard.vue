@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Tarjeta de una build (guía o personaje): importar desde código/enlace y resumen rápido.
 import { computed, ref, watch } from 'vue'
-import { Copy, Trash2, Upload } from 'lucide-vue-next'
+import { Copy, Gamepad2, Trash2, Upload } from 'lucide-vue-next'
 import { api } from '../../store'
 import { engine, pob, summaryOf, type BuildSlot } from '../../pob/state'
 import { KEY_STATS, statLabel } from '../../pob/labels'
 import { formatPob, type PobSummary } from '../../../../shared/pob'
 import { classArt } from '../../pob/itemArt'
+import { tr } from '../../../../shared/i18n'
 
 const props = defineProps<{ which: BuildSlot; title: string; hint: string }>()
 
@@ -66,6 +67,28 @@ const keyStats = computed(() => {
   return out
 })
 
+// --- exportar al planificador de builds del juego ---
+const exported = ref('')
+const exporting = ref(false)
+async function exportToGame() {
+  if (!build.value) return
+  error.value = ''
+  exported.value = ''
+  exporting.value = true
+  try {
+    const link = /^https?:\/\//.test(build.value.source) ? build.value.source : undefined
+    const r = await api.plans.exportPob(build.value.xml, build.value.label || props.title, link)
+    const lost = r.skipped.passives + r.skipped.gems + r.skipped.items
+    exported.value =
+      tr('Guardada en el planificador del juego como «{file}» ({p} pasivas, {s} gemas, {i} objetos). Elígela en el juego; si ya estaba abierto y no sale, reinícialo.', { file: r.file, p: r.passives, s: r.skills, i: r.items }) +
+      (lost ? ' ' + tr('No se pudieron pasar {n} elementos.', { n: lost }) : '')
+  } catch (e) {
+    error.value = cleanErr(e)
+  } finally {
+    exporting.value = false
+  }
+}
+
 const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 </script>
 
@@ -74,6 +97,7 @@ const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).repl
     <div class="row">
       <h3 class="grow">{{ title }}</h3>
       <template v-if="build && !editing">
+        <button class="btn sm ghost" :disabled="exporting" :title="$t('Exportar al planificador de builds del juego')" @click="exportToGame"><Gamepad2 />{{ $t('Al juego') }}</button>
         <button class="btn sm ghost" :title="$t('Copiar código de PoB')" @click="copyCode"><Copy />{{ copied ? $t('¡Copiado!') : $t('Código') }}</button>
         <button class="btn sm ghost" :title="$t('Importar otra')" @click="editing = true"><Upload /></button>
         <button class="btn sm ghost" :title="$t('Quitar')" @click="pob[which] = null"><Trash2 /></button>
@@ -111,6 +135,7 @@ const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).repl
         <slot name="extra" />
       </div>
     </template>
+    <p v-if="exported" class="ok small">{{ exported }}</p>
     <p v-if="error" class="error small">{{ error }}</p>
   </div>
 </template>
@@ -132,4 +157,5 @@ const cleanErr = (e: unknown) => String(e instanceof Error ? e.message : e).repl
 .stat b { color: var(--gold-2); font-size: 15px; }
 textarea { width: 100%; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .btn svg { width: 15px; height: 15px; }
+.ok { color: var(--good); margin: 0; }
 </style>

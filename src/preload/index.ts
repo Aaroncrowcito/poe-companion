@@ -7,6 +7,7 @@ import type { PobCalcs, PobWhatIf, PobUniqueAdvice, PobRuneOptions, PobGemInsigh
 import type { CraftData } from '../shared/craft'
 import type { PlanSet } from '../shared/gemPlan'
 import type { MarketOverview } from '../shared/market'
+import type { PlanGroup, PlanPatch, PlanPrompt, PlansState, VersionDetail } from '../shared/buildPlan'
 
 function on<T>(channel: string, cb: (payload: T) => void) {
   const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
@@ -82,6 +83,25 @@ const api = {
   pasteRegex: (text: string) => ipcRenderer.invoke('regex:paste', text),
   openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
 
+  plans: {
+    state: (): Promise<PlansState> => ipcRenderer.invoke('plans:state'),
+    scan: (): Promise<(PlanGroup & { imported: boolean })[]> => ipcRenderer.invoke('plans:scan'),
+    create: (key: string): Promise<PlansState> => ipcRenderer.invoke('plans:create', key),
+    importFiles: (): Promise<{ state: PlansState; added: number; skipped: number }> => ipcRenderer.invoke('plans:importFiles'),
+    setVersion: (id: string, index: number): Promise<PlansState> => ipcRenderer.invoke('plans:setVersion', id, index),
+    update: (id: string, patch: PlanPatch): Promise<PlansState> => ipcRenderer.invoke('plans:update', id, patch),
+    track: (id: string | null): Promise<PlansState> => ipcRenderer.invoke('plans:track', id),
+    storeOriginals: (id: string): Promise<PlansState> => ipcRenderer.invoke('plans:storeOriginals', id),
+    restoreOriginals: (id: string): Promise<PlansState> => ipcRenderer.invoke('plans:restoreOriginals', id),
+    remove: (id: string): Promise<PlansState> => ipcRenderer.invoke('plans:remove', id),
+    detail: (id: string, index: number): Promise<VersionDetail | null> => ipcRenderer.invoke('plans:detail', id, index),
+    answer: (accept: boolean): Promise<PlansState> => ipcRenderer.invoke('plans:answer', accept),
+    openFolder: () => ipcRenderer.invoke('plans:openFolder'),
+    exportPob: (xml: string, name: string, link?: string): Promise<{ file: string; existed: boolean; skipped: { passives: number; gems: number; items: number }; passives: number; skills: number; items: number }> =>
+      ipcRenderer.invoke('plans:exportPob', xml, name, link),
+  },
+  onPlansChanged: (cb: (s: PlansState) => void) => on('plans:changed', cb),
+  onPlanPrompt: (cb: (p: PlanPrompt | null) => void) => on('plans:prompt', cb),
   onPanelShow: (cb: (p: { panel: PanelId; payload?: any }) => void) => on('panel:show', cb),
   onPanelHide: (cb: () => void) => on('panel:hide', cb),
   onLevelingState: (cb: (s: LevelingState) => void) => on('leveling:state', cb),

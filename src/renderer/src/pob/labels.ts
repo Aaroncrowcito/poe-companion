@@ -54,8 +54,8 @@ const STATS: Record<string, string> = {
 const SLOTS: Record<string, string> = {
   'Weapon 1': tr('Arma'), 'Weapon 2': tr('Mano secundaria'), 'Weapon 1 Swap': tr('Arma (cambio)'), 'Weapon 2 Swap': tr('Mano secundaria (cambio)'),
   Helmet: tr('Casco'), 'Body Armour': tr('Armadura'), Gloves: tr('Guantes'), Boots: tr('Botas'), Amulet: tr('Amuleto'),
-  'Ring 1': 'Anillo 1', 'Ring 2': 'Anillo 2', 'Ring 3': 'Anillo 3', Belt: tr('Cinturón'),
-  'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': tr('Talismán 1'), 'Charm 2': tr('Talismán 2'), 'Charm 3': tr('Talismán 3'),
+  'Ring 1': tr('Anillo') + ' 1', 'Ring 2': tr('Anillo') + ' 2', 'Ring 3': tr('Anillo') + ' 3', Belt: tr('Cinturón'),
+  'Flask 1': tr('Frasco') + ' 1', 'Flask 2': tr('Frasco') + ' 2', 'Charm 1': tr('Talismán 1'), 'Charm 2': tr('Talismán 2'), 'Charm 3': tr('Talismán 3'),
 }
 
 export const statLabel = (l: string) => STATS[l] ?? l
